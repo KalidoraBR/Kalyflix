@@ -1,3 +1,6 @@
+> **Kalyflix** é uma versão não oficial, modificada a partir do [Nuvio TV](https://github.com/NuvioMedia/NuvioTV) `1.2.0-beta.6` em 13/12/2026, sob a licença GPL-3.0.
+> Não tem vínculo com a equipe do Nuvio.
+
 <div align="center">
 
   <img src="assets/brand/app_logo_wordmark.png" alt="Nuvio" width="300" />

@@ -59,10 +59,10 @@ internal object Labels {
 }
 
 /** Application id of the release build of the app, the app under test of the profile collection. */
-internal const val DEFAULT_TARGET_PACKAGE = "com.nuvio.tv"
+internal const val DEFAULT_TARGET_PACKAGE = "br.com.kalyflix.tv"
 
 /** Application id of the benchmark build of the app, it carries the `.debug` suffix. */
-internal const val BENCHMARK_TARGET_PACKAGE = "com.nuvio.tv.debug"
+internal const val BENCHMARK_TARGET_PACKAGE = "br.com.kalyflix.tv.debug"
 
 /** Application id of this test module, never a valid app-under-test package. */
 internal const val TEST_MODULE_PACKAGE = "com.nuvio.tv.baselineprofile"

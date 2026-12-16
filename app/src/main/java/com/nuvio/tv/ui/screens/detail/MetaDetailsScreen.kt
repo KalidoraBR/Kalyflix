@@ -14,6 +14,8 @@ import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -2175,8 +2177,13 @@ private fun MetaDetailsContent(
     }
     var activePeopleTab by rememberSaveable(meta.id) { mutableStateOf(initialPeopleTab) }
     var seasonOptionsDialogSeason by remember { mutableStateOf<Int?>(null) }
-    val seasonPosterStyle = remember(seasonPostersEnabled, meta, seasons) {
-        if (!seasonPostersEnabled) {
+    val pilotDetail = com.nuvio.tv.LocalPilotHome.current
+    val seasonPosterStyle = remember(seasonPostersEnabled, meta, seasons, pilotDetail) {
+        if (pilotDetail) {
+            // Kalyflix Piloto: sempre os posteres das temporadas (como no Legacy).
+            val posters = resolveSeasonPosters(meta, seasons).orEmpty()
+            SeasonPosterTabsStyle(posters = seasons.associateWith { season -> posters[season] ?: meta.poster })
+        } else if (!seasonPostersEnabled) {
             null
         } else {
             resolveSeasonPosters(meta, seasons)?.let { posters ->
@@ -2185,6 +2192,35 @@ private fun MetaDetailsContent(
                 )
             }
         }
+    }
+    // Kalyflix Piloto: grupos de temporadas (T1-10, T11-20, Especiais) e faixas de
+    // episodios (1-100, 101-200), como na tela de temporadas do Legacy.
+    val pilotSeasonGroups = remember(seasons, pilotDetail) {
+        if (pilotDetail) pilotSeasonGroupsOf(seasons) else emptyList()
+    }
+    val pilotSelectedGroup = pilotSeasonGroups.firstOrNull { selectedSeason in it.seasons }
+    val pilotVisibleSeasons = if (pilotDetail && pilotSeasonGroups.size > 1) {
+        pilotSelectedGroup?.seasons ?: seasons
+    } else {
+        seasons
+    }
+    val pilotEpisodeRanges = remember(episodesForSeason, pilotDetail) {
+        if (pilotDetail) pilotEpisodeRangesOf(episodesForSeason) else emptyList()
+    }
+    var pilotRangeStart by remember(meta.id, selectedSeason) {
+        mutableStateOf(
+            pilotEpisodeRanges.firstOrNull { range ->
+                val next = episodesForSeason.firstOrNull { it.id == nextToWatch?.nextVideoId }?.episode
+                next != null && next in range
+            }?.first ?: pilotEpisodeRanges.firstOrNull()?.first
+        )
+    }
+    val pilotSelectedRange = pilotEpisodeRanges.firstOrNull { it.first == pilotRangeStart }
+        ?: pilotEpisodeRanges.firstOrNull()
+    val pilotEpisodesForSeason = if (pilotSelectedRange != null && pilotEpisodeRanges.size > 1) {
+        episodesForSeason.filter { video -> (video.episode ?: 0) in pilotSelectedRange }
+    } else {
+        episodesForSeason
     }
     // Tracks whether the initial auto-scroll to the "next to play" episode has fired.
     // Once it fires, no more auto-scrolls happen for the lifetime of this detail screen.
@@ -2751,6 +2787,22 @@ private fun MetaDetailsContent(
             // Season tabs and episodes for series
             val showSeasonTabs = isSeries && seasons.isNotEmpty() && !(seasons.size == 1 && meta.apiType.equals("other", ignoreCase = true))
             val showEpisodesRow = isSeries && seasons.isNotEmpty()
+            if (showSeasonTabs && pilotDetail && (pilotSeasonGroups.size > 1 || pilotEpisodeRanges.size > 1)) {
+                item(key = "pilot_season_chips", contentType = "pilot_season_chips") {
+                    PilotSeasonChips(
+                        groups = pilotSeasonGroups,
+                        selectedGroup = pilotSelectedGroup,
+                        onGroupSelected = { group ->
+                            dismissReturnEpisodeFocus()
+                            group.seasons.firstOrNull()?.let { onSeasonSelected(it) }
+                        },
+                        ranges = pilotEpisodeRanges,
+                        selectedRange = pilotSelectedRange,
+                        onRangeSelected = { range -> pilotRangeStart = range.first },
+                        downFocusRequester = selectedSeasonFocusRequester
+                    )
+                }
+            }
             if (showSeasonTabs) {
                 item(key = "season_tabs", contentType = "season_tabs") {
                     Box(
@@ -2766,7 +2818,7 @@ private fun MetaDetailsContent(
                             }
                     ) {
                         SeasonTabs(
-                            seasons = seasons,
+                            seasons = pilotVisibleSeasons,
                             selectedSeason = selectedSeason,
                             onSeasonSelected = { season ->
                                 dismissReturnEpisodeFocus()
@@ -2786,7 +2838,7 @@ private fun MetaDetailsContent(
                 item(key = "episodes", contentType = "episodes") {
                     val seasonOrder = remember(seasons) { seasonTabOrder(seasons) }
                     AnimatedContent(
-                        targetState = SeasonEpisodes(selectedSeason, episodesForSeason),
+                        targetState = SeasonEpisodes(selectedSeason, pilotEpisodesForSeason),
                         contentKey = { it.season },
                         transitionSpec = {
                             val from = seasonOrder.indexOf(initialState.season)
@@ -2796,7 +2848,12 @@ private fun MetaDetailsContent(
                                 fadeIn(NuvioMotion.mediumTween())
                             val exit = slideOutHorizontally(NuvioMotion.mediumTween()) { width -> -direction * width / 4 } +
                                 fadeOut(NuvioMotion.focusTween())
-                            enter togetherWith exit using SizeTransform(clip = false)
+                            if (pilotDetail) {
+                                // Piloto: troca de temporada sem animacao (pesada em TV box).
+                                EnterTransition.None togetherWith ExitTransition.None
+                            } else {
+                                enter togetherWith exit using SizeTransform(clip = false)
+                            }
                         },
                         label = "seasonEpisodesSwitch"
                     ) { rowState ->

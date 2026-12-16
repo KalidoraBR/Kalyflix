@@ -49,6 +49,7 @@ data class LayoutSettingsUiState(
     val heroCatalogKeys: List<String> = emptyList(),
     val sidebarCollapsedByDefault: Boolean = false,
     val modernSidebarEnabled: Boolean = false,
+    val pilotHomeEnabled: Boolean = false,
     val modernSidebarBlurEnabled: Boolean = false,
     val modernLandscapePostersEnabled: Boolean = false,
     val modernHeroFullScreenBackdropEnabled: Boolean = false,
@@ -113,6 +114,7 @@ data class CatalogInfo(
 
 sealed class LayoutSettingsEvent {
     data class SelectLayout(val layout: HomeLayout) : LayoutSettingsEvent()
+    data object SelectPilotLayout : LayoutSettingsEvent()
     data class ToggleHeroCatalog(val catalogKey: String) : LayoutSettingsEvent()
     data class SetSidebarCollapsed(val collapsed: Boolean) : LayoutSettingsEvent()
     data class SetModernSidebarEnabled(val enabled: Boolean) : LayoutSettingsEvent()
@@ -221,6 +223,11 @@ class LayoutSettingsViewModel @Inject constructor(
         viewModelScope.launch {
             layoutPreferenceDataStore.selectedLayout.distinctUntilChanged().collectLatest { layout ->
                 updateUiStateIfChanged { it.copy(selectedLayout = layout) }
+            }
+        }
+        viewModelScope.launch {
+            layoutPreferenceDataStore.pilotHomeEnabled.distinctUntilChanged().collectLatest { pilot ->
+                updateUiStateIfChanged { it.copy(pilotHomeEnabled = pilot) }
             }
         }
         viewModelScope.launch {
@@ -509,6 +516,7 @@ class LayoutSettingsViewModel @Inject constructor(
     fun onEvent(event: LayoutSettingsEvent) {
         when (event) {
             is LayoutSettingsEvent.SelectLayout -> selectLayout(event.layout)
+            LayoutSettingsEvent.SelectPilotLayout -> selectPilotLayout()
             is LayoutSettingsEvent.ToggleHeroCatalog -> toggleHeroCatalog(event.catalogKey)
             is LayoutSettingsEvent.SetSidebarCollapsed -> setSidebarCollapsed(event.collapsed)
             is LayoutSettingsEvent.SetModernSidebarEnabled -> setModernSidebarEnabled(event.enabled)
@@ -643,9 +651,19 @@ class LayoutSettingsViewModel @Inject constructor(
     }
 
     private fun selectLayout(layout: HomeLayout) {
-        if (_uiState.value.selectedLayout == layout && _uiState.value.hasChosen) return
+        if (_uiState.value.selectedLayout == layout && _uiState.value.hasChosen &&
+            !_uiState.value.pilotHomeEnabled) return
         viewModelScope.launch {
+            layoutPreferenceDataStore.setPilotHomeEnabled(false)
             layoutPreferenceDataStore.setLayout(layout)
+        }
+    }
+
+    // KALYFLIX: "Piloto" roda sobre o Moderno; so o que for redesenhado muda.
+    private fun selectPilotLayout() {
+        viewModelScope.launch {
+            layoutPreferenceDataStore.setLayout(HomeLayout.MODERN)
+            layoutPreferenceDataStore.setPilotHomeEnabled(true)
         }
     }
 

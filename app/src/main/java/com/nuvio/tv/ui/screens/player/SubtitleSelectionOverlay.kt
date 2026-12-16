@@ -911,6 +911,9 @@ private fun SubtitleStyleRail(
                     }
                 }
             }
+            item {
+                AiSubtitleTranslationCard(onMoveLeft = onMoveLeft, onFocused = onStyleFocused)
+            }
             if (supportsAssStyleCustomization) {
                 item {
                     OverlaySectionCard(

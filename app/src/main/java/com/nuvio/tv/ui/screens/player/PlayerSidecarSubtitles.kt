@@ -263,12 +263,27 @@ internal fun PlayerRuntimeController.renderSidecarCuesAtCurrentPosition() {
     val stripSdh = currentPlayerSettingsForReport.subtitleStyle.stripSdh
     // Sign before sanitising, filtering and merging to skip that work while cues are
     // unchanged. stripSdh is included because it changes what filtering removes.
-    val signature = activeCueSignature(active, stripSdh)
+    // Kalyflix: a traducao por IA entra na assinatura (traducao nova = redesenha)
+    // e as proximas falas ja vao para a fila.
+    val aiOn = com.nuvio.tv.ui.screens.player.aitranslate.SubtitleAiTranslator.enabled
+    if (aiOn) {
+        val ahead = ArrayList<String>(48)
+        for (entry in cues) {
+            if (entry.startTimeUs < positionUs) continue
+            for (c in entry.cues) c.text?.toString()?.let { ahead.add(SubtitleMojibakeSanitizer.sanitizeCue(c).text?.toString() ?: it) }
+            if (ahead.size >= 40) break
+        }
+        com.nuvio.tv.ui.screens.player.aitranslate.SubtitleAiTranslator.prefetch(ahead)
+    }
+    val signature = activeCueSignature(active, stripSdh) +
+        (if (aiOn) com.nuvio.tv.ui.screens.player.aitranslate.SubtitleAiTranslator.revision * 31 + 7 else 0)
     if (signature == lastSidecarCueSignature) return
     lastSidecarCueSignature = signature
     val sanitized = active.map { SubtitleMojibakeSanitizer.sanitizeCue(it) }
     val filtered = if (stripSdh) SubtitleSdhFilter.filterCues(sanitized) else sanitized
-    val merged = PlayerSubtitleUtils.mergeOverlappingCues(filtered)
+    val merged = com.nuvio.tv.ui.screens.player.aitranslate.aiTranslateCues(
+        PlayerSubtitleUtils.mergeOverlappingCues(filtered)
+    )
     val currentKey = activeSidecarSubtitleKey ?: return
     val currentGeneration = activeSidecarGeneration.takeIf { it != 0L } ?: return
     postToSubtitleView { view ->

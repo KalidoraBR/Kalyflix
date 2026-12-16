@@ -727,6 +727,8 @@ internal fun PlayerRuntimeController.persistTrackPreference() {
         val currentDelayMs = _uiState.value.subtitleDelayMs
         scope.launch {
             trackPreferenceDataStore.saveSubtitleDelayMs(vid, currentDelayMs.takeIf { it != 0 })
+            // Kalyflix: also remembered for the whole title (see TrackPreferenceDataStore).
+            trackPreferenceDataStore.saveTitleSubtitleDelayMs(id, currentDelayMs.takeIf { it != 0 })
         }
     }
 }

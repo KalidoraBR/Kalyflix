@@ -2455,7 +2455,9 @@ private class SubtitleOffsetRenderersFactory(
     ) {
         val normalizingOutput = CueNormalizingTextOutput(
             delegate = SdhFilteringTextOutput(
-                CueTrackingTextOutput(StyledCueTextOutput(output, presentCues), onCuesShown),
+                com.nuvio.tv.ui.screens.player.aitranslate.AiTranslatingTextOutput(
+                    CueTrackingTextOutput(StyledCueTextOutput(output, presentCues), onCuesShown)
+                ),
                 shouldStripSdhProvider
             ),
             shouldNormalizeCuePositionProvider = shouldNormalizeCuePositionProvider,

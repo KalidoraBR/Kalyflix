@@ -65,12 +65,25 @@ internal fun PlayerRuntimeController.preparePlaybackBeforeStart(
                 persistedTrackPreference = loaded
                 loadedTrackPreference = loaded
             } ?: Log.d(PlayerRuntimeController.TAG, "TRACK_PREF load: skipped (contentId is null)")
+            // Kalyflix: contexto da obra para a traducao de legenda por IA.
+            run {
+                val st = _uiState.value
+                val ctx = buildString {
+                    append(st.contentName ?: st.title)
+                    if (currentSeason != null && currentEpisode != null) append(" — T${currentSeason}E${currentEpisode}")
+                    st.currentEpisodeTitle?.takeIf { it.isNotBlank() }?.let { append(" \"").append(it).append('"') }
+                    st.description?.takeIf { it.isNotBlank() }?.let { append("\nSinopse: ").append(it.take(600)) }
+                }
+                com.nuvio.tv.ui.screens.player.aitranslate.SubtitleAiTranslator.setWorkContext(ctx)
+            }
             // Subtitle delay is keyed per-videoId, so it is loaded separately
             // from the track selection above. This happens before
             // initializePlayer() because the renderers factory snapshots
             // subtitleDelayUs from _uiState.value.subtitleDelayMs on build.
             currentVideoId?.takeIf { it.isNotBlank() }?.let { vid ->
+                // Kalyflix: the video's own delay first, then the title's last delay.
                 val savedDelayMs = trackPreferenceDataStore.loadSubtitleDelayMs(vid)
+                    ?: contentId?.let { trackPreferenceDataStore.loadTitleSubtitleDelayMs(it) }
                 if (savedDelayMs != null && savedDelayMs != 0) {
                     subtitleDelayUs.set(savedDelayMs.toLong() * 1000L)
                     _uiState.update { it.copy(subtitleDelayMs = savedDelayMs) }

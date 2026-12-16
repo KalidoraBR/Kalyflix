@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.MutableIntState
@@ -820,6 +821,7 @@ fun ContinueWatchingCard(
                 }
 
                 if (item.shufflePlayback) EpisodeShuffleBadge(Modifier.align(Alignment.TopStart))
+                else CwRemainingEpisodesBadge(item, Modifier.align(Alignment.TopStart))
 
                 // Content info at bottom
                 if (!textBelowArtwork) {
@@ -1254,5 +1256,31 @@ internal fun formatRemainingTime(
         hours > 0 -> strHoursMinLeft.format(hours, minutes)
         minutes > 0 -> strMinLeft.format(minutes)
         else -> strAlmostDone
+    }
+}
+
+
+/** Kalyflix: quadradinho com os episodios que faltam (ver CwRemainingEpisodes). */
+@Composable
+private fun CwRemainingEpisodesBadge(item: ContinueWatchingItem, modifier: Modifier = Modifier) {
+    val counts by com.nuvio.tv.ui.screens.home.CwRemainingEpisodes.counts.collectAsState()
+    val key = when (item) {
+        is ContinueWatchingItem.NextUp -> com.nuvio.tv.ui.screens.home.CwRemainingEpisodes.key(item.info.contentId, item.info.season, item.info.episode)
+        is ContinueWatchingItem.InProgress -> com.nuvio.tv.ui.screens.home.CwRemainingEpisodes.key(item.progress.contentId, item.progress.season, item.progress.episode)
+    }
+    val n = counts[key] ?: return
+    if (n <= 0) return
+    Box(
+        modifier = modifier
+            .padding(NuvioTheme.spacing.sm)
+            .clip(BadgeShape)
+            .background(Color.Black.copy(alpha = 0.6f))
+            .padding(horizontal = NuvioTheme.spacing.sm, vertical = NuvioTheme.spacing.xs)
+    ) {
+        Text(
+            text = n.toString(),
+            style = MaterialTheme.typography.labelSmall,
+            color = NuvioTheme.colors.TextPrimary
+        )
     }
 }

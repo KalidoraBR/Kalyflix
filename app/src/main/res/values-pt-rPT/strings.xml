@@ -1055,6 +1055,7 @@
     <string name="layout_classic">Vista clássica</string>
     <string name="layout_grid">Vista em grelha</string>
     <string name="layout_modern">Vista moderna</string>
+    <string name="layout_pilot">Piloto</string>
     <string name="layout_classic_desc">Percorrer as categorias horizontalmente</string>
     <string name="layout_grid_desc">Explorar tudo numa grelha vertical com uma secção de destaque</string>
     <string name="layout_modern_desc">Destaque fixo com uma única fila ativa para navegação mais rápida</string>
@@ -2643,6 +2644,8 @@
     <string name="cd_episodes">Episódios</string>
     <string name="player_chapter_number">Capítulo %1$d</string>
     <string name="player_chapters">Capítulos</string>
+    <string name="player_chapter_previous">Capítulo anterior</string>
+    <string name="player_chapter_next">Próximo capítulo</string>
     <string name="player_chapters_title">Capítulos (%1$d)</string>
     <string name="player_chapter_remaining">Restam %1$s</string>
     <string name="cd_playback_speed">Velocidade de reprodução</string>

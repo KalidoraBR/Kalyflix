@@ -723,7 +723,7 @@ fun ModernHomeContent(
             }
     ) {
             val posterCardCornerRadius = remember(uiState.posterCardCornerRadiusDp) { uiState.posterCardCornerRadiusDp.dp }
-            val rowHorizontalPadding = 52.dp
+            val rowHorizontalPadding = pilotRowStart(52.dp)
 
             val activeCarouselItemState = remember(carouselRows, rowByKey) {
                 derivedStateOf {

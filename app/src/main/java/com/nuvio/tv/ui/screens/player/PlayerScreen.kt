@@ -77,6 +77,8 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.KeyboardDoubleArrowRight
+import androidx.compose.material.icons.filled.KeyboardDoubleArrowLeft
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -260,6 +262,8 @@ fun PlayerScreen(
     var subtitleTimingConsumeNextConfirmKeyUp by remember { mutableStateOf(false) }
     var reportCodeVisible by remember { mutableStateOf(false) }
     var exitDispatched by remember { mutableStateOf(false) }
+    // Kalyflix: "+10 / +20 / +30" ao avancar com as setas (como no Legacy).
+    val seekAccum = remember { SeekAccumState() }
     var externalHandoffInProgress by remember { mutableStateOf(false) }
     val autoPlayEnabledForBack = playerBackTreatsSkipAsAutoPlay(
         streamAutoPlayMode = uiState.streamAutoPlayMode,
@@ -923,6 +927,7 @@ fun PlayerScreen(
                                     forward = !isLeft
                                 )
                                 viewModel.onEvent(PlayerEvent.OnPreviewSeekBy(deltaMs))
+                                seekAccum.add(deltaMs)
                                 true
                             } else {
                                 // Let focus system handle navigation when controls are visible
@@ -1670,6 +1675,7 @@ fun PlayerScreen(
                 onSeekBackward = { viewModel.onEvent(PlayerEvent.OnSeekBackward) },
                 onSeekTo = { viewModel.onEvent(PlayerEvent.OnSeekTo(it)) },
                 onShowChaptersPanel = { viewModel.onEvent(PlayerEvent.OnShowChaptersPanel) },
+                onSkipChapter = { forward -> viewModel.onEvent(PlayerEvent.OnSkipChapter(forward)) },
                 onShowEpisodesPanel = { viewModel.onEvent(PlayerEvent.OnShowEpisodesPanel) },
                 onShowSourcesPanel = { viewModel.onEvent(PlayerEvent.OnShowSourcesPanel) },
                 onShowPartyPanel = if (partyAvailable && viewModel.canUseParty) {
@@ -1846,6 +1852,12 @@ fun PlayerScreen(
                 }
             )
         }
+
+        SeekAccumBadge(
+            state = seekAccum,
+            hidden = uiState.showControls || uiState.error != null,
+            modifier = Modifier.fillMaxSize()
+        )
 
         AnimatedVisibility(
             visible = seekOverlayVisible,
@@ -2821,6 +2833,7 @@ private fun PlayerControlsOverlay(
     onSeekBackward: () -> Unit,
     onSeekTo: (Long) -> Unit,
     onShowChaptersPanel: () -> Unit,
+    onSkipChapter: (Boolean) -> Unit = {},
     onShowEpisodesPanel: () -> Unit,
     onShowSourcesPanel: () -> Unit,
     onShowPartyPanel: (() -> Unit)?,
@@ -3048,6 +3061,18 @@ private fun PlayerControlsOverlay(
                         } != false
 
                     val canPause = uiState.isPlaying || uiState.isExoBufferingWithPlayIntent
+                    // Kalyflix: capitulo anterior e proximo colados no play/pause.
+                    val showChapterSkip = uiState.chapters.isNotEmpty() && !isLivePlayback
+                    if (showChapterSkip) {
+                        ControlButton(
+                            icon = Icons.Default.KeyboardDoubleArrowLeft,
+                            contentDescription = stringResource(R.string.player_chapter_previous),
+                            onClick = { onSkipChapter(false) },
+                            upFocusRequester = progressUpTarget,
+                            onDownKey = onHideControls,
+                            onFocused = onResetHideTimer
+                        )
+                    }
                     ControlButton(
                         icon = if (canPause) Icons.Default.Pause else Icons.Default.PlayArrow,
                         iconPainter = if (canPause) customPausePainter else customPlayPainter,
@@ -3058,6 +3083,16 @@ private fun PlayerControlsOverlay(
                         onDownKey = onHideControls,
                         onFocused = onResetHideTimer
                     )
+                    if (showChapterSkip) {
+                        ControlButton(
+                            icon = Icons.Default.KeyboardDoubleArrowRight,
+                            contentDescription = stringResource(R.string.player_chapter_next),
+                            onClick = { onSkipChapter(true) },
+                            upFocusRequester = progressUpTarget,
+                            onDownKey = onHideControls,
+                            onFocused = onResetHideTimer
+                        )
+                    }
 
                     if (showNextEpisodeButton) {
                         ControlButton(

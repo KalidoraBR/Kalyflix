@@ -1097,6 +1097,7 @@
     <string name="layout_classic">Classic View</string>
     <string name="layout_grid">Grid View</string>
     <string name="layout_modern">Modern View</string>
+    <string name="layout_pilot">Pilot</string>
     <string name="layout_classic_desc">Scroll through categories horizontally</string>
     <string name="layout_grid_desc">Browse everything in a vertical grid with a hero section</string>
     <string name="layout_modern_desc">Fixed hero with a single active row for faster browsing</string>
@@ -2728,6 +2729,8 @@
     <string name="cd_episodes">Episodes</string>
     <string name="player_chapter_number">Chapter %1$d</string>
     <string name="player_chapters">Chapters</string>
+    <string name="player_chapter_previous">Previous chapter</string>
+    <string name="player_chapter_next">Next chapter</string>
     <string name="player_chapters_title">Chapters (%1$d)</string>
     <string name="player_chapter_remaining">%1$s left</string>
     <string name="cd_playback_speed">Playback speed</string>

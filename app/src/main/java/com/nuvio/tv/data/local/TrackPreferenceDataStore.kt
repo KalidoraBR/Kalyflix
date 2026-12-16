@@ -17,6 +17,7 @@ class TrackPreferenceDataStore @Inject constructor(
     companion object {
         private const val FEATURE = "track_preference"
         private const val SUB_TYPE = "sub_type"
+        private const val SUB_DELAY_TITLE_MS = "sub_delay_title_ms"
         private const val SUB_LANG = "sub_lang"
         private const val SUB_NAME = "sub_name"
         private const val SUB_TRACK_ID = "sub_track_id"
@@ -108,6 +109,23 @@ class TrackPreferenceDataStore @Inject constructor(
 
     suspend fun loadSubtitleDelayMs(videoId: String): Int? {
         return store().data.first()[intKey(SUB_DELAY_MS, videoId)]
+    }
+
+    /**
+     * Kalyflix: the last delay set anywhere in a title (series or movie) is also
+     * kept per contentId. A video with no delay of its own starts from it, so the
+     * next episode of the same series already opens adjusted. A delay saved for
+     * the exact video still wins.
+     */
+    suspend fun saveTitleSubtitleDelayMs(contentId: String, delayMs: Int?) {
+        store().edit { prefs ->
+            val k = intKey(SUB_DELAY_TITLE_MS, contentId)
+            if (delayMs != null && delayMs != 0) prefs[k] = delayMs else prefs.remove(k)
+        }
+    }
+
+    suspend fun loadTitleSubtitleDelayMs(contentId: String): Int? {
+        return store().data.first()[intKey(SUB_DELAY_TITLE_MS, contentId)]
     }
 
     suspend fun savePlaybackSpeed(contentId: String, speed: Float?) {

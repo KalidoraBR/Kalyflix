@@ -65,13 +65,21 @@ internal fun LayoutHomeLayoutSection(
         listOf(HomeLayout.MODERN, HomeLayout.GRID, HomeLayout.CLASSIC).forEachIndexed { index, layout ->
             LayoutCard(
                 layout = layout,
-                isSelected = uiState.selectedLayout == layout,
+                isSelected = uiState.selectedLayout == layout && !uiState.pilotHomeEnabled,
                 onClick = { onEvent(LayoutSettingsEvent.SelectLayout(layout)) },
                 modifier = Modifier
                     .weight(1f)
                     .then(if (index == 0) Modifier.focusRequester(firstHomeLayoutFocusRequester) else Modifier)
             )
         }
+        // KALYFLIX: quarta opcao, onde a tela inicial esta sendo redesenhada.
+        LayoutCard(
+            layout = HomeLayout.MODERN,
+            pilot = true,
+            isSelected = uiState.pilotHomeEnabled,
+            onClick = { onEvent(LayoutSettingsEvent.SelectPilotLayout) },
+            modifier = Modifier.weight(1f)
+        )
     }
 
     if (uiState.selectedLayout == HomeLayout.MODERN) {
@@ -267,7 +275,8 @@ private fun LayoutCard(
     layout: HomeLayout,
     isSelected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    pilot: Boolean = false
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val animatePreview = isSelected || isFocused
@@ -346,7 +355,7 @@ private fun LayoutCard(
                     )
                 }
                 Text(
-                    text = when (layout) {
+                    text = if (pilot) stringResource(R.string.layout_pilot) else when (layout) {
                         HomeLayout.CLASSIC -> stringResource(R.string.layout_classic)
                         HomeLayout.GRID -> stringResource(R.string.layout_grid)
                         HomeLayout.MODERN -> stringResource(R.string.layout_modern)

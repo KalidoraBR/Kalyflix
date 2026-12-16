@@ -92,7 +92,10 @@ class ServerStreams @Inject constructor(
                     externalUrl = null,
                     behaviorHints = StreamBehaviorHints(
                         notWebReady = null,
-                        bingeGroup = null,
+                        // Kalyflix: grupo de maratona do servidor. Assim o proximo episodio
+                        // (no player, no Continuar assistindo ou nos detalhes) volta direto
+                        // para o mesmo servidor em vez de fazer uma busca nova.
+                        bingeGroup = "kalyflix-server:${ref.connectionId}",
                         countryWhitelist = null,
                         proxyHeaders = null,
                         videoSize = candidate.sizeBytes,

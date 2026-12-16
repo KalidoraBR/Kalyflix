@@ -79,6 +79,8 @@ class LayoutPreferenceDataStore @Inject constructor(
     private val customCatalogTitlesKey = stringPreferencesKey("custom_catalog_titles")
     private val sidebarCollapsedKey = booleanPreferencesKey("sidebar_collapsed_by_default")
     private val modernSidebarEnabledKey = booleanPreferencesKey("modern_sidebar_enabled")
+    // KALYFLIX: layout "Piloto" (Moderno + redesenho em andamento)
+    private val pilotHomeEnabledKey = booleanPreferencesKey("kalyflix_pilot_home_enabled")
     private val legacyModernSidebarEnabledKey = booleanPreferencesKey("glass_sidepanel_enabled")
     private val modernSidebarBlurEnabledKey = booleanPreferencesKey("modern_sidebar_blur_enabled")
     private val modernLandscapePostersEnabledKey = booleanPreferencesKey("modern_landscape_posters_enabled")
@@ -244,6 +246,14 @@ class LayoutPreferenceDataStore @Inject constructor(
 
     val sidebarCollapsedByDefault: Flow<Boolean> = profileFlow { prefs ->
         prefs[sidebarCollapsedKey] ?: false
+    }
+
+    val pilotHomeEnabled: Flow<Boolean> = profileFlow { prefs ->
+        prefs[pilotHomeEnabledKey] ?: false
+    }
+
+    suspend fun setPilotHomeEnabled(enabled: Boolean) {
+        store().edit { prefs -> prefs[pilotHomeEnabledKey] = enabled }
     }
 
     val modernSidebarEnabled: Flow<Boolean> = profileFlow { prefs ->

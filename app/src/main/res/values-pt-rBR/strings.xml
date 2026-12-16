@@ -1014,6 +1014,7 @@
     <string name="layout_classic">Visual Clássico</string>
     <string name="layout_grid">Visual em Grade</string>
     <string name="layout_modern">Visual Moderno</string>
+    <string name="layout_pilot">Piloto</string>
     <string name="layout_classic_desc">Navegue horizontalmente por categorias.</string>
     <string name="layout_grid_desc">Navegue na vertical com destaque no topo.</string>
     <string name="layout_modern_desc">Use o destaque fixo e catálogo único para busca rápida.</string>
@@ -2549,6 +2550,8 @@
     <string name="cd_episodes">Episódios</string>
     <string name="player_chapter_number">Capítulo %1$d</string>
     <string name="player_chapters">Capítulos</string>
+    <string name="player_chapter_previous">Capítulo anterior</string>
+    <string name="player_chapter_next">Próximo capítulo</string>
     <string name="player_chapters_title">Capítulos (%1$d)</string>
     <string name="player_chapter_remaining">faltam %1$s</string>
     <string name="cd_playback_speed">Velocidade de reprodução</string>

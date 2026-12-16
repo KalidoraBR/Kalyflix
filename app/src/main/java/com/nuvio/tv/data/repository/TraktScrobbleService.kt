@@ -1,6 +1,8 @@
 package com.nuvio.tv.data.repository
 
+import android.content.Context
 import android.util.Log
+import dagger.hilt.android.qualifiers.ApplicationContext
 import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.data.remote.api.TraktApi
 import com.nuvio.tv.data.remote.dto.trakt.TraktEpisodeDto
@@ -53,7 +55,8 @@ class TraktScrobbleService @Inject constructor(
     private val traktApi: TraktApi,
     private val traktAuthService: TraktAuthService,
     private val traktSyncRepository: TraktSyncRepository,
-    private val profileManager: ProfileManager
+    private val profileManager: ProfileManager,
+    @ApplicationContext private val appContext: Context
 ) {
     companion object {
         private const val TAG = "TraktScrobbleSvc"
@@ -94,6 +97,11 @@ class TraktScrobbleService @Inject constructor(
 
         val clampedProgress = progressPercent.coerceIn(0f, 100f)
         if (shouldSkip(activeProfileId, action, item.itemKey, clampedProgress)) return true
+        // KALYFLIX: trava contra "visto" duplicado (vinda do Legacy Kalidora).
+        if (action == "stop" && clampedProgress >= 80f && recentlyWatched(activeProfileId, item.itemKey)) {
+            Log.i(TAG, "stop de ${item.itemKey} ignorado: ja contou como visto ha menos de 4 h")
+            return true
+        }
 
         val requestBody = buildRequestBody(item, clampedProgress)
 
@@ -137,6 +145,9 @@ class TraktScrobbleService @Inject constructor(
                     timestampMs = System.currentTimeMillis()
                 )
                 if (action == "stop") {
+                    if (response.body()?.action == "scrobble" || response.code() == 409) {
+                        rememberWatched(activeProfileId, item.itemKey)
+                    }
                     commitStop(item, response.body()?.action, clampedProgress)
                 }
                 return true
@@ -159,6 +170,40 @@ class TraktScrobbleService @Inject constructor(
             return false
         }
         return false
+    }
+
+    // KALYFLIX: TRAVA CONTRA "VISTO" DUPLICADO NO TRAKT. Pausar perto do fim e
+    // deixar a TV parada faz o Android suspender o app; o player sai acima de 80%
+    // e manda um stop que vira "visto". Ao voltar e terminar o episodio sai outro
+    // stop e o Trakt guardava o mesmo episodio DUAS vezes. Aqui cada titulo/
+    // episodio vira "visto" no Trakt uma vez a cada 4 h (por perfil). Fica em
+    // disco porque a suspensao pode matar o processo entre um stop e outro.
+    private val watchedLockWindowMs = 4L * 60 * 60 * 1000
+    private val watchedLockMax = 24
+    private val watchedLockPrefs by lazy {
+        appContext.getSharedPreferences("kalyflix_trakt_vistos_recentes", Context.MODE_PRIVATE)
+    }
+
+    private fun watchedLockKey(profileId: Int, itemKey: String) = "$profileId|$itemKey"
+
+    @Synchronized
+    private fun recentlyWatched(profileId: Int, itemKey: String): Boolean {
+        val at = watchedLockPrefs.getLong(watchedLockKey(profileId, itemKey), 0L)
+        val age = System.currentTimeMillis() - at
+        return at > 0L && age in 0 until watchedLockWindowMs
+    }
+
+    @Synchronized
+    private fun rememberWatched(profileId: Int, itemKey: String) {
+        val now = System.currentTimeMillis()
+        val editor = watchedLockPrefs.edit()
+        val all = watchedLockPrefs.all.mapNotNull { (k, v) -> (v as? Long)?.let { k to it } }
+        all.filter { now - it.second !in 0 until watchedLockWindowMs }.forEach { editor.remove(it.first) }
+        all.filter { now - it.second in 0 until watchedLockWindowMs }
+            .sortedByDescending { it.second }
+            .drop(watchedLockMax - 1)
+            .forEach { editor.remove(it.first) }
+        editor.putLong(watchedLockKey(profileId, itemKey), now).apply()
     }
 
     private suspend fun commitStop(item: TraktScrobbleItem, resultAction: String?, progress: Float) {

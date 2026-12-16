@@ -2087,6 +2087,7 @@ private suspend fun HomeViewModel.buildNextUpItem(
         seedEpisode = progress.episode,
         contentLanguage = normalizeLanguageCode(seedMeta?.language) ?: countryToLanguageCode(seedMeta?.country)
     )
+    seedMeta?.let { CwRemainingEpisodes.record(progress.contentId, nextUp.season, nextUp.episode, it.videos, includeCard = true) }
     logNextUpDecision(
         "built contentId=${progress.contentId} name=${progress.name} next=${nextUp.season}x${nextUp.episode} " +
             "videoId=${nextUp.videoId} lastWatched=${nextUp.lastWatched}"
@@ -2115,6 +2116,9 @@ private suspend fun HomeViewModel.enrichInProgressItem(
         return@coroutineScope item
     }
     val video = resolveVideoForProgress(item.progress, meta)
+    if (isSeriesTypeCW(item.progress.contentType)) {
+        CwRemainingEpisodes.record(item.progress.contentId, item.progress.season, item.progress.episode, meta.videos, includeCard = false)
+    }
     val genres = meta.genres.take(3)
     val releaseInfo = meta.releaseInfo?.takeIf { it.isNotBlank() }
     val tmdbData = if (shouldEnrichTmdb) {

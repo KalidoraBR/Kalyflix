@@ -63,7 +63,10 @@ internal class StyledSubtitlePresenter {
     fun refresh(styled: Boolean): List<Cue> = route(styled)
 
     fun showMpvText(text: String?) {
-        mutableCues.value = parseMpvSubtitleText(text.orEmpty())
+        val raw = text.orEmpty()
+        mutableCues.value = parseMpvSubtitleText(
+            com.nuvio.tv.ui.screens.player.aitranslate.SubtitleAiTranslator.translated(raw) ?: raw
+        )
     }
 
     fun clear() {

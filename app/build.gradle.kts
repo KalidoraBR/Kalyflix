@@ -135,12 +135,16 @@ android {
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
-        applicationId = "com.nuvio.tv"
+        System.getenv("KALYFLIX_ABIS")?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }?.let { abis ->
+            ndk { abiFilters += abis }
+        }
+        applicationId = "com.kalyflix.tv"  // Kalyflix: instala ao lado do Nuvio oficial
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1085
-        versionName = "1.2.0-beta.6"
+        // Kalyflix: versao propria (o atualizador compara com as Releases de KalidoraBR/Kalyflix).
+        versionCode = 1086
+        versionName = "1.0.0"
 
         buildConfigField("String", "PARENTAL_GUIDE_API_URL", "\"${localProperties.getProperty("PARENTAL_GUIDE_API_URL", "")}\"")
         buildConfigField("String", "INTRODB_API_URL", "\"${localProperties.getProperty("INTRODB_API_URL", "")}\"")
@@ -180,8 +184,8 @@ android {
         buildConfigField("String", "SENTRY_DSN", buildConfigString(sentryDsn))
 
         // In-app updater (GitHub Releases)
-        buildConfigField("String", "GITHUB_OWNER", "\"NuvioMedia\"")
-        buildConfigField("String", "GITHUB_REPO", "\"NuvioTV\"")
+        buildConfigField("String", "GITHUB_OWNER", "\"KalidoraBR\"")  // Kalyflix: atualiza pelo proprio GitHub
+        buildConfigField("String", "GITHUB_REPO", "\"Kalyflix\"")
     }
 
     flavorDimensions += "distribution"
@@ -306,7 +310,10 @@ android {
         abi {
             isEnable = !buildingAppBundle
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            // Kalyflix: KALYFLIX_ABIS=armeabi-v7a limita a compilacao (mais rapida).
+            val kfxAbis = System.getenv("KALYFLIX_ABIS")?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
+            if (kfxAbis.isNullOrEmpty()) include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            else include(*kfxAbis.toTypedArray())
             isUniversalApk = true
         }
     }
@@ -455,6 +462,8 @@ val downloadAudioSyncRuntime by tasks.registering {
     inputs.property("version", sherpaOnnxVersion)
     inputs.property("sha256", sherpaOnnxSha256)
     outputs.file(sherpaOnnxAar)
+    // Kalyflix: nao baixa de novo quando o arquivo ja esta no PC.
+    onlyIf { !sherpaOnnxAar.get().asFile.exists() }
     doLast {
         val aar = sherpaOnnxAar.get().asFile
         aar.parentFile.mkdirs()

@@ -1,7 +1,7 @@
 package com.nuvio.tv.ui.screens.home
 
 /** The longest a series confirmed to have no next episode is skipped before it is looked up again. */
-internal const val NO_NEXT_UP_RECHECK_MS = 24L * 60 * 60 * 1000
+internal const val NO_NEXT_UP_RECHECK_MS = 12L * 60 * 60 * 1000 // Kalyflix: era 24 h
 
 /**
  * When a series with no episode after the one last watched has to be looked up again: when its

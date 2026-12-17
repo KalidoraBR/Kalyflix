@@ -419,6 +419,7 @@ internal fun HomeViewModel.loadContinueWatchingPipeline() {
                     }
                 }
 
+                kfxReviveDismissedWithNewEpisodes(nextUpSeeds, dismissedNextUp)
                 debug.logStart(
                     snapshot = snapshot,
                     recentItemsCount = recentItems.size,
@@ -1053,7 +1054,7 @@ internal fun HomeViewModel.loadContinueWatchingPipeline() {
                                             )
                                             val nextContentMs = cwBadgeNextSeasonMs[seed.contentId]
                                             val deadline = nextContentMs
-                                                ?: (System.currentTimeMillis() + 7L * 24 * 60 * 60 * 1000)
+                                                ?: (System.currentTimeMillis() + KFX_CAUGHT_UP_RECHECK_MS)
                                             fullyWatchedSeriesIds.updateWithValidation(
                                                 fullyWatchedSeriesIds.fullyWatchedSeriesIds.value,
                                                 setOf(seed.contentId),
@@ -1598,6 +1599,10 @@ private suspend fun HomeViewModel.buildLightweightNextUpItems(
                     // An earlier launch found no episode after this seed, so it is not looked
                     // up on every launch. The key holds the seed, so watching on is never skipped.
                     if (isNoNextUpStillConfirmed(noNextUpBefore[cacheKey], nowMs)) {
+                        logNextUpDecision(
+                            "skip-no-next-up contentId=${progress.contentId} name=${progress.name} " +
+                                "seed=${progress.season}x${progress.episode} recheckAt=${noNextUpBefore[cacheKey]} now=$nowMs"
+                        )
                         skippedNoNextUpIds += progress.contentId
                         return@filter false
                     }
@@ -2036,7 +2041,7 @@ private suspend fun HomeViewModel.buildNextUpItem(
         if (cachedMeta != null) {
             val nextContentMs = cwBadgeNextSeasonMs[progress.contentId]
             val deadline = nextContentMs
-                ?: (System.currentTimeMillis() + 7L * 24 * 60 * 60 * 1000)
+                ?: (System.currentTimeMillis() + KFX_CAUGHT_UP_RECHECK_MS)
             fullyWatchedSeriesIds.updateWithValidation(
                 fullyWatchedSeriesIds.fullyWatchedSeriesIds.value,
                 setOf(progress.contentId),
@@ -2560,8 +2565,18 @@ internal fun resolveNextUpVideoFromMeta(
 
 private const val CW_META_NEGATIVE_CACHE_TTL_MS = 5 * 60_000L
 
+// Kalyflix: serie "em dia" sem episodio novo conhecido volta a ser conferida em 12 h
+// (era 7 dias: programa semanal, como MasterChef, sumia do Continuar assistindo).
+internal const val KFX_CAUGHT_UP_RECHECK_MS = 12L * 60 * 60 * 1000
+
 internal suspend fun HomeViewModel.resolveCwMeta(progress: WatchProgress) =
     resolveMetaForProgress(progress, cwMetaCache)
+
+// Kalyflix: acesso para KfxDismissRevive.kt
+internal suspend fun HomeViewModel.kfxResolveMeta(progress: WatchProgress): CwMetaSummary? =
+    resolveMetaForProgress(progress, cwMetaCache)
+
+internal fun kfxReleaseMs(released: String?): Long? = parseEpisodeReleaseInstant(released)?.toEpochMilli()
 
 private suspend fun HomeViewModel.resolveMetaForProgress(
     progress: WatchProgress,
@@ -3523,6 +3538,7 @@ internal fun HomeViewModel.removeContinueWatchingPipeline(
             return
         }
         removeNextUpCardLocally(dismissKey)
+        kfxRecordDismissTime(dismissKey)
         viewModelScope.launch {
             traktSettingsDataStore.addDismissedNextUpKey(dismissKey)
         }

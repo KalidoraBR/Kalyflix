@@ -249,6 +249,40 @@ class TmdbService @Inject constructor(
     /**
      * Normalize media type to consistent format
      */
+    /**
+     * Kalyflix (18/12, "Trocar arte"): posteres e logos do TMDB do titulo, o
+     * idioma do app primeiro, depois ingles e sem idioma.
+     */
+    suspend fun kfxArtChoices(
+        videoId: String,
+        mediaType: String,
+        fallbackImdbId: String?,
+        language: String
+    ): Pair<List<String>, List<String>> = withContext(Dispatchers.IO) {
+        val tmdbId = ensureTmdbId(videoId, mediaType, fallbackImdbId)?.toIntOrNull()
+            ?: return@withContext emptyList<String>() to emptyList<String>()
+        val lang = language.substringBefore("-").lowercase().ifBlank { "en" }
+        val include = listOf(lang, "en", "null").distinct().joinToString(",")
+        val body = runCatching {
+            if (normalizeMediaType(mediaType) == "tv") tmdbApi.getTvImages(tmdbId, TMDB_API_KEY, include)
+            else tmdbApi.getMovieImages(tmdbId, TMDB_API_KEY, include)
+        }.getOrNull()?.body()
+        fun rank(img: com.nuvio.tv.data.remote.api.TmdbImage): Int = when (img.iso6391?.lowercase()) {
+            lang -> 0
+            "en" -> 1
+            null, "", "xx" -> 2
+            else -> 3
+        }
+        fun urls(list: List<com.nuvio.tv.data.remote.api.TmdbImage>?, logos: Boolean): List<String> =
+            list.orEmpty()
+                .filter { !it.filePath.isNullOrBlank() && !(logos && it.filePath!!.endsWith(".svg", ignoreCase = true)) }
+                .sortedBy { rank(it) }
+                .map { "https://image.tmdb.org/t/p/w500${it.filePath}" }
+                .distinct()
+                .take(40)
+        urls(body?.posters, false) to urls(body?.logos, true)
+    }
+
     private fun normalizeMediaType(mediaType: String): String {
         return when (mediaType.lowercase()) {
             "series", "tv", "show", "tvshow" -> "tv"

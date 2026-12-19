@@ -19,6 +19,10 @@ import com.nuvio.tv.domain.model.WatchProgress
  */
 fun MetaPreview.withCustomPosterUrl(
     pattern: String
+): MetaPreview = withPatternPosterUrl(pattern).withKfxArt()
+
+private fun MetaPreview.withPatternPosterUrl(
+    pattern: String
 ): MetaPreview {
     if (pattern.isBlank()) return this
 
@@ -66,7 +70,7 @@ private fun PosterShape.toShapeParam(): String = when (this) {
 fun List<MetaPreview>.withCustomPosterUrls(
     pattern: String
 ): List<MetaPreview> {
-    if (pattern.isBlank()) return this
+    if (pattern.isBlank() && !KfxArt.hasAny()) return this
     return map { it.withCustomPosterUrl(pattern) }
 }
 
@@ -113,6 +117,10 @@ fun Meta.withCustomPosterUrl(
  */
 fun LibraryEntry.withCustomPosterUrl(
     pattern: String
+): LibraryEntry = withPatternPosterUrl(pattern).withKfxArt()
+
+private fun LibraryEntry.withPatternPosterUrl(
+    pattern: String
 ): LibraryEntry {
     if (pattern.isBlank()) return this
 
@@ -152,7 +160,7 @@ fun LibraryEntry.withCustomPosterUrl(
 fun List<LibraryEntry>.withCustomPosterUrls(
     pattern: String
 ): List<LibraryEntry> {
-    if (pattern.isBlank()) return this
+    if (pattern.isBlank() && !KfxArt.hasAny()) return this
     return map { it.withCustomPosterUrl(pattern) }
 }
 
@@ -162,7 +170,7 @@ fun List<LibraryEntry>.withCustomPosterUrls(
 fun com.nuvio.tv.core.tmdb.TmdbEntityBrowseData.withCustomPosterUrls(
     pattern: String
 ): com.nuvio.tv.core.tmdb.TmdbEntityBrowseData {
-    if (pattern.isBlank()) return this
+    if (pattern.isBlank() && !KfxArt.hasAny()) return this
     return copy(
         rails = rails.map { rail ->
             rail.copy(items = rail.items.withCustomPosterUrls(pattern))
@@ -174,6 +182,10 @@ fun com.nuvio.tv.core.tmdb.TmdbEntityBrowseData.withCustomPosterUrls(
  * Applies a custom poster URL to a [ContinueWatchingItem].
  */
 fun com.nuvio.tv.ui.screens.home.ContinueWatchingItem.withCustomPosterUrl(
+    pattern: String
+): com.nuvio.tv.ui.screens.home.ContinueWatchingItem = withPatternPosterUrl(pattern).withKfxArt()
+
+private fun com.nuvio.tv.ui.screens.home.ContinueWatchingItem.withPatternPosterUrl(
     pattern: String
 ): com.nuvio.tv.ui.screens.home.ContinueWatchingItem {
     if (pattern.isBlank()) return this
@@ -217,7 +229,7 @@ fun com.nuvio.tv.ui.screens.home.ContinueWatchingItem.withCustomPosterUrl(
 fun List<com.nuvio.tv.ui.screens.home.ContinueWatchingItem>.withCustomPosterUrls(
     pattern: String
 ): List<com.nuvio.tv.ui.screens.home.ContinueWatchingItem> {
-    if (pattern.isBlank()) return this
+    if (pattern.isBlank() && !KfxArt.hasAny()) return this
     return map { it.withCustomPosterUrl(pattern) }
 }
 

@@ -1,5 +1,7 @@
 package com.nuvio.tv.ui.screens.detail
 
+import com.nuvio.tv.core.poster.withKfxArt
+
 import com.nuvio.tv.ui.util.isRtlLayout
 import com.nuvio.tv.ui.components.LocalPlaybackAvailability
 import com.nuvio.tv.ui.navigation.LocalDetailChildClosedEpoch
@@ -48,6 +50,7 @@ import androidx.compose.foundation.relocation.bringIntoViewResponder
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -778,7 +781,9 @@ fun MetaDetailsScreen(
                 )
             }
             uiState.meta != null -> {
-                val meta = uiState.meta!!
+                // Kalyflix (18/12): poster/logo escolhidos em "Trocar arte".
+                val kfxArtVersion by com.nuvio.tv.core.poster.KfxArt.version.collectAsState()
+                val meta = remember(uiState.meta, kfxArtVersion) { uiState.meta!!.withKfxArt() }
                 val context = LocalContext.current
                 val genresString = remember(meta.genres) {
                     meta.genres.takeIf { it.isNotEmpty() }
@@ -931,6 +936,7 @@ fun MetaDetailsScreen(
                     PlaybackHandoffBackdrop(backdropUrl = heroBackdropUrl ?: meta.backdropUrl)
                 }
                 MetaDetailsContent(
+                    kfxArtLoader = viewModel::kfxArtChoices,
                     modifier = Modifier.graphicsLayer {
                         alpha = playOnLoadReturnContentAlpha
                     },
@@ -1290,6 +1296,7 @@ fun MetaDetailsScreen(
 @Composable
 private fun MetaDetailsContent(
     modifier: Modifier = Modifier,
+    kfxArtLoader: (suspend () -> KfxArtChoices?)? = null,
     drawBackground: Boolean = false,
     heroBackdropUrl: String? = null,
     meta: Meta,
@@ -1496,6 +1503,7 @@ private fun MetaDetailsContent(
     var initialHeroFocusRequested by rememberSaveable(meta.id) { mutableStateOf(false) }
     var showHeroPlayOptionsDialog by rememberSaveable(meta.id) { mutableStateOf(false) }
     var showRatingDialog by rememberSaveable(meta.id) { mutableStateOf(false) }
+    var showKfxArtDialog by remember(meta.id) { mutableStateOf(false) }
     val titleRatingMedia = remember(meta) { meta.ratingReference() }
     val titleRatingState by rememberRatingState(titleRatingMedia)
     var showSynopsisOverlay by rememberSaveable(meta.id) { mutableStateOf(false) }
@@ -2732,6 +2740,7 @@ private fun MetaDetailsContent(
                         onToggleMovieWatched = onToggleMovieWatched,
                         ratingState = titleRatingState,
                         onRateClick = { showRatingDialog = true },
+                        onChangeArtClick = if (kfxArtLoader != null) { { showKfxArtDialog = true } } else null,
                         mdbListRatings = visibleMdbListRatings,
                         mdbListRatingOrder = mdbListRatingOrder,
                         hideMetaInfoImdb = !showStandardOverallRatings,
@@ -3405,6 +3414,14 @@ private fun MetaDetailsContent(
                     onMarkPreviousSeasonsWatched(season)
                     seasonOptionsDialogSeason = null
                 }
+            )
+        }
+
+        if (showKfxArtDialog && kfxArtLoader != null) {
+            KfxArtDialog(
+                meta = meta,
+                loadChoices = kfxArtLoader,
+                onDismiss = { showKfxArtDialog = false }
             )
         }
 

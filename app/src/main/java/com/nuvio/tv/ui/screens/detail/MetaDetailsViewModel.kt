@@ -3572,6 +3572,15 @@ class MetaDetailsViewModel @Inject constructor(
         return merged.values.toList()
     }
 
+    /** Kalyflix (18/12): opcoes do "Trocar arte" (posteres e logos do TMDB). */
+    suspend fun kfxArtChoices(): KfxArtChoices? {
+        val meta = _uiState.value.meta ?: return null
+        val language = runCatching { tmdbSettingsDataStore.settings.first().language }.getOrDefault("pt-BR")
+        val type = resolveTmdbContentType(meta).toApiString()
+        val (posters, logos) = tmdbService.kfxArtChoices(meta.id, type, meta.imdbId, language)
+        return KfxArtChoices(posters, logos)
+    }
+
     override fun onCleared() {
         super.onCleared()
         idleTimerJob?.cancel()

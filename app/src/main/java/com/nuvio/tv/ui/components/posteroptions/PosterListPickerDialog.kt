@@ -143,6 +143,7 @@ fun PosterListPickerDialog(
                         .focusRequester(listFocusRequester)
                         .focusRestorer(firstItemRequester),
                     firstItemModifier = Modifier.focusRequester(firstItemRequester),
+                    startRequester = sourceRequesters[selectedSourceId] ?: FocusRequester.Default,
                     endRequester = saveRequester
                 )
             }
@@ -168,7 +169,11 @@ fun PosterListPickerDialog(
                 shape = ButtonDefaults.shape(novoOr(NovoTokens.shape, CircleShape)),
                 onClick = onSave,
                 enabled = !isPending,
-                modifier = Modifier.focusRequester(saveRequester),
+                modifier = Modifier
+                    .focusRequester(saveRequester)
+                    .focusProperties {
+                        if (isSplit) up = sourceRequesters.getValue(sources.last().first)
+                    },
                 colors = ButtonDefaults.colors(
                     containerColor = NuvioTheme.colors.BackgroundCard,
                     contentColor = NuvioTheme.colors.TextPrimary
@@ -238,6 +243,7 @@ private fun ListOptions(
     onToggle: (String) -> Unit,
     modifier: Modifier = Modifier,
     firstItemModifier: Modifier = Modifier,
+    startRequester: FocusRequester = FocusRequester.Default,
     endRequester: FocusRequester = FocusRequester.Default
 ) {
     LazyColumn(
@@ -254,6 +260,7 @@ private fun ListOptions(
                 modifier = (if (tab.key == tabs.firstOrNull()?.key) firstItemModifier else Modifier)
                     .fillMaxWidth()
                     .focusProperties {
+                        start = startRequester
                         end = endRequester
                         if (tab.key == tabs.lastOrNull()?.key) down = endRequester
                     }

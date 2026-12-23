@@ -882,10 +882,10 @@
     <string name="audio_preferred_lang">Preferred Audio Language</string>
     <string name="audio_skip_silence">Skip Silence</string>
     <string name="audio_skip_silence_sub">Skip silent portions of audio during playback</string>
-    <string name="audio_night_mode">Night Mode</string>
-    <string name="audio_night_mode_sub">Lifts dialogue and quiet sounds, so you can keep the volume low</string>
-    <string name="audio_night_mode_desc">Lifts dialogue and quiet sounds; loud scenes stay as they were mixed. Works on audio decoded by the app. Dolby and DTS sent to a receiver or soundbar as passthrough are left as they are.</string>
-    <string name="audio_night_mode_value">Night mode: %1$s</string>
+    <string name="audio_night_mode">Dialogue boost</string>
+    <string name="audio_night_mode_sub">Raises quiet speech and holds loud peaks back</string>
+    <string name="audio_night_mode_desc">Raises quiet speech and holds loud peaks back so the sound does not blow out. While it is on, the app decodes the sound itself: Dolby, DTS and Atmos do not go untouched to a receiver or soundbar.</string>
+    <string name="audio_night_mode_value">Dialogue boost: %1$s</string>
     <string name="audio_night_mode_off">Off</string>
     <string name="audio_night_mode_light">Light</string>
     <string name="audio_night_mode_light_desc">Gentle lift, up to +6 dB</string>
@@ -1101,7 +1101,6 @@
     <string name="layout_grid">Grid View</string>
     <string name="layout_modern">Modern View</string>
     <string name="layout_pilot">Pilot</string>
-    <string name="layout_novo">New</string>
     <string name="layout_classic_desc">Scroll through categories horizontally</string>
     <string name="layout_grid_desc">Browse everything in a vertical grid with a hero section</string>
     <string name="layout_modern_desc">Fixed hero with a single active row for faster browsing</string>
@@ -3710,12 +3709,12 @@
     <string name="novo_player_restart">Start over</string>
     <string name="novo_player_next">Next</string>
     <string name="novo_player_more">More</string>
-    <string name="novo_player_previous_chapter">Previous chapter</string>
-    <string name="novo_player_next_chapter">Next chapter</string>
     <string name="novo_player_audio">Audio: %1$s</string>
     <string name="novo_player_subtitles">Subtitles: %1$s</string>
     <string name="novo_player_subtitles_off">Off</string>
     <string name="novo_player_unknown">Default</string>
     <string name="novo_detail_rate">Rate</string>
     <string name="novo_detail_change_art">Change artwork</string>
+    <string name="dialogue_boost_hint_on">While on, Dolby/DTS/Atmos does not go untouched to the receiver.</string>
+    <string name="dialogue_boost_hint_direct">The sound is going straight to the receiver (Dolby/DTS). Turning this on makes the app process it instead.</string>
 </resources>

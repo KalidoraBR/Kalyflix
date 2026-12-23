@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.detail
 
+import androidx.compose.foundation.layout.size
 import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -299,6 +300,10 @@ private fun NovoActionRow(action: NovoHeroAction, onFocused: () -> Unit, modifie
 internal fun NovoSeasonPane(
     meta: Meta,
     seasons: List<Int>,
+    posters: Map<Int, String?>,
+    ranges: List<IntRange>,
+    selectedRange: IntRange?,
+    onRangeSelected: (IntRange) -> Unit,
     selectedSeason: Int,
     selectedFocusRequester: FocusRequester,
     episodesFocusRequester: FocusRequester?,
@@ -309,6 +314,13 @@ internal fun NovoSeasonPane(
     modifier: Modifier = Modifier
 ) {
     val sorted = remember(seasons) { seasonTabOrder(seasons) }
+    // As faixas (1-100, 101-200) da temporada aberta ficam logo abaixo dela.
+    val entries = remember(sorted, selectedSeason, ranges) {
+        sorted.flatMap { season ->
+            listOf(NovoSeasonEntry(season)) +
+                if (season == selectedSeason) ranges.map { NovoSeasonEntry(season, it) } else emptyList()
+        }
+    }
     val listState = rememberLazyListState(sorted.indexOf(selectedSeason).coerceAtLeast(0))
     var pending by remember { mutableStateOf<Int?>(null) }
     var hasFocus by remember { mutableStateOf(false) }
@@ -352,15 +364,31 @@ internal fun NovoSeasonPane(
             contentPadding = PaddingValues(bottom = 20.dp),
             modifier = Modifier.fillMaxSize().onFocusChanged { hasFocus = it.hasFocus }
         ) {
-            itemsIndexed(sorted, key = { _, season -> season }) { index, season ->
+            itemsIndexed(entries, key = { _, entry -> entry.key }) { index, entry ->
+                val season = entry.season
+                if (entry.range != null) {
+                    NovoRangeRow(
+                        range = entry.range,
+                        isSelected = entry.range == selectedRange,
+                        onSelected = { onRangeSelected(entry.range) },
+                        modifier = Modifier
+                            .verticalEdges(isFirst = false, isLast = index == entries.lastIndex, onEdge = onEdge)
+                            .focusProperties {
+                                canFocus = isFocusEnabled
+                                if (episodesFocusRequester != null) end = episodesFocusRequester
+                            }
+                    )
+                    return@itemsIndexed
+                }
                 val isSelected = season == selectedSeason
+                val poster = posters[season]
                 var focused by remember { mutableStateOf(false) }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(34.dp)
+                        .height(if (posters.isEmpty()) 34.dp else 50.dp)
                         .then(if (isSelected) Modifier.focusRequester(selectedFocusRequester) else Modifier)
-                        .verticalEdges(isFirst = index == 0, isLast = index == sorted.lastIndex, onEdge = onEdge)
+                        .verticalEdges(isFirst = index == 0, isLast = index == entries.lastIndex, onEdge = onEdge)
                         .focusProperties {
                             canFocus = isFocusEnabled
                             if (episodesFocusRequester != null) end = episodesFocusRequester
@@ -388,6 +416,18 @@ internal fun NovoSeasonPane(
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (posters.isNotEmpty()) {
+                        AsyncImage(
+                            model = poster,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .padding(end = 10.dp)
+                                .size(width = 28.dp, height = 42.dp)
+                                .clip(NovoTokens.shape)
+                                .background(NovoTokens.box)
+                        )
+                    }
                     Text(
                         text = if (season == 0) stringResource(R.string.episodes_specials)
                         else stringResource(R.string.episodes_season, season),
@@ -399,6 +439,36 @@ internal fun NovoSeasonPane(
                 }
             }
         }
+    }
+}
+
+private data class NovoSeasonEntry(val season: Int, val range: IntRange? = null) {
+    val key: String get() = if (range == null) "s$season" else "s${season}r${range.first}"
+}
+
+@Composable
+private fun NovoRangeRow(range: IntRange, isSelected: Boolean, onSelected: () -> Unit, modifier: Modifier = Modifier) {
+    var focused by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(28.dp)
+            .then(modifier)
+            .onFocusChanged { focused = it.isFocused }
+            .semantics { selected = isSelected }
+            .clip(NovoTokens.shape)
+            .background(if (focused) NovoTokens.focus else Color.Transparent)
+            .novoClickable(onClick = onSelected, onLongPress = onSelected)
+            .padding(start = 26.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "${range.first}\u2013${range.last}",
+            color = NovoTokens.content(focused),
+            fontSize = 12.sp,
+            fontWeight = if (isSelected || focused) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1
+        )
     }
 }
 

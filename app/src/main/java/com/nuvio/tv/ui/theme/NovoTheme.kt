@@ -16,7 +16,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-// KALYFLIX: design system do layout "Novo" (o mesmo do Legacy Kalidora, nlui.h).
+// KALYFLIX: design system "Novo", o visual do layout Piloto (o mesmo do Legacy Kalidora, nlui.h).
 //   1. fundo preto; a arte so no canto de cima a direita, sumindo no preto;
 //   2. o foco e uma superficie branca com texto escuro;
 //   3. escolhido sem foco = cinza; progresso e sublinha = vermelho;

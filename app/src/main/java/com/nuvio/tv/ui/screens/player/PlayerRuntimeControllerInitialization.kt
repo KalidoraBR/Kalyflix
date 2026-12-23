@@ -983,7 +983,11 @@ internal fun PlayerRuntimeController.initializePlayer(
                 preferSoftwareAudioOnly = isBluetoothAudioOutput,
                 mapDv7ToHevc = mapDv7ToHevcEnabled,
                 isInBackgroundProvider = { isInBackground },
-                onPlaybackSpeedAwareAudioSinkCreated = { playbackSpeedAwareAudioSink = it },
+                onPlaybackSpeedAwareAudioSinkCreated = { sink ->
+                    playbackSpeedAwareAudioSink = sink
+                    sink.setDialogueBoostForcePcm(nightModeAudioProcessor.isNightModeEnabled())
+                    sink.onDirectAudioChanged = { direct -> _uiState.update { it.copy(isAudioDirect = direct) } }
+                },
                 onFfmpegAudioRendererChanged = { renderer ->
                     ffmpegAudioRenderer = renderer
                     renderer?.applyDownmixSettings(

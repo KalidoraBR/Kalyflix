@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.data.local.NightMode
 import android.content.Context
 import android.util.AttributeSet
 import android.util.Log
@@ -353,6 +354,16 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
             mpv.setPropertyDouble("volume", targetVolumePercent)
         }.onFailure {
             Log.w(TAG, "Failed to apply audio amplification on mpv (db=$clampedDb): ${it.message}")
+        }
+    }
+
+    /** KALYFLIX: o mesmo "Aumento de dialogo" do ExoPlayer, com os filtros que o mpv ja traz. */
+    fun applyDialogueBoost(mode: NightMode) {
+        if (!initialized) return
+        runCatching {
+            mpv.setPropertyString("af", mpvDialogueBoostFilter(mode))
+        }.onFailure {
+            Log.w(TAG, "Failed to apply dialogue boost on mpv ($mode): ${it.message}")
         }
     }
 

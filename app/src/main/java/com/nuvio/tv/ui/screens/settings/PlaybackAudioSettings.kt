@@ -47,14 +47,14 @@ internal fun PlaybackAudioSection(
             onToggle = { onUpdate { setSkipSilence(!settings.skipSilence) } },
             enabled = enabled
         )
-        SettingsActionRow(
-            title = stringResource(R.string.audio_night_mode),
-            subtitle = stringResource(R.string.audio_night_mode_sub),
-            value = nightModeLabel(settings.nightMode),
-            enabled = enabled,
-            onClick = { onOpenDialog(PlaybackDialog.NIGHT_MODE) }
-        )
     }
+    SettingsActionRow(
+        title = stringResource(R.string.audio_night_mode),
+        subtitle = stringResource(R.string.audio_night_mode_sub),
+        value = nightModeLabel(settings.nightMode),
+        enabled = enabled,
+        onClick = { onOpenDialog(PlaybackDialog.NIGHT_MODE) }
+    )
 
     SettingsToggleRow(
         title = stringResource(R.string.audio_remember_delay_per_device),

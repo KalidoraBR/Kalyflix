@@ -81,6 +81,7 @@ internal fun AudioSelectionOverlay(
     isCenterMixAvailable: Boolean,
     nightMode: NightMode,
     isNightModeAvailable: Boolean,
+    isAudioDirect: Boolean,
     persistAmplification: Boolean,
     onTrackSelected: (Int) -> Unit,
     onAudioDelayChange: (Int) -> Unit,
@@ -222,6 +223,7 @@ internal fun AudioSelectionOverlay(
                         isCenterMixAvailable = isCenterMixAvailable,
                         nightMode = nightMode,
                         isNightModeAvailable = isNightModeAvailable,
+                        isAudioDirect = isAudioDirect,
                         persistAmplification = persistAmplification,
                         delayMinusFocusRequester = delayMinusFocusRequester,
                         delayPlusFocusRequester = delayPlusFocusRequester,
@@ -404,6 +406,7 @@ private fun AudioControlsContent(
     isCenterMixAvailable: Boolean,
     nightMode: NightMode,
     isNightModeAvailable: Boolean,
+    isAudioDirect: Boolean,
     persistAmplification: Boolean,
     delayMinusFocusRequester: FocusRequester,
     delayPlusFocusRequester: FocusRequester,
@@ -665,6 +668,18 @@ private fun AudioControlsContent(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
                     )
                 }
+                Text(
+                    text = stringResource(
+                        when {
+                            nightModeOn -> R.string.dialogue_boost_hint_on
+                            isAudioDirect -> R.string.dialogue_boost_hint_direct
+                            else -> R.string.audio_night_mode_sub
+                        }
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.72f),
+                    modifier = Modifier.padding(horizontal = 10.dp)
+                )
             }
 
             Card(

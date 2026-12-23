@@ -882,10 +882,10 @@
     <string name="audio_preferred_lang">Idioma de áudio preferido</string>
     <string name="audio_skip_silence">Pular silêncio</string>
     <string name="audio_skip_silence_sub">Pular partes silenciosas</string>
-    <string name="audio_night_mode">Modo noturno</string>
-    <string name="audio_night_mode_sub">Destaca as falas e os sons mais baixos para você assistir com o volume reduzido</string>
-    <string name="audio_night_mode_desc">Deixa as falas e os sons baixos mais audíveis sem alterar o volume das cenas altas. Funciona apenas com áudio decodificado pelo app. Áudio Dolby e DTS enviado diretamente a um receiver ou soundbar não é alterado.</string>
-    <string name="audio_night_mode_value">Modo noturno: %1$s</string>
+    <string name="audio_night_mode">Aumento de diálogo</string>
+    <string name="audio_night_mode_sub">Aumenta as falas baixas e segura os picos para o som não estourar</string>
+    <string name="audio_night_mode_desc">Aumenta as falas baixas e segura os picos para o som não estourar. Enquanto estiver ligado, o próprio app trata o som: Dolby, DTS e Atmos deixam de ir puros para o receiver ou soundbar.</string>
+    <string name="audio_night_mode_value">Aumento de diálogo: %1$s</string>
     <string name="audio_night_mode_off">Desligado</string>
     <string name="audio_night_mode_light">Leve</string>
     <string name="audio_night_mode_light_desc">Ajuste suave, de até +6 dB</string>
@@ -1101,7 +1101,6 @@
     <string name="layout_grid">Visual em Grade</string>
     <string name="layout_modern">Visual Moderno</string>
     <string name="layout_pilot">Piloto</string>
-    <string name="layout_novo">Novo</string>
     <string name="layout_classic_desc">Navegue horizontalmente por categorias.</string>
     <string name="layout_grid_desc">Navegue na vertical com destaque no topo.</string>
     <string name="layout_modern_desc">Use o destaque fixo e catálogo único para busca rápida.</string>
@@ -3709,12 +3708,12 @@
     <string name="novo_player_restart">Do começo</string>
     <string name="novo_player_next">Próximo</string>
     <string name="novo_player_more">Mais</string>
-    <string name="novo_player_previous_chapter">Capítulo anterior</string>
-    <string name="novo_player_next_chapter">Próximo capítulo</string>
     <string name="novo_player_audio">Áudio: %1$s</string>
     <string name="novo_player_subtitles">Legendas: %1$s</string>
     <string name="novo_player_subtitles_off">Desativadas</string>
     <string name="novo_player_unknown">Padrão</string>
     <string name="novo_detail_rate">Avaliar</string>
     <string name="novo_detail_change_art">Trocar arte</string>
+    <string name="dialogue_boost_hint_on">Ligado: Dolby/DTS/Atmos não vai puro para o receiver.</string>
+    <string name="dialogue_boost_hint_direct">O som está indo direto para o receiver (Dolby/DTS). Se você ligar, o app passa a tratar o som.</string>
 </resources>

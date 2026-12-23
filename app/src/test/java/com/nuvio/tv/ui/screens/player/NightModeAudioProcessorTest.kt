@@ -91,6 +91,14 @@ class NightModeAudioProcessorTest {
         assertTrue("peak $peak", peak <= 0.891f + 0.001f)
     }
 
+    @Test
+    fun `mpv gets the same curve and nothing when off`() {
+        assertEquals("", mpvDialogueBoostFilter(NightMode.OFF))
+        val medium = mpvDialogueBoostFilter(NightMode.MEDIUM)
+        assertTrue(medium, "threshold=0.1778:ratio=3" in medium && "makeup=3.1623" in medium)
+        assertTrue(medium, "alimiter=limit=0.891" in medium)
+    }
+
     private fun activeProcessor(mode: NightMode): NightModeAudioProcessor {
         return NightModeAudioProcessor().apply {
             setMode(mode)

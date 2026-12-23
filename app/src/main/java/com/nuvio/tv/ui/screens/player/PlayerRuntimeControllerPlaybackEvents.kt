@@ -258,11 +258,15 @@ internal fun PlayerRuntimeController.applyAudioAmplification(db: Int) {
 
 internal fun PlayerRuntimeController.applyNightMode(mode: NightMode) {
     _uiState.update { it.copy(nightMode = mode) }
-    if (isUsingMpvEngine()) return
+    if (isUsingMpvEngine()) {
+        mpvView?.applyDialogueBoost(mode)
+        return
+    }
     val wasActive = nightModeAudioProcessor.isNightModeEnabled()
     nightModeAudioProcessor.setMode(mode)
 
     if (wasActive != nightModeAudioProcessor.isNightModeEnabled()) {
+        playbackSpeedAwareAudioSink?.setDialogueBoostForcePcm(!wasActive)
         playbackSpeedAwareAudioSink?.notifyAudioProcessingRequirementChanged()
         _exoPlayer?.let { player ->
             player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().build()
@@ -295,7 +299,8 @@ internal fun PlayerRuntimeController.updateAudioControlAvailability(
         state.copy(
             isAudioAmplificationAvailable = isAudioAmplificationAvailable,
             isCenterMixAvailable = isCenterMixAvailable,
-            isNightModeAvailable = _exoPlayer != null && !isUsingMpvEngine()
+            isNightModeAvailable = isAudioAmplificationAvailable,
+            isAudioDirect = state.isAudioDirect && !isUsingMpvEngine()
         )
     }
 }

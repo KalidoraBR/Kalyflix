@@ -839,10 +839,10 @@
     <string name="audio_preferred_lang">Idioma de áudio preferido</string>
     <string name="audio_skip_silence">Ignorar silêncio</string>
     <string name="audio_skip_silence_sub">Ignorar partes silenciosas do áudio durante a reprodução</string>
-    <string name="audio_night_mode">Modo noturno</string>
-    <string name="audio_night_mode_sub">Realça os diálogos e sons baixos para poderes manter o volume reduzido</string>
-    <string name="audio_night_mode_desc">Realça os diálogos e sons baixos; as cenas com som alto mantêm a mistura original. Funciona em áudio descodificado pela aplicação. Dolby e DTS enviados por passthrough para um recetor ou barra de som permanecem inalterados.</string>
-    <string name="audio_night_mode_value">Modo noturno: %1$s</string>
+    <string name="audio_night_mode">Aumento de diálogo</string>
+    <string name="audio_night_mode_sub">Aumenta as falas baixas e segura os picos para o som não rebentar</string>
+    <string name="audio_night_mode_desc">Aumenta as falas baixas e segura os picos para o som não rebentar. Enquanto estiver ligado, a própria aplicação trata o som: Dolby, DTS e Atmos deixam de ir puros para o recetor ou barra de som.</string>
+    <string name="audio_night_mode_value">Aumento de diálogo: %1$s</string>
     <string name="audio_night_mode_off">Desativado</string>
     <string name="audio_night_mode_light">Suave</string>
     <string name="audio_night_mode_light_desc">Realce ligeiro, até +6 dB</string>
@@ -1055,7 +1055,6 @@
     <string name="layout_grid">Vista em grelha</string>
     <string name="layout_modern">Vista moderna</string>
     <string name="layout_pilot">Piloto</string>
-    <string name="layout_novo">Novo</string>
     <string name="layout_classic_desc">Percorrer as categorias horizontalmente</string>
     <string name="layout_grid_desc">Explorar tudo numa grelha vertical com uma secção de destaque</string>
     <string name="layout_modern_desc">Destaque fixo com uma única fila ativa para navegação mais rápida</string>
@@ -3590,12 +3589,12 @@
     <string name="novo_player_restart">Do início</string>
     <string name="novo_player_next">Seguinte</string>
     <string name="novo_player_more">Mais</string>
-    <string name="novo_player_previous_chapter">Capítulo anterior</string>
-    <string name="novo_player_next_chapter">Capítulo seguinte</string>
     <string name="novo_player_audio">Áudio: %1$s</string>
     <string name="novo_player_subtitles">Legendas: %1$s</string>
     <string name="novo_player_subtitles_off">Desativadas</string>
     <string name="novo_player_unknown">Predefinido</string>
     <string name="novo_detail_rate">Avaliar</string>
     <string name="novo_detail_change_art">Trocar arte</string>
+    <string name="dialogue_boost_hint_on">Ligado: Dolby/DTS/Atmos não vai puro para o recetor.</string>
+    <string name="dialogue_boost_hint_direct">O som está a ir direto para o recetor (Dolby/DTS). Se ligares, a aplicação passa a tratar o som.</string>
 </resources>

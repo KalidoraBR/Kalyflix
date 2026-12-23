@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.player
 
+import java.util.Locale
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
@@ -191,6 +192,15 @@ internal class NightModeAudioProcessor : BaseAudioProcessor() {
             NightMode.STRONG -> STRONG
         }
 
+        /** A mesma curva para o mpv (sem o alivio perto do silencio); "" = desligado. */
+        internal fun mpvFilter(mode: NightMode): String {
+            val preset = presetFor(mode) ?: return ""
+            fun linear(db: Float) = String.format(Locale.US, "%.4f", 10f.pow(db / 20f))
+            return "lavfi=[acompressor=threshold=${linear(preset.thresholdDb)}:ratio=${preset.ratio.toInt()}" +
+                ":attack=5:release=300:makeup=${linear(preset.makeupDb)}:knee=2:link=maximum:detection=peak," +
+                "alimiter=limit=0.891:level=0]"
+        }
+
         /** Static lift in dB that [mode] applies to a steady peak [level] (linear, 1 = full scale). */
         internal fun liftDb(mode: NightMode, level: Float): Float {
             return presetFor(mode)?.let { liftFor(level, it) } ?: 0f
@@ -213,3 +223,5 @@ internal class NightModeAudioProcessor : BaseAudioProcessor() {
         }
     }
 }
+
+internal fun mpvDialogueBoostFilter(mode: NightMode): String = NightModeAudioProcessor.mpvFilter(mode)

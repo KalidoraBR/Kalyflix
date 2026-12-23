@@ -1,6 +1,5 @@
 package com.nuvio.tv
 
-import com.nuvio.tv.ui.theme.LocalNovoLayout
 import com.nuvio.tv.ui.util.isRtlLayout
 import android.content.Context
 import android.content.Intent
@@ -239,7 +238,6 @@ val LocalSidebarExpanded = compositionLocalOf { false }
 val LocalRootContentInset = compositionLocalOf { 0.dp }
 // KALYFLIX: layout "Piloto" ligado (barra lateral fina, cards colados nela).
 val LocalPilotHome = compositionLocalOf { false }
-val PilotSidebarWidth = 64.dp
 val LocalContentFocusRequester = compositionLocalOf { FocusRequester.Default }
 
 data class SplashBackground(
@@ -278,7 +276,6 @@ private data class MainUiPrefs(
     val modernSidebarEnabled: Boolean = false,
     val modernSidebarBlurPref: Boolean = false,
     val pilotHome: Boolean = false,
-    val novoLayout: Boolean = false,
     val discoverLocation: DiscoverLocation? = null,
     val hideCalendar: Boolean = false,
     val smoothBringIntoViewEnabled: Boolean = true,
@@ -618,22 +615,16 @@ open class MainActivity : ComponentActivity() {
                     combine(
                         layoutPreferenceDataStore.discoverLocation,
                         layoutPreferenceDataStore.hideCalendar,
-                        combine(
-                            layoutPreferenceDataStore.pilotHomeEnabled,
-                            layoutPreferenceDataStore.novoLayoutEnabled,
-                            ::Pair
-                        ),
+                        layoutPreferenceDataStore.pilotHomeEnabled,
                         ::Triple
                     ),
-                ) { hasChosenLayout, sidebarCollapsed, modernSidebarEnabled, modernSidebarBlurPref, (discoverLocation, hideCalendar, kalyflixLayout) ->
+                ) { hasChosenLayout, sidebarCollapsed, modernSidebarEnabled, modernSidebarBlurPref, (discoverLocation, hideCalendar, pilotHome) ->
                     MainUiPrefs(
                         hasChosenLayout = hasChosenLayout,
                         sidebarCollapsed = sidebarCollapsed,
                         modernSidebarEnabled = modernSidebarEnabled,
                         modernSidebarBlurPref = modernSidebarBlurPref,
-                        // O "Novo" usa a mesma base do Piloto (barra lateral fina, temporadas em grupos).
-                        pilotHome = kalyflixLayout.first || kalyflixLayout.second,
-                        novoLayout = kalyflixLayout.second,
+                        pilotHome = pilotHome,
                         discoverLocation = discoverLocation,
                         hideCalendar = hideCalendar,
                     )
@@ -671,7 +662,6 @@ open class MainActivity : ComponentActivity() {
                         modernSidebarEnabled = layoutPrefs.modernSidebarEnabled,
                         modernSidebarBlurPref = layoutPrefs.modernSidebarBlurPref,
                         pilotHome = layoutPrefs.pilotHome,
-                        novoLayout = layoutPrefs.novoLayout,
                         discoverLocation = layoutPrefs.discoverLocation,
                         hideCalendar = layoutPrefs.hideCalendar,
                         addonSetupSkipped = extraPrefs.addonSetupSkipped,
@@ -703,7 +693,8 @@ open class MainActivity : ComponentActivity() {
                 amoledMode = mainUiPrefs.amoledMode,
                 amoledSurfacesMode = mainUiPrefs.amoledSurfacesMode,
                 settingsUiStyle = mainUiPrefs.settingsUiStyle,
-                novoLayout = mainUiPrefs.novoLayout
+                // O visual novo e o do Piloto.
+                novoLayout = mainUiPrefs.pilotHome
             ) {
                 val defaultBringIntoViewSpec = LocalBringIntoViewSpec.current
                 val bringIntoViewSpec = if (mainUiPrefs.smoothBringIntoViewEnabled) {
@@ -1654,14 +1645,12 @@ private fun LegacySidebarScaffold(
     }
 
     val sidebarTokens = NuvioComponents.tokens.sidebar
-    val novo = LocalNovoLayout.current
-    val slimSidebarWidth = if (novo) NovoSidebarWidth else PilotSidebarWidth
     val closedDrawerWidth = when {
-        pilot -> slimSidebarWidth
+        pilot -> NovoSidebarWidth
         sidebarCollapsed -> NuvioTheme.spacing.none
         else -> sidebarTokens.legacyCollapsedWidth
     }
-    val openDrawerWidth = if (novo) NovoSidebarOpenWidth else sidebarTokens.legacyExpandedWidth
+    val openDrawerWidth = if (pilot) NovoSidebarOpenWidth else sidebarTokens.legacyExpandedWidth
     val openDrawerItemWidth = sidebarTokens.itemWidth
 
     val focusManager = LocalFocusManager.current
@@ -1733,17 +1722,15 @@ private fun LegacySidebarScaffold(
                             translationX = -(1f - legacySidebarPresence) * 80.dp.toPx()
                         }
                         .then(
-                            if (novo) {
+                            if (pilot) {
                                 Modifier.novoSidebarShade(drawerValue == DrawerValue.Open)
                             } else {
                                 Modifier.background(NuvioTheme.colors.Background)
                             }
                         )
                         .then(
-                            if (novo) {
+                            if (pilot) {
                                 Modifier
-                            } else if (pilot && drawerValue != DrawerValue.Open) {
-                                Modifier.padding(vertical = NuvioTheme.spacing.card.outer)
                             } else {
                                 Modifier.padding(NuvioTheme.spacing.card.outer)
                             }
@@ -1776,7 +1763,7 @@ private fun LegacySidebarScaffold(
                         drawerState.setValue(DrawerValue.Closed)
                         pendingContentFocusTransfer = currentRoute == item.route
                     }
-                    if (novo) {
+                    if (pilot) {
                         NovoSidebar(
                             items = drawerItems,
                             selectedRoute = selectedDrawerRoute,
@@ -1888,11 +1875,7 @@ private fun LegacySidebarScaffold(
                                     )
                                         .width(itemWidth)
                                         .offset(
-                                            x = if (pilot && !isExpanded) {
-                                                ((PilotSidebarWidth - itemWidth) / 2).coerceAtLeast(0.dp)
-                                            } else {
-                                                NuvioTheme.spacing.md
-                                            }
+                                            x = NuvioTheme.spacing.md
                                         )
                                 )
                         }
@@ -1906,7 +1889,7 @@ private fun LegacySidebarScaffold(
         // with the collapse setting, never during a navigation transition.
         val rootContentInset by animateDpAsState(
             targetValue = when {
-                pilot -> slimSidebarWidth
+                pilot -> NovoSidebarWidth
                 sidebarCollapsed -> NuvioTheme.spacing.none
                 else -> NuvioLayout.tokens.sidebarContentOffset
             },

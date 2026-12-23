@@ -26,7 +26,7 @@ class TimingBankQueueTest {
 
     @Test
     fun `marks survive changing the episode without sending`() {
-        val queue = queue().apply { updateBank(bank, 0) }
+        val queue = queue().also { it.updateBank(bank, 0) }
         queue.open(episode(1), 0)
         assertEquals(73, queue.fixedSeconds(TimingSegment.OPENING))
         queue.mark(TimingSegment.OPENING, TimingEdge.START, 51.0, 10)

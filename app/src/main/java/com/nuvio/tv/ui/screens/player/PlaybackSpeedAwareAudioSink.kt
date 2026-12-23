@@ -10,7 +10,8 @@ import androidx.media3.exoplayer.audio.ForwardingAudioSink
 /**
  * Audio sink wrapper that forces a decode-to-PCM path when:
  * - Playback speed != 1x for bitstream formats that cannot be tempo-adjusted in passthrough, or
- * - Bluetooth media output is active (Media3 policy: Bluetooth only supports PCM).
+ * - Bluetooth media output is active (Media3 policy: Bluetooth only supports PCM), or
+ * - The dialogue boost is on (KALYFLIX): it only works on sound the app decodes.
  *
  * Bluetooth cannot carry TrueHD / Atmos / DTS-HD passthrough. Forcing PCM lets MediaCodec/FFmpeg
  * decode to the format the BT stack actually accepts; the system then encodes to SBC/AAC/aptX/LDAC.
@@ -34,7 +35,14 @@ internal class PlaybackSpeedAwareAudioSink(
     private var bluetoothForcePcm: Boolean = forcePcmForBluetooth
 
     @Volatile
+    private var dialogueBoostForcePcm: Boolean = false
+
+    @Volatile
     private var currentInputFormat: Format? = null
+
+    /** KALYFLIX: true enquanto Dolby/DTS vai direto para o receiver, sem passar pelo app. */
+    @Volatile
+    var onDirectAudioChanged: ((Boolean) -> Unit)? = null
 
     @Volatile
     private var listener: AudioSink.Listener? = null
@@ -64,6 +72,11 @@ internal class PlaybackSpeedAwareAudioSink(
         return wasBluetoothForce != bluetoothForcePcm || wasSessionForce != forcePcmForCurrentSession
     }
 
+    /** Quem chama avisa com [notifyAudioProcessingRequirementChanged], fora a criacao do sink. */
+    fun setDialogueBoostForcePcm(enabled: Boolean) {
+        dialogueBoostForcePcm = enabled
+    }
+
     fun isBluetoothForcePcm(): Boolean = bluetoothForcePcm
 
     override fun setListener(listener: AudioSink.Listener) {
@@ -75,6 +88,7 @@ internal class PlaybackSpeedAwareAudioSink(
         currentInputFormat = inputFormat
         markPcmFallbackIfNeeded(inputFormat, playbackSpeed)
         super.configure(inputFormat, specifiedBufferSize, outputChannels)
+        onDirectAudioChanged?.invoke(isEncodedPassthroughCandidate(inputFormat))
     }
 
     override fun setPlaybackParameters(playbackParameters: PlaybackParameters) {
@@ -119,7 +133,7 @@ internal class PlaybackSpeedAwareAudioSink(
             return false
         }
         // Bluetooth: always decode to PCM (Media3 DEFAULT_AUDIO_CAPABILITIES policy).
-        if (bluetoothForcePcm || forcePcmForCurrentSession) {
+        if (bluetoothForcePcm || forcePcmForCurrentSession || dialogueBoostForcePcm) {
             return true
         }
         // Non-1x speed cannot be applied to bitstream passthrough tracks.

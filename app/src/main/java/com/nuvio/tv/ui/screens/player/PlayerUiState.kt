@@ -125,6 +125,8 @@ data class PlayerUiState(
     val isCenterMixAvailable: Boolean = false,
     val nightMode: NightMode = NightMode.OFF,
     val isNightModeAvailable: Boolean = false,
+    /** Dolby/DTS indo direto para o receiver, sem passar pelo app. */
+    val isAudioDirect: Boolean = false,
     val showAudioOverlay: Boolean = false,
     val showSubtitleOverlay: Boolean = false,
     val showSubtitleStylePanel: Boolean = false,

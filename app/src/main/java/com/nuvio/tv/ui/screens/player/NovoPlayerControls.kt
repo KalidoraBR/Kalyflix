@@ -31,13 +31,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.automirrored.filled.Toc
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.KeyboardDoubleArrowLeft
-import androidx.compose.material.icons.filled.KeyboardDoubleArrowRight
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -103,15 +100,15 @@ import java.util.Date
 import java.util.Locale
 
 // KALYFLIX: os controles do player no layout Novo. Medidas do Legacy (tela de 1920x1080) divididas por 2.
-internal val NovoPlayerMarginStart = 42.dp
-internal val NovoPlayerMarginEnd = 50.dp
+// Perto da borda, mas dentro dos 2,5% que algumas TVs cortam.
+internal val NovoPlayerMarginStart = 24.dp
+internal val NovoPlayerMarginEnd = 28.dp
 
 /** Onde o "Pular abertura" pousa: logo em cima da barra. */
-internal val NovoPlayerSkipBottom = 150.dp
+internal val NovoPlayerSkipBottom = 126.dp
 
-private val BottomMargin = 44.dp
+private val BottomMargin = 20.dp
 private val PlaySize = 52.dp
-private val ChapterButtonSize = 32.dp
 private val TopIconSize = 32.dp
 private val TopIconStep = 43.dp
 
@@ -137,7 +134,6 @@ internal fun NovoPlayerControls(
     onPlayPause: () -> Unit,
     onPlayNextEpisode: () -> Unit,
     onRestart: () -> Unit,
-    onSkipChapter: (Boolean) -> Unit,
     onShowChaptersPanel: () -> Unit,
     onShowEpisodesPanel: () -> Unit,
     onShowSourcesPanel: () -> Unit,
@@ -160,11 +156,8 @@ internal fun NovoPlayerControls(
     onBack: () -> Unit,
     onControlsClearanceChanged: (Float) -> Unit
 ) {
-    val hasChapters = uiState.chapters.isNotEmpty()
     val topFocusRequester = remember { FocusRequester() }
     val pillsFocusRequester = remember { FocusRequester() }
-    // O que fica em cima da barra: os capitulos, quando ha, ou a fileira do topo.
-    val firstAboveBar = if (hasChapters) aboveBarFocusRequester else topFocusRequester
 
     // Transporte sempre da esquerda para a direita, como nos outros layouts.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -180,7 +173,6 @@ internal fun NovoPlayerControls(
                     onShowEpisodesPanel = onShowEpisodesPanel,
                     onShowSourcesPanel = onShowSourcesPanel,
                     onToggleMoreActions = onToggleMoreActions,
-                    onShowChaptersPanel = onShowChaptersPanel,
                     onShowPartyPanel = onShowPartyPanel,
                     partyActive = partyActive,
                     onShowSpeedDialog = onShowSpeedDialog,
@@ -191,21 +183,16 @@ internal fun NovoPlayerControls(
                     onOpenInExternalPlayer = onOpenInExternalPlayer,
                     onShowStreamInfo = onShowStreamInfo
                 ),
-                rowFocusRequesters = if (hasChapters) {
-                    listOf(topFocusRequester)
-                } else {
-                    // Sem capitulos, quem sobe do "Pular" tambem cai aqui.
-                    listOf(topFocusRequester, aboveBarFocusRequester)
-                },
-                downFocusRequester = firstAboveBar.takeIf { hasChapters } ?: barFocusRequester,
+                rowFocusRequesters = listOf(topFocusRequester, aboveBarFocusRequester),
+                downFocusRequester = barFocusRequester,
                 onUp = onHideControls,
                 onFocused = onResetHideTimer,
-                modifier = Modifier.align(Alignment.TopStart).padding(start = NovoPlayerMarginStart, top = 30.dp)
+                modifier = Modifier.align(Alignment.TopStart).padding(start = NovoPlayerMarginStart - 7.dp, top = 14.dp)
             )
             NovoHeader(
                 uiState = uiState,
                 viewModel = viewModel,
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 35.dp, end = NovoPlayerMarginEnd)
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 18.dp, end = NovoPlayerMarginEnd)
             )
 
             Column(
@@ -226,12 +213,9 @@ internal fun NovoPlayerControls(
                     timingMarks = timingBankState.marks,
                     playFocusRequester = playFocusRequester,
                     barFocusRequester = barFocusRequester,
-                    chapterFocusRequester = aboveBarFocusRequester.takeIf { hasChapters },
-                    barUpFocusRequester = barUpFocusRequester ?: firstAboveBar,
-                    chapterUpFocusRequester = topFocusRequester,
+                    barUpFocusRequester = barUpFocusRequester ?: topFocusRequester,
                     pillsFocusRequester = pillsFocusRequester,
                     onPlayPause = onPlayPause,
-                    onSkipChapter = onSkipChapter,
                     onFocused = onResetHideTimer
                 )
                 Spacer(Modifier.height(4.dp))
@@ -245,6 +229,7 @@ internal fun NovoPlayerControls(
                         onShowSubtitleDialog = onShowSubtitleDialog,
                         onToggleSubtitles = onToggleSubtitles,
                         onShowTimingPanel = onShowTimingPanel,
+                        onShowChaptersPanel = onShowChaptersPanel.takeIf { uiState.chapters.isNotEmpty() },
                         onDown = onHideControls,
                         onFocused = onResetHideTimer
                     )
@@ -259,7 +244,7 @@ private fun BoxScope.NovoShades() {
     val top = remember { Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.78f), Color.Transparent)) }
     val bottom = remember { Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f))) }
     Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(150.dp).background(top))
-    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(230.dp).background(bottom))
+    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(205.dp).background(bottom))
 }
 
 @Composable
@@ -272,7 +257,6 @@ private fun novoTopActions(
     onShowEpisodesPanel: () -> Unit,
     onShowSourcesPanel: () -> Unit,
     onToggleMoreActions: () -> Unit,
-    onShowChaptersPanel: () -> Unit,
     onShowPartyPanel: (() -> Unit)?,
     partyActive: Boolean,
     onShowSpeedDialog: () -> Unit,
@@ -298,9 +282,6 @@ private fun novoTopActions(
         Icons.AutoMirrored.Filled.List, stringResource(R.string.cd_episodes), onShowEpisodesPanel
     )
     val sources = NovoAction(Icons.Default.VideoLibrary, stringResource(R.string.cd_sources), onShowSourcesPanel)
-    val chapters = NovoAction(
-        Icons.AutoMirrored.Filled.Toc, stringResource(R.string.player_chapters), onShowChaptersPanel
-    )
     val discTitles = NovoAction(Icons.Default.Album, stringResource(R.string.player_disc_titles), onShowDiscTitles)
     val party = NovoAction(
         icon = Icons.Rounded.Groups,
@@ -332,7 +313,6 @@ private fun novoTopActions(
         add(sources)
         add(more)
         if (uiState.showMoreDialog) {
-            if (uiState.chapters.isNotEmpty()) add(chapters)
             if (uiState.discTitles.size > 1 && uiState.internalPlayerEngine != InternalPlayerEngine.MVP_PLAYER) {
                 add(discTitles)
             }
@@ -370,7 +350,6 @@ private fun NovoTopActions(
                     size = TopIconSize,
                     tint = action.tint,
                     onClick = action.onClick,
-                    labelBelow = true,
                     onFocused = onFocused,
                     modifier = Modifier
                         .then(if (index == 0) Modifier.focusRequesters(rowFocusRequesters) else Modifier)
@@ -399,18 +378,16 @@ private fun Modifier.verticalKeys(onUp: () -> Unit, onDown: () -> Unit): Modifie
     true
 }
 
-/** Icone solto; no foco vira um disco branco com o nome ao lado, em maiusculas. */
+/** Icone solto; no foco vira um disco branco com o nome embaixo, em maiusculas. */
 @Composable
 private fun NovoIconButton(
     icon: ImageVector,
     label: String,
     size: Dp,
     onClick: () -> Unit,
-    labelBelow: Boolean,
     onFocused: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = Color.White,
-    idleBackground: Color = Color.Transparent
+    tint: Color = Color.White
 ) {
     var focused by remember { mutableStateOf(false) }
     Box(contentAlignment = Alignment.Center) {
@@ -422,7 +399,7 @@ private fun NovoIconButton(
                     if (it.isFocused) onFocused()
                 }
                 .clip(CircleShape)
-                .background(if (focused) NovoTokens.focus else idleBackground)
+                .background(if (focused) NovoTokens.focus else Color.Transparent)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -455,7 +432,7 @@ private fun NovoIconButton(
                 modifier = Modifier
                     .matchParentSize()
                     .wrapContentSize(Alignment.Center, unbounded = true)
-                    .offset(y = (size / 2 + 11.dp) * if (labelBelow) 1f else -1f)
+                    .offset(y = size / 2 + 11.dp)
             )
         }
     }
@@ -534,18 +511,14 @@ private fun NovoTransportRow(
     timingMarks: TimingMarks,
     playFocusRequester: FocusRequester,
     barFocusRequester: FocusRequester,
-    chapterFocusRequester: FocusRequester?,
     barUpFocusRequester: FocusRequester,
-    chapterUpFocusRequester: FocusRequester,
     pillsFocusRequester: FocusRequester,
     onPlayPause: () -> Unit,
-    onSkipChapter: (Boolean) -> Unit,
     onFocused: () -> Unit
 ) {
     val timeline by viewModel.playbackTimeline.collectAsState()
     var barFocused by remember { mutableStateOf(false) }
     val playing = uiState.isPlaying || uiState.isExoBufferingWithPlayIntent
-    val toBar: () -> Unit = { runCatching { barFocusRequester.requestFocus() } }
 
     Row(
         modifier = Modifier.fillMaxWidth().height(PlaySize),
@@ -571,29 +544,6 @@ private fun NovoTransportRow(
                 tint = if (barFocused) NovoTokens.ink else Color.White,
                 modifier = Modifier.size(28.dp)
             )
-        }
-        if (chapterFocusRequester != null) {
-            Spacer(Modifier.width(10.dp))
-            listOf(false, true).forEach { forward ->
-                NovoIconButton(
-                    icon = if (forward) Icons.Default.KeyboardDoubleArrowRight else Icons.Default.KeyboardDoubleArrowLeft,
-                    label = stringResource(
-                        if (forward) R.string.novo_player_next_chapter else R.string.novo_player_previous_chapter
-                    ),
-                    size = ChapterButtonSize,
-                    idleBackground = NovoTokens.pill,
-                    onClick = { onSkipChapter(forward) },
-                    labelBelow = false,
-                    onFocused = onFocused,
-                    modifier = Modifier
-                        .then(if (forward) Modifier.focusRequester(chapterFocusRequester) else Modifier)
-                        .verticalKeys(
-                            onUp = { runCatching { chapterUpFocusRequester.requestFocus() } },
-                            onDown = toBar
-                        )
-                )
-                if (!forward) Spacer(Modifier.width(10.dp))
-            }
         }
         Spacer(Modifier.width(16.dp))
         NovoSeekBar(
@@ -715,6 +665,7 @@ private fun NovoPills(
     onShowSubtitleDialog: () -> Unit,
     onToggleSubtitles: () -> Unit,
     onShowTimingPanel: (() -> Unit)?,
+    onShowChaptersPanel: (() -> Unit)?,
     onDown: () -> Unit,
     onFocused: () -> Unit
 ) {
@@ -740,6 +691,14 @@ private fun NovoPills(
             NovoPill(
                 text = stringResource(R.string.timing_bank_pill),
                 onClick = onShowTimingPanel,
+                onFocused = onFocused,
+                modifier = keys
+            )
+        }
+        if (onShowChaptersPanel != null) {
+            NovoPill(
+                text = stringResource(R.string.player_chapters),
+                onClick = onShowChaptersPanel,
                 onFocused = onFocused,
                 modifier = keys
             )

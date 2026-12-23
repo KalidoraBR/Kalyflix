@@ -2300,9 +2300,8 @@ private fun MetaDetailsContent(
     var activePeopleTab by rememberSaveable(meta.id) { mutableStateOf(initialPeopleTab) }
     var seasonOptionsDialogSeason by remember { mutableStateOf<Int?>(null) }
     val novo = LocalNovoLayout.current
-    val pilotDetail = com.nuvio.tv.LocalPilotHome.current && !novo
-    val seasonPosterStyle = remember(seasonPostersEnabled, meta, seasons, pilotDetail) {
-        if (pilotDetail) {
+    val seasonPosterStyle = remember(seasonPostersEnabled, meta, seasons, novo) {
+        if (novo) {
             // Kalyflix Piloto: sempre os posteres das temporadas (como no Legacy).
             val posters = resolveSeasonPosters(meta, seasons).orEmpty()
             SeasonPosterTabsStyle(posters = seasons.associateWith { season -> posters[season] ?: meta.poster })
@@ -2316,19 +2315,9 @@ private fun MetaDetailsContent(
             }
         }
     }
-    // Kalyflix Piloto: grupos de temporadas (T1-10, T11-20, Especiais) e faixas de
-    // episodios (1-100, 101-200), como na tela de temporadas do Legacy.
-    val pilotSeasonGroups = remember(seasons, pilotDetail) {
-        if (pilotDetail) pilotSeasonGroupsOf(seasons) else emptyList()
-    }
-    val pilotSelectedGroup = pilotSeasonGroups.firstOrNull { selectedSeason in it.seasons }
-    val pilotVisibleSeasons = if (pilotDetail && pilotSeasonGroups.size > 1) {
-        pilotSelectedGroup?.seasons ?: seasons
-    } else {
-        seasons
-    }
-    val pilotEpisodeRanges = remember(episodesForSeason, pilotDetail) {
-        if (pilotDetail) pilotEpisodeRangesOf(episodesForSeason) else emptyList()
+    // Kalyflix Piloto: faixas de episodios (1-100, 101-200), como na tela de temporadas do Legacy.
+    val pilotEpisodeRanges = remember(episodesForSeason, novo) {
+        if (novo) pilotEpisodeRangesOf(episodesForSeason) else emptyList()
     }
     var pilotRangeStart by remember(meta.id, selectedSeason) {
         mutableStateOf(
@@ -2980,22 +2969,6 @@ private fun MetaDetailsContent(
             // Season tabs and episodes for series
             val showSeasonTabs = isSeries && seasons.isNotEmpty() && !(seasons.size == 1 && meta.apiType.equals("other", ignoreCase = true))
             val showEpisodesRow = isSeries && seasons.isNotEmpty()
-            if (showSeasonTabs && pilotDetail && (pilotSeasonGroups.size > 1 || pilotEpisodeRanges.size > 1)) {
-                item(key = "pilot_season_chips", contentType = "pilot_season_chips") {
-                    PilotSeasonChips(
-                        groups = pilotSeasonGroups,
-                        selectedGroup = pilotSelectedGroup,
-                        onGroupSelected = { group ->
-                            dismissReturnEpisodeFocus()
-                            group.seasons.firstOrNull()?.let { onSeasonSelected(it) }
-                        },
-                        ranges = pilotEpisodeRanges,
-                        selectedRange = pilotSelectedRange,
-                        onRangeSelected = { range -> pilotRangeStart = range.first },
-                        downFocusRequester = selectedSeasonFocusRequester
-                    )
-                }
-            }
             if (showSeasonTabs) {
                 item(key = "season_tabs", contentType = "season_tabs") {
                     if (novo) {
@@ -3016,7 +2989,7 @@ private fun MetaDetailsContent(
                             }
                     ) {
                         SeasonTabs(
-                            seasons = pilotVisibleSeasons,
+                            seasons = seasons,
                             selectedSeason = selectedSeason,
                             onSeasonSelected = { season ->
                                 dismissReturnEpisodeFocus()
@@ -3044,6 +3017,10 @@ private fun MetaDetailsContent(
                                 NovoSeasonPane(
                                     meta = meta,
                                     seasons = seasons,
+                                    posters = seasonPosterStyle?.posters.orEmpty(),
+                                    ranges = pilotEpisodeRanges.takeIf { it.size > 1 }.orEmpty(),
+                                    selectedRange = pilotSelectedRange,
+                                    onRangeSelected = { range -> pilotRangeStart = range.first },
                                     selectedSeason = selectedSeason,
                                     selectedFocusRequester = selectedSeasonFocusRequester,
                                     episodesFocusRequester = seasonDownFocusRequester,
@@ -3063,7 +3040,7 @@ private fun MetaDetailsContent(
                         contentKey = { it.season },
                         transitionSpec = {
                             // Piloto: troca de temporada sem animacao (pesada em TV box).
-                            if (novo || pilotDetail || entryEpisodeFocusPending || returnEpisodeRowPending) {
+                            if (novo || entryEpisodeFocusPending || returnEpisodeRowPending) {
                                 EnterTransition.None togetherWith ExitTransition.None
                             } else {
                                 val from = seasonOrder.indexOf(initialState.season)

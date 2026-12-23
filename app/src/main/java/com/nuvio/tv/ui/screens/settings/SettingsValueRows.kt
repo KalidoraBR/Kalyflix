@@ -2,6 +2,8 @@
 
 package com.nuvio.tv.ui.screens.settings
 
+import com.nuvio.tv.ui.theme.novoOr
+import com.nuvio.tv.ui.theme.NovoFocusInk
 import com.nuvio.tv.ui.util.isRtlLayout
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.util.keepLtr
@@ -201,11 +203,12 @@ private fun SliderSettingsItemLayout(
                     true
                 }
             },
-        colors = settingsRowColors(),
+        colors = settingsRowColors(inkContent = true),
         border = settingsRowBorder(contentAlpha = if (enabled) 1f else 0.3f, shape = shape),
         shape = CardDefaults.shape(shape = shape),
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {
+        NovoFocusInk(isFocused) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -271,14 +274,14 @@ private fun SliderSettingsItemLayout(
                         .weight(1f)
                         .height(NuvioTheme.spacing.sm)
                         .clip(RoundedCornerShape(NuvioTheme.radii.xs))
-                        .background(NuvioTheme.colors.BackgroundElevated)
+                        .background(novoOr(NuvioTheme.colors.Border, NuvioTheme.colors.BackgroundElevated))
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(progressFraction.coerceIn(0f, 1f))
                             .height(NuvioTheme.spacing.sm)
                             .clip(RoundedCornerShape(NuvioTheme.radii.xs))
-                            .background(NuvioTheme.colors.Primary.copy(alpha = contentAlpha))
+                            .background(NuvioTheme.progressColor(NuvioTheme.colors.Primary).copy(alpha = contentAlpha))
                     )
                 }
 
@@ -292,6 +295,7 @@ private fun SliderSettingsItemLayout(
                     )
                 }
             }
+        }
         }
     }
 }
@@ -372,11 +376,12 @@ internal fun ColorSettingsItem(
                     if (nowFocused) onFocused()
                 }
             },
-        colors = settingsRowColors(),
+        colors = settingsRowColors(inkContent = true),
         border = settingsRowBorder(contentAlpha = if (enabled) 1f else 0.3f),
         shape = CardDefaults.shape(shape = settingsRowShape()),
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {
+        NovoFocusInk(isFocused) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -418,6 +423,7 @@ internal fun ColorSettingsItem(
                         .border(NuvioTheme.spacing.xxs, NuvioTheme.colors.Border, CircleShape)
                 )
             }
+        }
         }
     }
 }

@@ -1,5 +1,10 @@
 package com.nuvio.tv.ui.screens.search
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalConfiguration
+import com.nuvio.tv.ui.theme.novoOr
+import com.nuvio.tv.ui.theme.NovoTokens
+import com.nuvio.tv.ui.theme.LocalNovoLayout
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.screens.home.HeroBackdropState
 
@@ -238,7 +243,10 @@ internal fun DiscoverSection(
             }
 
             uiState.discoverResults.isNotEmpty() -> {
-                Box(modifier = Modifier.onFocusChanged { gridHasFocus = it.hasFocus }) {
+                NovoDiscoverFrame(
+                    items = uiState.discoverResults,
+                    onHasFocusChanged = { gridHasFocus = it }
+                ) { onNovoItemFocused ->
                 DiscoverGrid(
                     items = uiState.discoverResults,
                     posterCardStyle = posterCardStyle,
@@ -249,7 +257,10 @@ internal fun DiscoverSection(
                     focusedItemIndexProvider = focusedItemIndexProvider,
                     shouldRestoreFocusedItem = shouldRestoreFocusedItem,
                     onRestoreFocusedItemHandled = onRestoreFocusedItemHandled,
-                    onItemFocused = onDiscoverItemFocused,
+                    onItemFocused = {
+                        onNovoItemFocused(it)
+                        onDiscoverItemFocused(it)
+                    },
                     pendingCount = uiState.pendingDiscoverResults.size,
                     canLoadMore = uiState.discoverHasMore,
                     isLoadingMore = uiState.discoverLoadingMore,
@@ -346,7 +357,7 @@ private fun DiscoverDropdownPicker(
                     if (blockFocus) Modifier.focusProperties { canFocus = false }
                     else Modifier
                 ),
-            shape = CardDefaults.shape(shape = RoundedCornerShape(14.dp)),
+            shape = CardDefaults.shape(shape = novoOr(NovoTokens.shape, RoundedCornerShape(14.dp))),
             colors = CardDefaults.colors(
                 containerColor = NuvioTheme.colors.BackgroundCard,
                 focusedContainerColor = NuvioTheme.colors.FocusBackground
@@ -354,11 +365,11 @@ private fun DiscoverDropdownPicker(
             border = CardDefaults.border(
                 border = Border(
                     border = BorderStroke(NuvioTheme.spacing.hairline, NuvioTheme.colors.Border),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = novoOr(NovoTokens.shape, RoundedCornerShape(14.dp))
                 ),
                 focusedBorder = Border(
                     border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = novoOr(NovoTokens.shape, RoundedCornerShape(14.dp))
                 )
             ),
             scale = CardDefaults.scale(
@@ -410,7 +421,7 @@ private fun DiscoverDropdownPicker(
             modifier = Modifier
                 .width(with(LocalDensity.current) { anchorSize.width.toDp() })
                 .heightIn(max = 320.dp),
-            shape = RoundedCornerShape(14.dp),
+            shape = novoOr(NovoTokens.shape, RoundedCornerShape(14.dp)),
             containerColor = NuvioTheme.colors.BackgroundCard,
             tonalElevation = NuvioTheme.spacing.none,
             shadowElevation = NuvioTheme.spacing.sm,
@@ -444,7 +455,7 @@ private fun DiscoverDropdownPicker(
                         .padding(horizontal = 6.dp, vertical = NuvioTheme.spacing.xxs)
                         .background(
                             color = itemBackgroundColor,
-                            shape = RoundedCornerShape(10.dp)
+                            shape = novoOr(NovoTokens.shape, RoundedCornerShape(10.dp))
                         )
                         .onFocusChanged { state ->
                             val hasFocus = state.isFocused || state.hasFocus
@@ -472,6 +483,71 @@ private fun DiscoverDropdownPicker(
                     )
                 )
             }
+        }
+    }
+}
+
+private const val NOVO_DISCOVER_COLUMNS = 6
+private val NovoDiscoverInfoWidth = 215.dp
+private val NovoDiscoverInfoGap = 22.dp
+
+private fun novoDiscoverCardWidth(screenWidth: Dp): Dp {
+    // Barra lateral do Novo, margens da tela, informacoes e o vao entre os posteres.
+    val grid = screenWidth - com.nuvio.tv.NovoSidebarWidth - 96.dp - NovoDiscoverInfoWidth - NovoDiscoverInfoGap
+    return (grid - 8.dp * (NOVO_DISCOVER_COLUMNS - 1)) / NOVO_DISCOVER_COLUMNS
+}
+
+/** Layout Novo: as informacoes do titulo em foco a esquerda da grade. Nos outros, so a grade. */
+@Composable
+private fun NovoDiscoverFrame(
+    items: List<MetaPreview>,
+    onHasFocusChanged: (Boolean) -> Unit,
+    grid: @Composable (onItemFocused: (Int) -> Unit) -> Unit
+) {
+    if (!LocalNovoLayout.current) {
+        Box(modifier = Modifier.onFocusChanged { onHasFocusChanged(it.hasFocus) }) { grid {} }
+        return
+    }
+    var focusedIndex by remember { mutableStateOf(0) }
+    val context = LocalContext.current
+    Row(horizontalArrangement = Arrangement.spacedBy(NovoDiscoverInfoGap)) {
+        val item = items.getOrNull(focusedIndex) ?: items.firstOrNull()
+        Column(
+            modifier = Modifier.width(NovoDiscoverInfoWidth).padding(top = 3.dp),
+            verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
+        ) {
+            if (item != null) {
+                Text(
+                    text = item.name,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = NovoTokens.text,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+                val info = listOfNotNull(
+                    item.releaseInfo?.takeIf { it.isNotBlank() },
+                    item.imdbRating?.let { "IMDb " + String.format(java.util.Locale.US, "%.1f", it) }
+                )
+                if (info.isNotEmpty()) {
+                    Text(info.joinToString("   "), style = MaterialTheme.typography.labelLarge, color = NovoTokens.text)
+                }
+                val genres = item.genres.take(3).joinToString("  \u00B7  ") { localizedGenreLabel(context, it) }
+                if (genres.isNotEmpty()) {
+                    Text(genres, style = MaterialTheme.typography.bodySmall, color = NovoTokens.textSecondary)
+                }
+                item.description?.takeIf { it.isNotBlank() }?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NovoTokens.textSecondary,
+                        maxLines = 10,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+        Box(modifier = Modifier.weight(1f).onFocusChanged { onHasFocusChanged(it.hasFocus) }) {
+            grid { focusedIndex = it }
         }
     }
 }
@@ -534,8 +610,11 @@ internal fun DiscoverGrid(
     val hasActionCell = actionType != DiscoverGridAction.None
 
     val globalLandscape = com.nuvio.tv.ui.components.LocalLandscapePosterMode.current
-    val adaptiveStyle = remember(posterCardStyle) {
-        val cardWidth = posterCardStyle.width
+    val novo = LocalNovoLayout.current
+    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    val adaptiveStyle = remember(posterCardStyle, novo, screenWidth) {
+        // Novo: seis posteres por linha no espaco que sobra ao lado das informacoes.
+        val cardWidth = if (novo) novoDiscoverCardWidth(screenWidth) else posterCardStyle.width
         posterCardStyle.copy(
             width = cardWidth,
             height = cardWidth * 1.5f
@@ -604,7 +683,7 @@ internal fun DiscoverGrid(
 
     LazyVerticalGrid(
         state = gridState,
-        columns = GridCells.Adaptive(
+        columns = if (novo && !globalLandscape) GridCells.Fixed(NOVO_DISCOVER_COLUMNS) else GridCells.Adaptive(
             minSize = if (globalLandscape) posterCardStyle.height else adaptiveStyle.width
         ),
         modifier = Modifier.fillMaxSize()
@@ -657,8 +736,8 @@ internal fun DiscoverGrid(
                 }
             ),
         contentPadding = PaddingValues(bottom = NuvioTheme.spacing.xxl),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
+        horizontalArrangement = Arrangement.spacedBy(novoOr(8.dp, 10.dp)),
+        verticalArrangement = Arrangement.spacedBy(novoOr(8.dp, NuvioTheme.spacing.lg))
     ) {
         itemsIndexed(
             items = items,
@@ -672,6 +751,7 @@ internal fun DiscoverGrid(
                 else -> itemFocusReq
             }
             GridContentCard(
+                showLabel = !novo,
                 item = item,
                 onClick = { onItemClick(index, item) },
                 onLongPress = { onItemLongPress(item) },

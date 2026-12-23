@@ -60,16 +60,18 @@ fun NuvioTheme(
     amoledSurfacesMode: Boolean = false,
     settingsUiStyle: SettingsUiStyle = SettingsUiStyle.CLASSIC,
     customThemeColors: CustomThemeColors = CustomThemeColors.Default,
+    novoLayout: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val palette = androidx.compose.runtime.remember(appTheme, customThemeColors) {
-        ThemeColors.getColorPalette(appTheme, customThemeColors)
+    if (NuvioActiveDesign.novo != novoLayout) NuvioActiveDesign.novo = novoLayout
+    val palette = androidx.compose.runtime.remember(appTheme, customThemeColors, novoLayout) {
+        if (novoLayout) NovoTokens.palette else ThemeColors.getColorPalette(appTheme, customThemeColors)
     }
     val focusRingStyle = createFocusRingStyle(palette)
     val colorScheme = NuvioColorScheme(
         palette = palette,
-        amoledMode = amoledMode,
-        amoledSurfacesMode = amoledSurfacesMode
+        amoledMode = amoledMode && !novoLayout,
+        amoledSurfacesMode = amoledSurfacesMode && !novoLayout
     )
     val typography = buildNuvioTypography(getFontFamily(appFont))
     val textStyles = buildNuvioTextStyles(typography)
@@ -105,7 +107,8 @@ fun NuvioTheme(
         LocalAppTheme provides appTheme,
         LocalThemePalette provides palette,
         LocalSettingsUiStyle provides settingsUiStyle,
-        LocalNuvioFocusRingStyle provides focusRingStyle
+        LocalNuvioFocusRingStyle provides focusRingStyle,
+        LocalNovoLayout provides novoLayout
     ) {
         MaterialTheme(
             colorScheme = materialColorScheme,
@@ -140,10 +143,10 @@ object NuvioTheme {
         get() = NuvioSpacing.tokens
 
     val radii: NuvioRadiusTokens
-        get() = NuvioRadii.tokens
+        get() = if (NuvioActiveDesign.novo) NovoTokens.radii else NuvioRadii.tokens
 
     val shapes: NuvioShapeTokens
-        get() = NuvioShapes.tokens
+        get() = if (NuvioActiveDesign.novo) NovoTokens.shapes else NuvioShapes.tokens
 
     val sizes: NuvioSizeTokens
         get() = NuvioSizes.tokens
@@ -168,6 +171,11 @@ object NuvioTheme {
         @ReadOnlyComposable
         get() = LocalNuvioFocusRingStyle.current
 
+    /** Quanto ja foi visto: vermelho no layout Novo, [default] nos outros. */
+    @Composable
+    @ReadOnlyComposable
+    fun progressColor(default: Color): Color = if (LocalNovoLayout.current) NovoTokens.accent else default
+
     val layout: NuvioLayoutTokens
         get() = NuvioLayout.tokens
 
@@ -175,7 +183,7 @@ object NuvioTheme {
         get() = NuvioMedia.tokens
 
     val components: NuvioComponentTokens
-        get() = NuvioComponents.tokens
+        get() = if (NuvioActiveDesign.novo) NovoTokens.components else NuvioComponents.tokens
 
     val currentTheme: AppTheme
         @Composable

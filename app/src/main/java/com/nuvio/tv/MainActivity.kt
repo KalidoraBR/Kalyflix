@@ -1,5 +1,6 @@
 package com.nuvio.tv
 
+import com.nuvio.tv.ui.theme.LocalNovoLayout
 import com.nuvio.tv.ui.util.isRtlLayout
 import android.content.Context
 import android.content.Intent
@@ -277,6 +278,7 @@ private data class MainUiPrefs(
     val modernSidebarEnabled: Boolean = false,
     val modernSidebarBlurPref: Boolean = false,
     val pilotHome: Boolean = false,
+    val novoLayout: Boolean = false,
     val discoverLocation: DiscoverLocation? = null,
     val hideCalendar: Boolean = false,
     val smoothBringIntoViewEnabled: Boolean = true,
@@ -616,16 +618,22 @@ open class MainActivity : ComponentActivity() {
                     combine(
                         layoutPreferenceDataStore.discoverLocation,
                         layoutPreferenceDataStore.hideCalendar,
-                        layoutPreferenceDataStore.pilotHomeEnabled,
+                        combine(
+                            layoutPreferenceDataStore.pilotHomeEnabled,
+                            layoutPreferenceDataStore.novoLayoutEnabled,
+                            ::Pair
+                        ),
                         ::Triple
                     ),
-                ) { hasChosenLayout, sidebarCollapsed, modernSidebarEnabled, modernSidebarBlurPref, (discoverLocation, hideCalendar, pilotHome) ->
+                ) { hasChosenLayout, sidebarCollapsed, modernSidebarEnabled, modernSidebarBlurPref, (discoverLocation, hideCalendar, kalyflixLayout) ->
                     MainUiPrefs(
                         hasChosenLayout = hasChosenLayout,
                         sidebarCollapsed = sidebarCollapsed,
                         modernSidebarEnabled = modernSidebarEnabled,
                         modernSidebarBlurPref = modernSidebarBlurPref,
-                        pilotHome = pilotHome,
+                        // O "Novo" usa a mesma base do Piloto (barra lateral fina, temporadas em grupos).
+                        pilotHome = kalyflixLayout.first || kalyflixLayout.second,
+                        novoLayout = kalyflixLayout.second,
                         discoverLocation = discoverLocation,
                         hideCalendar = hideCalendar,
                     )
@@ -663,6 +671,7 @@ open class MainActivity : ComponentActivity() {
                         modernSidebarEnabled = layoutPrefs.modernSidebarEnabled,
                         modernSidebarBlurPref = layoutPrefs.modernSidebarBlurPref,
                         pilotHome = layoutPrefs.pilotHome,
+                        novoLayout = layoutPrefs.novoLayout,
                         discoverLocation = layoutPrefs.discoverLocation,
                         hideCalendar = layoutPrefs.hideCalendar,
                         addonSetupSkipped = extraPrefs.addonSetupSkipped,
@@ -693,7 +702,8 @@ open class MainActivity : ComponentActivity() {
                 appFont = mainUiPrefs.font,
                 amoledMode = mainUiPrefs.amoledMode,
                 amoledSurfacesMode = mainUiPrefs.amoledSurfacesMode,
-                settingsUiStyle = mainUiPrefs.settingsUiStyle
+                settingsUiStyle = mainUiPrefs.settingsUiStyle,
+                novoLayout = mainUiPrefs.novoLayout
             ) {
                 val defaultBringIntoViewSpec = LocalBringIntoViewSpec.current
                 val bringIntoViewSpec = if (mainUiPrefs.smoothBringIntoViewEnabled) {
@@ -1644,12 +1654,14 @@ private fun LegacySidebarScaffold(
     }
 
     val sidebarTokens = NuvioComponents.tokens.sidebar
+    val novo = LocalNovoLayout.current
+    val slimSidebarWidth = if (novo) NovoSidebarWidth else PilotSidebarWidth
     val closedDrawerWidth = when {
-        pilot -> PilotSidebarWidth
+        pilot -> slimSidebarWidth
         sidebarCollapsed -> NuvioTheme.spacing.none
         else -> sidebarTokens.legacyCollapsedWidth
     }
-    val openDrawerWidth = sidebarTokens.legacyExpandedWidth
+    val openDrawerWidth = if (novo) NovoSidebarOpenWidth else sidebarTokens.legacyExpandedWidth
     val openDrawerItemWidth = sidebarTokens.itemWidth
 
     val focusManager = LocalFocusManager.current
@@ -1720,9 +1732,17 @@ private fun LegacySidebarScaffold(
                             alpha = legacySidebarPresence
                             translationX = -(1f - legacySidebarPresence) * 80.dp.toPx()
                         }
-                        .background(NuvioTheme.colors.Background)
                         .then(
-                            if (pilot && drawerValue != DrawerValue.Open) {
+                            if (novo) {
+                                Modifier.novoSidebarShade(drawerValue == DrawerValue.Open)
+                            } else {
+                                Modifier.background(NuvioTheme.colors.Background)
+                            }
+                        )
+                        .then(
+                            if (novo) {
+                                Modifier
+                            } else if (pilot && drawerValue != DrawerValue.Open) {
                                 Modifier.padding(vertical = NuvioTheme.spacing.card.outer)
                             } else {
                                 Modifier.padding(NuvioTheme.spacing.card.outer)
@@ -1745,6 +1765,38 @@ private fun LegacySidebarScaffold(
                         }
                 ) {
                     val isExpanded = drawerValue == DrawerValue.Open
+                    val onDrawerItemClick: (DrawerItem) -> Unit = { item ->
+                        keyboardController?.hide()
+                        onNavigate(item.route)
+                        navigateToDrawerRoute(
+                            navController = navController,
+                            currentRoute = currentRoute,
+                            targetRoute = item.route
+                        )
+                        drawerState.setValue(DrawerValue.Closed)
+                        pendingContentFocusTransfer = currentRoute == item.route
+                    }
+                    if (novo) {
+                        NovoSidebar(
+                            items = drawerItems,
+                            selectedRoute = selectedDrawerRoute,
+                            expanded = isExpanded,
+                            focusRequesters = drawerItemFocusRequesters,
+                            onItemClick = onDrawerItemClick,
+                            profileName = activeProfileName,
+                            profileColorHex = activeProfileColorHex,
+                            profileAvatarUrl = activeProfileAvatarImageUrl,
+                            onSwitchProfile = if (showProfileSelector) {
+                                {
+                                    onSwitchProfile()
+                                    drawerState.setValue(DrawerValue.Closed)
+                                }
+                            } else {
+                                null
+                            }
+                        )
+                        return@Box
+                    }
                     val itemWidth by animateDpAsState(
                         targetValue = if (isExpanded) openDrawerItemWidth else NuvioTheme.sizes.avatars.md,
                         animationSpec = tween(durationMillis = NuvioMotion.tokens.durations.fast, easing = NuvioMotion.tokens.easings.standard),
@@ -1830,17 +1882,7 @@ private fun LegacySidebarScaffold(
                                     icon = item.icon,
                                     selected = selectedDrawerRoute == item.route,
                                     expanded = isExpanded,
-                                    onClick = {
-                                        keyboardController?.hide()
-                                        onNavigate(item.route)
-                                        navigateToDrawerRoute(
-                                            navController = navController,
-                                            currentRoute = currentRoute,
-                                            targetRoute = item.route
-                                        )
-                                        drawerState.setValue(DrawerValue.Closed)
-                                        pendingContentFocusTransfer = currentRoute == item.route
-                                    },
+                                    onClick = { onDrawerItemClick(item) },
                                     modifier = Modifier.focusRequester(
                                         drawerItemFocusRequesters.getValue(item.route)
                                     )
@@ -1864,7 +1906,7 @@ private fun LegacySidebarScaffold(
         // with the collapse setting, never during a navigation transition.
         val rootContentInset by animateDpAsState(
             targetValue = when {
-                pilot -> PilotSidebarWidth
+                pilot -> slimSidebarWidth
                 sidebarCollapsed -> NuvioTheme.spacing.none
                 else -> NuvioLayout.tokens.sidebarContentOffset
             },
@@ -2658,7 +2700,7 @@ private fun isBlockedContentKey(key: Key): Boolean {
 }
 
 @Composable
-private fun DrawerItemIcon(
+internal fun DrawerItemIcon(
     iconRes: Int?,
     icon: ImageVector?,
     modifier: Modifier = Modifier,

@@ -1,5 +1,8 @@
 package com.nuvio.tv.ui.components.posteroptions
 
+import androidx.compose.foundation.shape.CircleShape
+import com.nuvio.tv.ui.theme.novoOr
+import com.nuvio.tv.ui.theme.NovoTokens
 import com.nuvio.tv.core.tracking.providerId
 import com.nuvio.tv.ui.theme.NuvioTheme
 
@@ -49,6 +52,7 @@ fun PosterOptionsDialog(
         subtitle = stringResource(R.string.home_poster_dialog_subtitle)
     ) {
         Button(
+            shape = ButtonDefaults.shape(novoOr(NovoTokens.shape, CircleShape)),
             onClick = onDetails,
             modifier = Modifier
                 .fillMaxWidth()
@@ -62,6 +66,7 @@ fun PosterOptionsDialog(
         }
 
         Button(
+            shape = ButtonDefaults.shape(novoOr(NovoTokens.shape, CircleShape)),
             onClick = onToggleLibrary,
             enabled = !isLibraryPending,
             modifier = Modifier.fillMaxWidth(),
@@ -80,6 +85,7 @@ fun PosterOptionsDialog(
         }
 
         Button(
+            shape = ButtonDefaults.shape(novoOr(NovoTokens.shape, CircleShape)),
             onClick = onManageLists,
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.colors(
@@ -91,6 +97,7 @@ fun PosterOptionsDialog(
         }
 
         Button(
+            shape = ButtonDefaults.shape(novoOr(NovoTokens.shape, CircleShape)),
             onClick = onToggleWatched,
             enabled = !isWatchedPending,
             modifier = Modifier.fillMaxWidth(),
@@ -203,6 +210,7 @@ fun TrackingRemovalConfirmationDialog(
         suppressFirstKeyUp = false
     ) {
         Button(
+            shape = ButtonDefaults.shape(novoOr(NovoTokens.shape, CircleShape)),
             onClick = onConfirm,
             enabled = !isPending,
             modifier = Modifier.fillMaxWidth()
@@ -210,6 +218,7 @@ fun TrackingRemovalConfirmationDialog(
             Text(stringResource(R.string.action_remove_anyway))
         }
         Button(
+            shape = ButtonDefaults.shape(novoOr(NovoTokens.shape, CircleShape)),
             onClick = onDismiss,
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.colors(

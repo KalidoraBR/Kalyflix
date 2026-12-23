@@ -115,6 +115,8 @@ data class PlayerUiState(
     /** Whether the current chapter's title is shown above the progress bar. */
     val showChapterTitle: Boolean = true,
     val showChaptersPanel: Boolean = false,
+    /** "Marcar minutagem", do Banco de Minutagens. */
+    val showTimingPanel: Boolean = false,
     val audioDelayMs: Int = 0,
     val audioAmplificationDb: Int = 0,
     val isAudioAmplificationAvailable: Boolean = false,
@@ -369,6 +371,8 @@ sealed class PlayerEvent {
     data class OnSkipChapter(val forward: Boolean) : PlayerEvent()
     data object OnShowChaptersPanel : PlayerEvent()
     data object OnDismissChaptersPanel : PlayerEvent()
+    data object OnShowTimingPanel : PlayerEvent()
+    data object OnDismissTimingPanel : PlayerEvent()
     data class OnSelectChapter(val index: Int) : PlayerEvent()
     data class OnSelectAudioTrack(val index: Int) : PlayerEvent()
     data class OnSetAudioDelayMs(val delayMs: Int) : PlayerEvent()

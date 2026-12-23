@@ -1,5 +1,8 @@
 package com.nuvio.tv.ui.components.posteroptions
 
+import androidx.compose.foundation.shape.CircleShape
+import com.nuvio.tv.ui.theme.novoOr
+import com.nuvio.tv.ui.theme.NovoTokens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -160,6 +163,7 @@ fun PosterListPickerDialog(
 
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
             Button(
+                shape = ButtonDefaults.shape(novoOr(NovoTokens.shape, CircleShape)),
                 onClick = onSave,
                 enabled = !isPending,
                 modifier = Modifier.focusRequester(saveRequester),
@@ -189,6 +193,7 @@ private fun SourceButton(
         .map { tab -> tab.localizedTitle() }
         .joinToString(", ")
     Button(
+        shape = ButtonDefaults.shape(novoOr(NovoTokens.shape, CircleShape)),
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
@@ -240,6 +245,7 @@ private fun ListOptions(
         items(tabs, key = { it.key }) { tab ->
             val isChecked = membership[tab.key] == true
             Button(
+                shape = ButtonDefaults.shape(novoOr(NovoTokens.shape, CircleShape)),
                 onClick = { onToggle(tab.key) },
                 enabled = !isPending,
                 modifier = (if (tab.key == tabs.firstOrNull()?.key) firstItemModifier else Modifier)

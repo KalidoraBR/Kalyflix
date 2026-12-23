@@ -46,8 +46,8 @@ import com.nuvio.tv.ui.theme.NuvioComponents
 import com.nuvio.tv.ui.theme.NuvioStrokes
 import com.nuvio.tv.ui.theme.NuvioTheme
 
-private val NavItemShape = RoundedCornerShape(NuvioComponents.tokens.sidebar.panelRadius / 2)
-private val NavItemIconShape = RoundedCornerShape(NuvioComponents.tokens.sidebar.panelRadius / 3)
+private val NavItemShape get() = RoundedCornerShape(NuvioTheme.components.sidebar.panelRadius / 2)
+private val NavItemIconShape get() = RoundedCornerShape(NuvioTheme.components.sidebar.panelRadius / 3)
 
 data class SidebarItem(
     val route: String,

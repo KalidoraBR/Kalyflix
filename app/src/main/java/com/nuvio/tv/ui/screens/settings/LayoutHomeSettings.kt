@@ -65,7 +65,7 @@ internal fun LayoutHomeLayoutSection(
         listOf(HomeLayout.MODERN, HomeLayout.GRID, HomeLayout.CLASSIC).forEachIndexed { index, layout ->
             LayoutCard(
                 layout = layout,
-                isSelected = uiState.selectedLayout == layout && !uiState.pilotHomeEnabled,
+                isSelected = uiState.selectedLayout == layout && !uiState.pilotHomeEnabled && !uiState.novoLayoutEnabled,
                 onClick = { onEvent(LayoutSettingsEvent.SelectLayout(layout)) },
                 modifier = Modifier
                     .weight(1f)
@@ -75,9 +75,16 @@ internal fun LayoutHomeLayoutSection(
         // KALYFLIX: quarta opcao, onde a tela inicial esta sendo redesenhada.
         LayoutCard(
             layout = HomeLayout.MODERN,
-            pilot = true,
-            isSelected = uiState.pilotHomeEnabled,
+            label = stringResource(R.string.layout_pilot),
+            isSelected = uiState.pilotHomeEnabled && !uiState.novoLayoutEnabled,
             onClick = { onEvent(LayoutSettingsEvent.SelectPilotLayout) },
+            modifier = Modifier.weight(1f)
+        )
+        LayoutCard(
+            layout = HomeLayout.MODERN,
+            label = stringResource(R.string.layout_novo),
+            isSelected = uiState.novoLayoutEnabled,
+            onClick = { onEvent(LayoutSettingsEvent.SelectNovoLayout) },
             modifier = Modifier.weight(1f)
         )
     }
@@ -276,7 +283,7 @@ private fun LayoutCard(
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    pilot: Boolean = false
+    label: String? = null
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val animatePreview = isSelected || isFocused
@@ -355,7 +362,7 @@ private fun LayoutCard(
                     )
                 }
                 Text(
-                    text = if (pilot) stringResource(R.string.layout_pilot) else when (layout) {
+                    text = label ?: when (layout) {
                         HomeLayout.CLASSIC -> stringResource(R.string.layout_classic)
                         HomeLayout.GRID -> stringResource(R.string.layout_grid)
                         HomeLayout.MODERN -> stringResource(R.string.layout_modern)

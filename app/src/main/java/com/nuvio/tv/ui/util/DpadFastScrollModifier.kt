@@ -101,6 +101,8 @@ fun Modifier.dpadVerticalFastScroll(
     endTimeoutMs: Long = DEFAULT_END_TIMEOUT_MS,
     maxFrameDtSec: Float = DEFAULT_MAX_FRAME_DT_SEC,
     throttleHorizontalRepeats: Boolean = true,
+    /** False hands the keys to a scrolling child instead; a drag already running still ends normally. */
+    isEnabled: () -> Boolean = { true },
 ): Modifier = composed {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -149,6 +151,7 @@ fun Modifier.dpadVerticalFastScroll(
         }
 
         if (!isHoriz && !isVert) return@onPreviewKeyEvent false
+        if (modeRef.get() == FastScrollMode.None && !isEnabled()) return@onPreviewKeyEvent false
 
         // Release: stop the drag (landing happens inside endFastScroll) and
         // let default handling proceed so anything else watching ACTION_UP

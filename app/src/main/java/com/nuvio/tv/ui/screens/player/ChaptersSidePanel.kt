@@ -2,6 +2,8 @@
 
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.ui.theme.novoOr
+import com.nuvio.tv.ui.theme.NovoTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,7 +78,13 @@ internal fun ChaptersSidePanel(
         modifier = modifier
             .fillMaxHeight()
             .width(520.dp)
-            .clip(RoundedCornerShape(topStart = NuvioTheme.spacing.lg, bottomStart = NuvioTheme.spacing.lg))
+            .then(novoOr(Modifier.padding(NuvioTheme.spacing.md), Modifier))
+            .clip(
+                novoOr(
+                    NovoTokens.panelShape,
+                    RoundedCornerShape(topStart = NuvioTheme.spacing.lg, bottomStart = NuvioTheme.spacing.lg)
+                )
+            )
             .background(NuvioTheme.colors.BackgroundElevated)
     ) {
         Column(modifier = Modifier.padding(NuvioTheme.spacing.xl)) {
@@ -205,7 +213,7 @@ private fun ChapterItem(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .fillMaxWidth(progress)
-                                .background(NuvioTheme.colors.Primary)
+                                .background(NuvioTheme.progressColor(NuvioTheme.colors.Primary))
                         )
                     }
                     Text(

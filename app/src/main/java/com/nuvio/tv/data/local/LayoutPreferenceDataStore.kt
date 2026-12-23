@@ -59,6 +59,7 @@ class LayoutPreferenceDataStore @Inject constructor(
         private const val DEFAULT_POSTER_CARD_WIDTH_DP = 126
         private const val DEFAULT_POSTER_CARD_HEIGHT_DP = 189
         private const val DEFAULT_POSTER_CARD_CORNER_RADIUS_DP = 12
+        private const val NOVO_POSTER_CARD_CORNER_RADIUS_DP = 2
         private const val DEFAULT_FOCUSED_POSTER_BACKDROP_EXPAND_DELAY_SECONDS = 3
         private const val MIN_FOCUSED_POSTER_BACKDROP_EXPAND_DELAY_SECONDS = 0
     }
@@ -81,6 +82,7 @@ class LayoutPreferenceDataStore @Inject constructor(
     private val modernSidebarEnabledKey = booleanPreferencesKey("modern_sidebar_enabled")
     // KALYFLIX: layout "Piloto" (Moderno + redesenho em andamento)
     private val pilotHomeEnabledKey = booleanPreferencesKey("kalyflix_pilot_home_enabled")
+    private val novoLayoutEnabledKey = booleanPreferencesKey("kalyflix_novo_layout_enabled")
     private val legacyModernSidebarEnabledKey = booleanPreferencesKey("glass_sidepanel_enabled")
     private val modernSidebarBlurEnabledKey = booleanPreferencesKey("modern_sidebar_blur_enabled")
     private val modernLandscapePostersEnabledKey = booleanPreferencesKey("modern_landscape_posters_enabled")
@@ -256,6 +258,15 @@ class LayoutPreferenceDataStore @Inject constructor(
         store().edit { prefs -> prefs[pilotHomeEnabledKey] = enabled }
     }
 
+    // KALYFLIX: layout "Novo". Roda sobre o Moderno, com o tema de NovoTheme.kt.
+    val novoLayoutEnabled: Flow<Boolean> = profileFlow { prefs ->
+        prefs[novoLayoutEnabledKey] ?: false
+    }
+
+    suspend fun setNovoLayoutEnabled(enabled: Boolean) {
+        store().edit { prefs -> prefs[novoLayoutEnabledKey] = enabled }
+    }
+
     val modernSidebarEnabled: Flow<Boolean> = profileFlow { prefs ->
         prefs[modernSidebarEnabledKey] ?: prefs[legacyModernSidebarEnabledKey] ?: false
     }
@@ -351,7 +362,9 @@ class LayoutPreferenceDataStore @Inject constructor(
     }
 
     val posterCardCornerRadiusDp: Flow<Int> = profileFlow { prefs ->
-        prefs[posterCardCornerRadiusDpKey] ?: DEFAULT_POSTER_CARD_CORNER_RADIUS_DP
+        // KALYFLIX: no layout Novo o canto e sempre pequeno; a escolha da pessoa fica guardada.
+        if (prefs[novoLayoutEnabledKey] == true) NOVO_POSTER_CARD_CORNER_RADIUS_DP
+        else prefs[posterCardCornerRadiusDpKey] ?: DEFAULT_POSTER_CARD_CORNER_RADIUS_DP
     }
 
     val cardDepthStyle: Flow<CardDepthStyle> = profileFlow { prefs ->

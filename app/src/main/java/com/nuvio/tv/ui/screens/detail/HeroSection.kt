@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.detail
 
+import com.nuvio.tv.ui.theme.LocalNovoLayout
 import com.nuvio.tv.core.util.formatRuntimeMinutes
 import com.nuvio.tv.ui.theme.NuvioMotion
 
@@ -144,9 +145,101 @@ fun HeroContentSection(
     onHeroActionFocused: () -> Unit = {},
     onPlayFocusRestored: () -> Unit = {},
     onShowFullDescription: () -> Unit = {},
-    onTruncationChanged: (Boolean) -> Unit = {}
+    onTruncationChanged: (Boolean) -> Unit = {},
+    /** So no layout Novo: a linha "Episodios" e "Assistir do comeco". */
+    onShowEpisodes: (() -> Unit)? = null,
+    onStartFromBeginning: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    if (LocalNovoLayout.current && !isTrailerPlaying) {
+        LaunchedEffect(restorePlayFocusToken) {
+            if (restorePlayFocusToken > 0) playButtonFocusRequester?.requestFocusAfterFrames()
+        }
+        val progress = nextToWatch?.watchProgress?.takeIf { nextToWatch.isResume && it.isInProgress() }
+        val canMarkWatched = meta.isWatchedAsOneItem() || meta.isSeriesWithWatchableEpisodes()
+        val actions = buildList {
+            add(
+                NovoHeroAction(
+                    text = if (isPlayEnabled) nextToWatch?.displayText ?: stringResource(R.string.hero_play)
+                    else stringResource(R.string.playback_unavailable),
+                    onClick = onPlayClick,
+                    onLongPress = onPlayLongPress,
+                    enabled = isPlayEnabled,
+                    progress = progress?.progressPercentage,
+                    trailing = progress?.takeIf { it.duration > 0L }?.let {
+                        "-" + com.nuvio.tv.ui.screens.player.formatTime((it.duration - it.position).coerceAtLeast(0L))
+                    },
+                    focusRequester = playButtonFocusRequester
+                )
+            )
+            if (onShowEpisodes != null) {
+                add(NovoHeroAction(stringResource(R.string.episodes_panel_title), onShowEpisodes))
+            }
+            if (progress != null && onStartFromBeginning != null) {
+                add(
+                    NovoHeroAction(
+                        stringResource(R.string.cw_action_start_from_beginning), onStartFromBeginning,
+                        enabled = isPlayEnabled
+                    )
+                )
+            }
+            if (trailerAvailable) add(NovoHeroAction(stringResource(R.string.hero_play_trailer), onTrailerClick))
+            add(
+                NovoHeroAction(
+                    text = stringResource(
+                        if (isInLibrary) R.string.hero_remove_from_library else R.string.hero_add_to_library
+                    ),
+                    onClick = onToggleLibrary,
+                    onLongPress = onLibraryLongPress
+                )
+            )
+            if (canMarkWatched) {
+                add(
+                    NovoHeroAction(
+                        text = stringResource(
+                            if (isMovieWatched) R.string.hero_mark_unwatched else R.string.hero_mark_watched
+                        ),
+                        onClick = onToggleMovieWatched,
+                        enabled = !isMovieWatchedPending
+                    )
+                )
+            }
+            if (ratingState.isAvailable) {
+                add(NovoHeroAction(stringResource(R.string.novo_detail_rate), onRateClick))
+            }
+            if (showRandomEpisodeButton) {
+                add(
+                    NovoHeroAction(
+                        text = stringResource(
+                            if (episodeShuffle.enabled) R.string.shuffle_stop else R.string.random_episode_title
+                        ),
+                        onClick = { if (!shuffleActionPending) onRandomEpisodeClick() },
+                        focusRequester = randomEpisodeFocusRequester
+                    )
+                )
+            }
+            if (onChangeArtClick != null) {
+                add(NovoHeroAction(stringResource(R.string.novo_detail_change_art), onChangeArtClick))
+            }
+        }
+        val info = listOfNotNull(
+            formatYearRange(meta.releaseInfo),
+            meta.ageRating?.trim()?.takeIf { it.isNotEmpty() },
+            meta.runtime?.let { formatRuntime(it) },
+            meta.imdbRating?.takeUnless { hideMetaInfoImdb }?.let { "IMDb " + String.format(Locale.US, "%.1f", it) },
+            tmdbRating?.let { "TMDB " + (it * 10).toInt() + "%" }
+        )
+        NovoHero(
+            meta = meta,
+            infoItems = info,
+            actions = actions,
+            onFocused = onHeroActionFocused,
+            onShowFullDescription = onShowFullDescription,
+            onLeaveDown = onShowEpisodes,
+            modifier = Modifier.height(maxOf(540.dp, LocalConfiguration.current.screenHeightDp.dp))
+        )
+        return
+    }
     val isSeriesApi = remember(meta.apiType) {
         meta.apiType.equals("series", ignoreCase = true) || meta.apiType.equals("tv", ignoreCase = true)
     }
@@ -978,7 +1071,7 @@ private fun isSelectOrMenuKey(keyCode: Int): Boolean {
 }
 
 
-private fun formatYearRange(releaseInfo: String?): String? {
+internal fun formatYearRange(releaseInfo: String?): String? {
     if (releaseInfo.isNullOrBlank()) return null
     return releaseInfo.trim()
 }
@@ -990,7 +1083,7 @@ private fun formatYearRange(releaseInfo: String?): String? {
  * every branch below could reach the end with a total of zero and render a literal "0m" in the
  * metadata row. The caller already drops a null.
  */
-private fun formatRuntime(runtime: String): String? {
+internal fun formatRuntime(runtime: String): String? {
     val trimmed = runtime.trim()
     // Already in "Xh Ym" or "Xh" format
     if (trimmed.contains('h') || trimmed.contains('m')) {

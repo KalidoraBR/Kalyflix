@@ -102,7 +102,9 @@ data class NuvioContrastPair(
 class NuvioColorScheme(
     palette: ThemeColorPalette,
     amoledMode: Boolean = false,
-    amoledSurfacesMode: Boolean = false
+    amoledSurfacesMode: Boolean = false,
+    // Conteudo sobre o foco branco do layout Novo: texto escuro no lugar do branco.
+    ink: Boolean = false
 ) {
     private val pureBlack = NuvioPrimitives.black
     private val pureBlackSurfaces = amoledMode && amoledSurfacesMode
@@ -120,17 +122,17 @@ class NuvioColorScheme(
     val PlayerOverlay = palette.playerOverlay
     val Divider = NuvioPrimitives.neutral750
 
-    val Primary = NuvioPrimitives.neutral500
+    val Primary = if (ink) NovoTokens.ink else NuvioPrimitives.neutral500
     val PrimaryVariant = NuvioPrimitives.neutral650
     val OnPrimary = NuvioPrimitives.white
-    val Secondary = palette.secondary
+    val Secondary = if (ink) NovoTokens.ink else palette.secondary
     val SecondaryVariant = palette.secondaryVariant
-    val OnSecondary = palette.onSecondary
+    val OnSecondary = if (ink) NuvioPrimitives.white else palette.onSecondary
     val OnSecondaryVariant = palette.onSecondaryVariant
 
-    val TextPrimary = NuvioPrimitives.white
-    val TextSecondary = NuvioPrimitives.neutral400
-    val TextTertiary = NuvioPrimitives.neutral600
+    val TextPrimary = if (ink) NovoTokens.ink else NuvioPrimitives.white
+    val TextSecondary = if (ink) NovoTokens.inkSecondary else NuvioPrimitives.neutral400
+    val TextTertiary = if (ink) NovoTokens.inkSecondary else NuvioPrimitives.neutral600
     val TextDisabled = NuvioPrimitives.neutral700
     val TextInverse = NuvioPrimitives.neutral925
 
@@ -150,7 +152,7 @@ class NuvioColorScheme(
     val Torrent = NuvioPrimitives.torrent
     val Premium = NuvioPrimitives.premium
 
-    val Border = NuvioPrimitives.neutral750
+    val Border = if (ink) NovoTokens.inkBorder else NuvioPrimitives.neutral750
     val BorderFocused = FocusRing
     val BorderMuted = NuvioPrimitives.neutral750.copy(alpha = 0.58f)
 

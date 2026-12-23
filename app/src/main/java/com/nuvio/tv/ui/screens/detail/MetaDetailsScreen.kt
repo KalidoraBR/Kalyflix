@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.detail
 
+import com.nuvio.tv.ui.theme.LocalNovoLayout
 import com.nuvio.tv.core.poster.withKfxArt
 import com.nuvio.tv.core.tracking.providerId
 import com.nuvio.tv.ui.util.isRtlLayout
@@ -1692,9 +1693,15 @@ private fun MetaDetailsContent(
         }
         return true
     }
-    val episodeRowStayVerticalResponder = remember(pendingRestoreType) {
+    val novoEpisodes = LocalNovoLayout.current
+    var novoEpisodesHasFocus by remember { mutableStateOf(false) }
+    val episodeRowStayVerticalResponder = remember(pendingRestoreType, novoEpisodes) {
         object : BringIntoViewResponder {
             override fun calculateRectForParent(localRect: Rect): Rect {
+                // Layout Novo: a tela de episodios ocupa a altura toda e se encaixa inteira.
+                if (novoEpisodes && pendingRestoreType != RestoreTarget.EPISODE && episodesRowHeightPx > 0) {
+                    return Rect(localRect.left, 0f, localRect.right, episodesRowHeightPx.toFloat())
+                }
                 val stayVertical = pendingRestoreType == RestoreTarget.EPISODE ||
                     lastDetailDpadKey == KeyEvent.KEYCODE_DPAD_LEFT ||
                     lastDetailDpadKey == KeyEvent.KEYCODE_DPAD_RIGHT
@@ -2292,7 +2299,8 @@ private fun MetaDetailsContent(
     }
     var activePeopleTab by rememberSaveable(meta.id) { mutableStateOf(initialPeopleTab) }
     var seasonOptionsDialogSeason by remember { mutableStateOf<Int?>(null) }
-    val pilotDetail = com.nuvio.tv.LocalPilotHome.current
+    val novo = LocalNovoLayout.current
+    val pilotDetail = com.nuvio.tv.LocalPilotHome.current && !novo
     val seasonPosterStyle = remember(seasonPostersEnabled, meta, seasons, pilotDetail) {
         if (pilotDetail) {
             // Kalyflix Piloto: sempre os posteres das temporadas (como no Legacy).
@@ -2478,6 +2486,32 @@ private fun MetaDetailsContent(
                 onEpisodeStartFromBeginningClick(heroVideo)
             } else {
                 onPlayStartFromBeginningClick(meta.id)
+            }
+        }
+    }
+    val novoDensity = LocalDensity.current
+    // Layout Novo: ir e voltar da tela de episodios, que ocupa a altura toda.
+    val showNovoEpisodes: () -> Unit = {
+        coroutineScope.launch {
+            scrollToEpisodeRow()
+            if (seasonDownFocusRequester?.requestFocusAfterFrames() != true) {
+                selectedSeasonFocusRequester.requestFocusAfterFrames()
+            }
+        }
+    }
+    val leaveNovoEpisodes: (Int) -> Unit = { direction ->
+        if (direction < 0) {
+            coroutineScope.launch {
+                listState.animateScrollToItem(0)
+                heroPlayButtonFocusRequester.requestFocusAfterFrames()
+            }
+        } else if (listState.canScrollForward) {
+            coroutineScope.launch {
+                // O que vem embaixo so existe depois de aparecer um pouco.
+                listState.animateScrollBy(with(novoDensity) { 72.dp.toPx() })
+                if (episodesDownFocusRequester?.requestFocusAfterFrames() != true) {
+                    focusManager.moveFocus(FocusDirection.Down)
+                }
             }
         }
     }
@@ -2744,7 +2778,8 @@ private fun MetaDetailsContent(
                         }
                         if (native.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && native.repeatCount == 0) {
                             val now = SystemClock.uptimeMillis()
-                            tapScroll.rapidDown = now - tapScroll.lastDownAt <= RAPID_DOWN_TAP_MS
+                            tapScroll.rapidDown = !novoEpisodesHasFocus &&
+                                now - tapScroll.lastDownAt <= RAPID_DOWN_TAP_MS
                             tapScroll.lastDownAt = now
                             if (tapScroll.rapidDown) {
                                 coroutineScope.launch {
@@ -2774,6 +2809,8 @@ private fun MetaDetailsContent(
                 .dpadVerticalFastScroll(
                     scrollableState = listState,
                     throttleHorizontalRepeats = false,
+                    // Dentro da lista de episodios, segurar a seta anda na lista, nao na pagina.
+                    isEnabled = { !novoEpisodesHasFocus },
                     onFastScrollingChanged = { active ->
                         if (active) {
                             detailFastScrollToken += 1
@@ -2933,7 +2970,9 @@ private fun MetaDetailsContent(
                             clearPendingRestore()
                         },
                         onShowFullDescription = { showSynopsisOverlay = true },
-                        onTruncationChanged = { synopsisTruncated = it }
+                        onTruncationChanged = { synopsisTruncated = it },
+                        onShowEpisodes = if (isSeries && seasons.isNotEmpty()) showNovoEpisodes else null,
+                        onStartFromBeginning = heroPlayStartFromBeginningClick
                     )
                 }
             }
@@ -2959,6 +2998,11 @@ private fun MetaDetailsContent(
             }
             if (showSeasonTabs) {
                 item(key = "season_tabs", contentType = "season_tabs") {
+                    if (novo) {
+                        // As temporadas ficam ao lado dos episodios; o item continua na conta da pagina.
+                        Spacer(Modifier.height(1.dp))
+                        return@item
+                    }
                     Box(
                         modifier = Modifier
                             .onSizeChanged { seasonTabsHeightPx = it.height }
@@ -2992,12 +3036,34 @@ private fun MetaDetailsContent(
                 item(key = "episodes", contentType = "episodes") {
                     val seasonOrder = remember(seasons) { seasonTabOrder(seasons) }
                     val seasonSlideRtl = isRtlLayout()
+                    NovoEpisodesFrame(
+                        enabled = novo,
+                        onHasFocusChanged = { novoEpisodesHasFocus = it },
+                        seasonPane = {
+                            if (showSeasonTabs) {
+                                NovoSeasonPane(
+                                    meta = meta,
+                                    seasons = seasons,
+                                    selectedSeason = selectedSeason,
+                                    selectedFocusRequester = selectedSeasonFocusRequester,
+                                    episodesFocusRequester = seasonDownFocusRequester,
+                                    isFocusEnabled = pendingRestoreType != RestoreTarget.EPISODE,
+                                    onSeasonSelected = { season ->
+                                        dismissReturnEpisodeFocus()
+                                        onSeasonSelected(season)
+                                    },
+                                    onSeasonLongPress = { seasonOptionsDialogSeason = it },
+                                    onEdge = leaveNovoEpisodes
+                                )
+                            }
+                        }
+                    ) {
                     AnimatedContent(
                         targetState = SeasonEpisodes(selectedSeason, pilotEpisodesForSeason),
                         contentKey = { it.season },
                         transitionSpec = {
                             // Piloto: troca de temporada sem animacao (pesada em TV box).
-                            if (pilotDetail || entryEpisodeFocusPending || returnEpisodeRowPending) {
+                            if (novo || pilotDetail || entryEpisodeFocusPending || returnEpisodeRowPending) {
                                 EnterTransition.None togetherWith ExitTransition.None
                             } else {
                                 val from = seasonOrder.indexOf(initialState.season)
@@ -3042,7 +3108,7 @@ private fun MetaDetailsContent(
                                 .bringIntoViewResponder(episodeRowStayVerticalResponder)
                                 .onPreviewKeyEvent { event ->
                                     val native = event.nativeKeyEvent
-                                    !showSeasonTabs &&
+                                    !novo && !showSeasonTabs &&
                                         native.keyCode == KeyEvent.KEYCODE_DPAD_UP &&
                                         native.action == KeyEvent.ACTION_DOWN &&
                                         native.repeatCount == 0 &&
@@ -3082,7 +3148,11 @@ private fun MetaDetailsContent(
                                 onOpenEpisodeComments = episodeCommentsClick,
                                 showOpenEpisodeComments = shouldShowCommentsSection,
                                 onMarkPreviousEpisodesWatched = onMarkPreviousEpisodesWatched,
-                                upFocusRequester = if (showSeasonTabs) selectedSeasonFocusRequester else heroPlayFocusRequester,
+                                upFocusRequester = when {
+                                    showSeasonTabs -> selectedSeasonFocusRequester
+                                    novo -> null
+                                    else -> heroPlayFocusRequester
+                                },
                                 downFocusRequester = episodesDownFocusRequester,
                                 episodeFocusRequesters = rowEpisodeFocusRequesters,
                                 onSeasonEdgeReached = onSeasonEdgeReached@{ direction ->
@@ -3151,9 +3221,11 @@ private fun MetaDetailsContent(
                                 anchorEpisodeId = lastFocusedEpisodeIdBySeason[rowSeason],
                                 windowResetKey = meta.id,
                                 ratingMedia = { video -> meta.ratingReference(video) },
-                                isInteractive = isCurrentRow
+                                isInteractive = isCurrentRow,
+                                onVerticalEdge = leaveNovoEpisodes
                             )
                         }
+                    }
                     }
             }
         }
@@ -3758,6 +3830,32 @@ private fun Modifier.fadeBelowHero(
     }
 }
 
+/** Layout Novo: temporadas a esquerda e episodios a direita, na altura da tela. */
+@Composable
+private fun NovoEpisodesFrame(
+    enabled: Boolean,
+    onHasFocusChanged: (Boolean) -> Unit,
+    seasonPane: @Composable () -> Unit,
+    content: @Composable () -> Unit
+) {
+    if (!enabled) {
+        content()
+        return
+    }
+    val currentOnHasFocusChanged by rememberUpdatedState(onHasFocusChanged)
+    DisposableEffect(Unit) { onDispose { currentOnHasFocusChanged(false) } }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height((LocalConfiguration.current.screenHeightDp - 40).dp)
+            .padding(start = NovoDetailMargin, end = NovoDetailMargin)
+            .onFocusChanged { currentOnHasFocusChanged(it.hasFocus) }
+    ) {
+        seasonPane()
+        Box(Modifier.weight(1f).padding(start = NovoDetailMargin)) { content() }
+    }
+}
+
 @Composable
 private fun BackdropLayer(
     backdropRequest: ImageRequest,
@@ -3818,8 +3916,14 @@ private fun BackdropLayer(
         animationSpec = tween(durationMillis = if (isScrolledPastHero) 300 else 800),
         label = "trailerFade"
     )
+    val novo = LocalNovoLayout.current
     val gradientAlphaState = animateFloatAsState(
-        targetValue = if ((isTrailerPlaying && isTrailerShown) || isScrolledPastHero) 0f else 1f,
+        targetValue = when {
+            (isTrailerPlaying && isTrailerShown) || isScrolledPastHero -> 0f
+            // No Novo a arte ja vem com as bordas sumindo; so o trailer de fundo precisa do veu.
+            novo && !isBackgroundTrailerVisible -> 0f
+            else -> 1f
+        },
         animationSpec = tween(durationMillis = if (isScrolledPastHero) 300 else 800),
         label = "gradientFade"
     )
@@ -3830,12 +3934,12 @@ private fun BackdropLayer(
             AsyncImage(
                 model = heroBackdropRequest,
                 contentDescription = null,
-                modifier = Modifier
-                    .fillMaxSize()
+                modifier = (if (novo) Modifier.align(Alignment.TopEnd) else Modifier.fillMaxSize())
                     .graphicsLayer {
                         alpha = backdropAlphaState.value
                         compositingStrategy = CompositingStrategy.ModulateAlpha
-                    },
+                    }
+                    .then(if (novo) Modifier.novoArt() else Modifier),
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.TopEnd
             )
@@ -3843,12 +3947,12 @@ private fun BackdropLayer(
         AsyncImage(
             model = backdropRequest,
             contentDescription = null,
-            modifier = Modifier
-                .fillMaxSize()
+            modifier = (if (novo) Modifier.align(Alignment.TopEnd) else Modifier.fillMaxSize())
                 .graphicsLayer {
                     alpha = backdropAlphaState.value
                     compositingStrategy = CompositingStrategy.ModulateAlpha
-                },
+                }
+                .then(if (novo) Modifier.novoArt() else Modifier),
             onSuccess = { showHeroBackdropUnderlay = false },
             contentScale = ContentScale.Crop,
             alignment = Alignment.TopEnd

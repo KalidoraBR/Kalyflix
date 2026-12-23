@@ -283,7 +283,7 @@ fun LoadingOverlay(
                                         .fillMaxWidth(animatedProgress)
                                         .height(NuvioTheme.spacing.xs)
                                         .background(
-                                            color = Color.White.copy(alpha = 0.85f),
+                                            color = NuvioTheme.progressColor(Color.White.copy(alpha = 0.85f)),
                                             shape = RoundedCornerShape(NuvioTheme.radii.xxs)
                                         )
                                 )

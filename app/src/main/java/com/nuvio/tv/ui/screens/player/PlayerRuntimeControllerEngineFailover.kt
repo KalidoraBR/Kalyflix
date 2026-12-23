@@ -41,6 +41,7 @@ internal fun PlayerRuntimeController.maybeAutoSwitchInternalPlayerOnStartupError
         it.copy(
             chapters = emptyList(),
             showChaptersPanel = false,
+            showTimingPanel = false,
             internalPlayerEngine = targetEngine,
             showPlayerEngineSwitchInfo = true,
             playerEngineSwitchInfoText = switchMessage
@@ -115,6 +116,7 @@ internal fun PlayerRuntimeController.switchToInternalPlayerEngine(
             showMoreDialog = false,
             chapters = emptyList(),
             showChaptersPanel = false,
+            showTimingPanel = false,
             internalPlayerEngine = targetEngine,
             showPlayerEngineSwitchInfo = true,
             playerEngineSwitchInfoText = switchMessage

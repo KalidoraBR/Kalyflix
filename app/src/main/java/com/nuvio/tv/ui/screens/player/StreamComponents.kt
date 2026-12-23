@@ -5,6 +5,8 @@
 
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.ui.theme.novoOr
+import com.nuvio.tv.ui.theme.NovoTokens
 import com.nuvio.tv.ui.util.isRtlLayout
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -126,24 +128,24 @@ internal fun StreamItem(
                 } else false
             } else Modifier),
         colors = CardDefaults.colors(
-            containerColor = NuvioTheme.colors.BackgroundElevated,
-            focusedContainerColor = NuvioTheme.colors.BackgroundElevated
+            containerColor = novoOr(NovoTokens.sourceCard, NuvioTheme.colors.BackgroundElevated),
+            focusedContainerColor = novoOr(NovoTokens.sourceCardFocused, NuvioTheme.colors.BackgroundElevated)
         ),
-        shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.md)),
+        shape = CardDefaults.shape(shape = novoOr(NovoTokens.panelShape, RoundedCornerShape(NuvioTheme.radii.md))),
         border = CardDefaults.border(
             border = Border(
                 border = BorderStroke(
                     NuvioTheme.spacing.hairline,
                     if (isCurrentStream) NuvioTheme.colors.Primary.copy(alpha = 0.65f) else Color.Transparent
                 ),
-                shape = RoundedCornerShape(NuvioTheme.radii.md)
+                shape = novoOr(NovoTokens.panelShape, RoundedCornerShape(NuvioTheme.radii.md))
             ),
             focusedBorder = Border(
                 border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
-                shape = RoundedCornerShape(NuvioTheme.radii.md)
+                shape = novoOr(NovoTokens.panelShape, RoundedCornerShape(NuvioTheme.radii.md))
             )
         ),
-        scale = CardDefaults.scale(focusedScale = 1.04f)
+        scale = CardDefaults.scale(focusedScale = novoOr(1f, 1.04f))
     ) {
         Row(
             modifier = Modifier

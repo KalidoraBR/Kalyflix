@@ -94,7 +94,7 @@ import com.nuvio.tv.domain.model.CardDepthStyle
 import kotlinx.coroutines.delay
 import com.nuvio.tv.ui.util.contentTextDirection
 
-private val BadgeShape = RoundedCornerShape(NuvioTheme.radii.xs)
+private val BadgeShape get() = RoundedCornerShape(NuvioTheme.radii.xs)
 private val CwNewEpisodeBadgeColor = Color(0xFF1D4ED8)
 internal val CwNewSeasonBadgeColor = Color(0xFFB45309)
 internal val CwPremiereBadgeColor = Color(0xFF7C3AED)
@@ -900,7 +900,7 @@ fun ContinueWatchingCard(
                                     .fillMaxWidth(progressFraction)
                                     .clip(RoundedCornerShape(1.5.dp))
                                     .height(3.dp)
-                                    .background(NuvioTheme.colors.Secondary)
+                                    .background(NuvioTheme.progressColor(NuvioTheme.colors.Secondary))
                             )
                         }
                     }
@@ -1102,7 +1102,7 @@ private fun WideCardContent(
                             .fillMaxWidth(progressFraction)
                             .clip(RoundedCornerShape(1.5.dp))
                             .height(3.dp)
-                            .background(NuvioTheme.colors.Secondary)
+                            .background(NuvioTheme.progressColor(NuvioTheme.colors.Secondary))
                     )
                 }
                 Text(

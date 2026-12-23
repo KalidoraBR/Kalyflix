@@ -1527,6 +1527,7 @@ fun PlayerRuntimeController.scheduleHideControls() {
             !_uiState.value.showSubtitleTimingDialog &&
             !_uiState.value.showEpisodesPanel && !_uiState.value.showSourcesPanel &&
             !_uiState.value.showChaptersPanel &&
+            !_uiState.value.showTimingPanel &&
             !_uiState.value.showPartyPanel &&
             !_uiState.value.showStreamInfoOverlay) {
             _uiState.update { it.copy(showControls = false) }
@@ -1636,7 +1637,7 @@ internal fun PlayerRuntimeController.schedulePauseOverlay() {
         val s = _uiState.value
         val anyPanelOpen = s.showSubtitleOverlay || s.showSubtitleStylePanel ||
             s.showSpeedDialog || s.showMoreDialog || s.showDiscTitlesDialog || s.showEpisodesPanel ||
-            s.showSourcesPanel || s.showChaptersPanel || s.showAudioOverlay || s.showStreamInfoOverlay ||
+            s.showSourcesPanel || s.showChaptersPanel || s.showTimingPanel || s.showAudioOverlay || s.showStreamInfoOverlay ||
             s.showSubtitleTimingDialog || s.showSubtitleDelayOverlay || s.showPartyPanel
         if (!s.isPlaying && s.pauseOverlayEnabled && s.error == null && !anyPanelOpen) {
             _uiState.update { it.copy(showPauseOverlay = true, showControls = false) }
@@ -1827,6 +1828,8 @@ fun PlayerRuntimeController.onEvent(
         }
         PlayerEvent.OnShowChaptersPanel -> showChaptersPanel()
         PlayerEvent.OnDismissChaptersPanel -> dismissChaptersPanel()
+        PlayerEvent.OnShowTimingPanel -> showTimingPanel()
+        PlayerEvent.OnDismissTimingPanel -> dismissTimingPanel()
         is PlayerEvent.OnSelectChapter -> {
             val chapter = _uiState.value.chapters.getOrNull(event.index) ?: return
             _uiState.update { it.copy(showChaptersPanel = false) }

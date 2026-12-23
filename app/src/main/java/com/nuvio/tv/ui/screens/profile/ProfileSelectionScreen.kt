@@ -1,5 +1,7 @@
 package com.nuvio.tv.ui.screens.profile
 
+import com.nuvio.tv.ui.theme.novoOr
+import com.nuvio.tv.ui.theme.NovoTokens
 import com.nuvio.tv.ui.util.towardEnd
 import com.nuvio.tv.ui.util.isRtlLayout
 import androidx.tv.material3.MaterialTheme
@@ -1135,6 +1137,8 @@ private fun ProfileCard(
         NuvioTheme.colors.TextPrimary,
         focusProgress
     )
+    // Layout Novo: avatar quadrado, de canto pequeno.
+    val avatarShape = novoOr(NovoTokens.shape, CircleShape)
     val nameWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium
 
     Column(
@@ -1204,15 +1208,15 @@ private fun ProfileCard(
             Box(
                 modifier = Modifier
                     .size(outerAvatarSize)
-                    .clip(CircleShape)
+                    .clip(avatarShape)
                     .border(
                         width = NuvioTheme.spacing.hairline,
                         color = NuvioTheme.colors.Border.copy(alpha = 0.75f),
-                        shape = CircleShape
+                        shape = avatarShape
                     )
                     .border(
                         border = (profileFocusRing ?: NuvioTheme.focusRing).border(ringWidth, focusProgress),
-                        shape = CircleShape
+                        shape = avatarShape
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -1220,7 +1224,8 @@ private fun ProfileCard(
                     name = profile.name,
                     colorHex = profile.avatarColorHex,
                     size = avatarSize,
-                    avatarImageUrl = avatarImageUrl
+                    avatarImageUrl = avatarImageUrl,
+                    shape = avatarShape
                 )
             }
 
@@ -1326,6 +1331,8 @@ private fun AddProfileCard(
         Color.White,
         focusProgress
     )
+    // Layout Novo: avatar quadrado, de canto pequeno.
+    val avatarShape = novoOr(NovoTokens.shape, CircleShape)
     val addBackgroundColor = lerp(
         Color.White.copy(alpha = 0.06f),
         Color.White.copy(alpha = 0.12f),
@@ -1371,17 +1378,17 @@ private fun AddProfileCard(
             Box(
                 modifier = Modifier
                     .size(outerAvatarSize)
-                    .clip(CircleShape)
+                    .clip(avatarShape)
                     .border(
                         width = NuvioTheme.spacing.hairline,
                         color = NuvioTheme.colors.Border.copy(alpha = 0.5f),
-                        shape = CircleShape
+                        shape = avatarShape
                     )
                     .border(
                         border = NuvioTheme.focusRing.border(ringWidth, focusProgress),
-                        shape = CircleShape
+                        shape = avatarShape
                     )
-                    .background(addBackgroundColor, CircleShape),
+                    .background(addBackgroundColor, avatarShape),
                 contentAlignment = Alignment.Center
             ) {
                 Box(

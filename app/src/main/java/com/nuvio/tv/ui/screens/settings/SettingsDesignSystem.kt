@@ -96,18 +96,26 @@ import com.nuvio.tv.ui.components.BrandWordmark
 import com.nuvio.tv.ui.util.contentTextDirection
 import com.nuvio.tv.ui.components.NuvioDialog
 import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
+import com.nuvio.tv.ui.theme.LocalNovoLayout
+import com.nuvio.tv.ui.theme.NovoFocusInk
+import com.nuvio.tv.ui.theme.NovoTokens
+import com.nuvio.tv.ui.theme.NuvioActiveDesign
 import com.nuvio.tv.ui.theme.NuvioComponents
 import com.nuvio.tv.ui.theme.NuvioRadii
+import com.nuvio.tv.ui.theme.novoOr
 import com.nuvio.tv.ui.util.rememberRawSvgPainter
 
-internal val SettingsContainerRadius = NuvioComponents.tokens.settings.containerRadius
-internal val SettingsPillRadius = NuvioRadii.tokens.full
-internal val SettingsSecondaryCardRadius = NuvioComponents.tokens.settings.secondaryCardRadius
+internal val SettingsContainerRadius get() = NuvioTheme.components.settings.containerRadius
+internal val SettingsPillRadius get() = if (NuvioActiveDesign.novo) NovoTokens.corner else NuvioRadii.tokens.full
+internal val SettingsSecondaryCardRadius get() = NuvioTheme.components.settings.secondaryCardRadius
 internal val SettingsRailItemHeight = NuvioComponents.tokens.settings.railItemHeight
 
-internal val SettingsZenRowShape = RoundedCornerShape(12.dp)
-internal val SettingsHorizonRowShape = RoundedCornerShape(10.dp)
-internal val SettingsHorizonGroupShape = RoundedCornerShape(16.dp)
+private val ZenRowShape = RoundedCornerShape(12.dp)
+private val HorizonRowShape = RoundedCornerShape(10.dp)
+private val HorizonGroupShape = RoundedCornerShape(16.dp)
+internal val SettingsZenRowShape get() = if (NuvioActiveDesign.novo) NovoTokens.shape else ZenRowShape
+internal val SettingsHorizonRowShape get() = if (NuvioActiveDesign.novo) NovoTokens.shape else HorizonRowShape
+internal val SettingsHorizonGroupShape get() = if (NuvioActiveDesign.novo) NovoTokens.shape else HorizonGroupShape
 
 @Composable
 @androidx.compose.runtime.ReadOnlyComposable
@@ -133,7 +141,8 @@ internal fun Modifier.settingsOptionRow(fallbackOption: FocusRequester): Modifie
 
 @Composable
 @androidx.compose.runtime.ReadOnlyComposable
-internal fun isFlatSettingsStyle(): Boolean = NuvioTheme.settingsUiStyle != SettingsUiStyle.CLASSIC
+internal fun isFlatSettingsStyle(): Boolean =
+    LocalNovoLayout.current || NuvioTheme.settingsUiStyle != SettingsUiStyle.CLASSIC
 
 @Composable
 @androidx.compose.runtime.ReadOnlyComposable
@@ -160,8 +169,15 @@ internal fun settingsRowShape(): RoundedCornerShape = when (NuvioTheme.settingsU
 internal fun settingsTallRowShape(): RoundedCornerShape =
     if (isFlatSettingsStyle()) settingsRowShape() else RoundedCornerShape(SettingsSecondaryCardRadius)
 
+/** [inkContent]: a linha troca o proprio texto por escuro ([NovoFocusInk]) e aceita o foco branco. */
 @Composable
-internal fun settingsRowColors(): CardColors = if (isFlatSettingsStyle()) {
+internal fun settingsRowColors(inkContent: Boolean = false): CardColors = if (LocalNovoLayout.current) {
+    CardDefaults.colors(
+        containerColor = Color.Transparent,
+        focusedContainerColor = if (inkContent) NovoTokens.focus else NovoTokens.chosen,
+        focusedContentColor = if (inkContent) NovoTokens.ink else NovoTokens.text
+    )
+} else if (isFlatSettingsStyle()) {
     CardDefaults.colors(
         containerColor = Color.Transparent,
         focusedContainerColor = settingsFocusFillColor()
@@ -177,7 +193,15 @@ internal fun settingsRowColors(): CardColors = if (isFlatSettingsStyle()) {
 internal fun settingsRowBorder(
     contentAlpha: Float = 1f,
     shape: RoundedCornerShape = settingsRowShape()
-): CardBorder = if (isFlatSettingsStyle()) {
+): CardBorder = if (LocalNovoLayout.current) {
+    CardDefaults.border(
+        border = Border.None,
+        focusedBorder = Border(
+            border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs, alpha = contentAlpha),
+            shape = shape
+        )
+    )
+} else if (isFlatSettingsStyle()) {
     CardDefaults.border(border = Border.None, focusedBorder = Border.None)
 } else {
     CardDefaults.border(
@@ -187,6 +211,12 @@ internal fun settingsRowBorder(
         )
     )
 }
+
+/** Cor pedida pela linha; vira escura quando o foco branco do layout Novo esta nela. */
+@Composable
+@androidx.compose.runtime.ReadOnlyComposable
+private fun novoFocusColor(focused: Boolean, color: Color): Color =
+    if (focused && LocalNovoLayout.current) NovoTokens.inkSecondary else color
 
 internal object SettingsTestTags {
     const val ROW_ICON = "settings_row_icon"
@@ -404,7 +434,11 @@ internal fun SettingsRailButton(
                 showSelected -> NuvioTheme.colors.BackgroundCard
                 else -> NuvioTheme.colors.Background
             },
-            focusedContainerColor = if (zen) settingsFocusFillColor() else NuvioTheme.colors.BackgroundCard
+            focusedContainerColor = when {
+                LocalNovoLayout.current -> NovoTokens.focus
+                zen -> settingsFocusFillColor()
+                else -> NuvioTheme.colors.BackgroundCard
+            }
         ),
         border = if (zen) {
             CardDefaults.border(border = Border.None, focusedBorder = Border.None)
@@ -423,6 +457,7 @@ internal fun SettingsRailButton(
         shape = CardDefaults.shape(railShape),
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {
+        NovoFocusInk(isFocused) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -447,7 +482,11 @@ internal fun SettingsRailButton(
                                 .height(16.dp)
                                 .clip(RoundedCornerShape(SettingsPillRadius))
                                 .background(
-                                    if (showSelected) NuvioTheme.colors.Secondary else Color.Transparent
+                                    if (showSelected) {
+                                        NuvioTheme.progressColor(NuvioTheme.colors.Secondary)
+                                    } else {
+                                        Color.Transparent
+                                    }
                                 )
                         )
                         Spacer(modifier = Modifier.width(NuvioTheme.spacing.md))
@@ -495,6 +534,7 @@ internal fun SettingsRailButton(
                     )
                 }
             }
+        }
         }
     }
 }
@@ -772,11 +812,12 @@ internal fun SettingsToggleRow(
                     if (nowFocused) onFocused()
                 }
             },
-        colors = settingsRowColors(),
+        colors = settingsRowColors(inkContent = true),
         border = settingsRowBorder(contentAlpha),
         shape = CardDefaults.shape(settingsRowShape()),
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {
+        NovoFocusInk(isFocused) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -799,7 +840,7 @@ internal fun SettingsToggleRow(
                         Icon(
                             imageVector = titleTrailingIcon,
                             contentDescription = null,
-                            tint = titleTrailingIconTint.copy(alpha = contentAlpha),
+                            tint = novoFocusColor(isFocused, titleTrailingIconTint).copy(alpha = contentAlpha),
                             modifier = Modifier.size(NuvioTheme.spacing.lg)
                         )
                     }
@@ -820,6 +861,7 @@ internal fun SettingsToggleRow(
                 checked = checked,
                 enabled = enabled
             )
+        }
         }
     }
 }
@@ -861,11 +903,12 @@ internal fun SettingsActionRow(
                     if (nowFocused) onFocused()
                 }
             },
-        colors = settingsRowColors(),
+        colors = settingsRowColors(inkContent = true),
         border = settingsRowBorder(contentAlpha),
         shape = CardDefaults.shape(settingsRowShape()),
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {
+        NovoFocusInk(isFocused) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -902,7 +945,7 @@ internal fun SettingsActionRow(
                         Icon(
                             imageVector = titleTrailingIcon,
                             contentDescription = null,
-                            tint = titleTrailingIconTint.copy(alpha = contentAlpha),
+                            tint = novoFocusColor(isFocused, titleTrailingIconTint).copy(alpha = contentAlpha),
                             modifier = Modifier.size(NuvioTheme.spacing.lg)
                         )
                     }
@@ -924,7 +967,7 @@ internal fun SettingsActionRow(
                 Text(
                     text = value,
                     style = MaterialTheme.typography.labelLarge,
-                    color = valueColor.copy(alpha = contentAlpha),
+                    color = novoFocusColor(isFocused, valueColor).copy(alpha = contentAlpha),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.widthIn(max = 260.dp)
@@ -938,6 +981,7 @@ internal fun SettingsActionRow(
                 tint = NuvioTheme.colors.TextTertiary.copy(alpha = contentAlpha),
                 modifier = Modifier.size(18.dp)
             )
+        }
         }
     }
 }
@@ -984,10 +1028,12 @@ internal fun <T> SettingsSingleChoiceDialog(
                     key = { index, option -> "$index-${option.value}" }
                 ) { index, option ->
                     val isSelected = option.value == selectedValue
+                    var optionFocused by remember { mutableStateOf(false) }
                     Card(
                         onClick = { onOptionSelected(option.value) },
                         modifier = Modifier
                             .fillMaxWidth()
+                            .onFocusChanged { optionFocused = it.isFocused }
                             .then(if (index == focusedIndex) Modifier.focusRequester(focusRequester) else Modifier)
                             .semantics {
                                 role = Role.RadioButton
@@ -995,11 +1041,12 @@ internal fun <T> SettingsSingleChoiceDialog(
                             },
                         colors = CardDefaults.colors(
                             containerColor = if (isSelected) NuvioTheme.colors.FocusBackground else NuvioTheme.colors.BackgroundCard,
-                            focusedContainerColor = NuvioTheme.colors.FocusBackground
+                            focusedContainerColor = novoOr(NovoTokens.focus, NuvioTheme.colors.FocusBackground)
                         ),
-                        shape = CardDefaults.shape(RoundedCornerShape(10.dp)),
+                        shape = CardDefaults.shape(novoOr(NovoTokens.shape, RoundedCornerShape(10.dp))),
                         scale = CardDefaults.scale(focusedScale = 1f)
                     ) {
+                        NovoFocusInk(optionFocused) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1039,6 +1086,7 @@ internal fun <T> SettingsSingleChoiceDialog(
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
+                        }
                         }
                     }
                 }
@@ -1312,7 +1360,7 @@ internal fun SettingsTogglePill(
         modifier = Modifier
             .width(46.dp)
             .height(NuvioTheme.spacing.xl)
-            .clip(RoundedCornerShape(SettingsPillRadius))
+            .clip(CircleShape)
             .background(trackColor)
             .padding(NuvioTheme.spacing.xxs),
         contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart

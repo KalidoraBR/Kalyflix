@@ -84,6 +84,7 @@ class PlayerRuntimeController(
     internal val addonEventDispatcher: AddonEventDispatcher,
     internal val traktEpisodeMappingService: TraktEpisodeMappingService,
     internal val skipIntroRepository: SkipIntroRepository,
+    internal val timingBank: com.nuvio.tv.data.timingbank.TimingBankRepository,
     internal val playerSettingsDataStore: PlayerSettingsDataStore,
     internal val deviceLocalPlayerPreferences: DeviceLocalPlayerPreferences,
     internal val streamLinkCacheDataStore: StreamLinkCacheDataStore,
@@ -883,6 +884,7 @@ class PlayerRuntimeController(
         observeDeviceLocalReleaseDecoderOnBackground()
         observePlayerStatsHud()
         observeStreamDelayTrackSelection()
+        observeTimingBank()
     }
 
     // The stream delay hint can be scoped to a language: re-apply it whenever the selected tracks change.

@@ -1,5 +1,8 @@
 package com.nuvio.tv.ui.screens.detail
 
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import com.nuvio.tv.ui.theme.LocalNovoLayout
 import com.nuvio.tv.core.util.formatRuntimeMinutes
 import com.nuvio.tv.ui.util.RtlKeyUtils
 import com.nuvio.tv.ui.util.isRtlLayout
@@ -553,8 +556,11 @@ fun EpisodesRow(
      * False while this row is animating out after a season change. Its cards stay focusable so the
      * focused card keeps focus until the new row takes it, but it no longer triggers season switches.
      */
-    isInteractive: Boolean = true
+    isInteractive: Boolean = true,
+    /** So no layout Novo, onde a lista e vertical: saiu por cima (-1) ou por baixo (1). */
+    onVerticalEdge: (direction: Int) -> Unit = {}
 ) {
+    val novo = LocalNovoLayout.current
     val dedupedEpisodes = remember(episodes) { episodes.distinctBy { it.id } }
     var focusedEpisodeId by remember { mutableStateOf<String?>(null) }
     var optionsEpisode by remember { mutableStateOf<Video?>(null) }
@@ -573,7 +579,7 @@ fun EpisodesRow(
     }
     val initialEpisodeScrollOffset = remember(initialEpisodeIndex, restoreEpisodeId, cardMetrics, density) {
         if (restoreEpisodeId != null && dedupedEpisodes.indexOfFirst { it.id == restoreEpisodeId } > 0) {
-            with(density) { (cardMetrics.cardWidth / 3f + cardMetrics.itemSpacing * 2f).roundToPx() }
+            if (novo) 0 else with(density) { (cardMetrics.cardWidth / 3f + cardMetrics.itemSpacing * 2f).roundToPx() }
         } else {
             0
         }
@@ -609,7 +615,9 @@ fun EpisodesRow(
         }
         val index = dedupedEpisodes.indexOfFirst { it.id == restoreEpisodeId }
         if (index >= 0) {
-            val offsetPx = with(density) { (cardMetrics.cardWidth * 2f / 3f - cardMetrics.itemSpacing).roundToPx() }
+            val offsetPx = with(density) {
+                (if (novo) NovoEpisodeRowStep else cardMetrics.cardWidth * 2f / 3f - cardMetrics.itemSpacing).roundToPx()
+            }
             lazyListState.scrollToItem(index, scrollOffset = -offsetPx)
         }
         repeat(EPISODE_RESTORE_FOCUS_ATTEMPTS) {
@@ -628,7 +636,9 @@ fun EpisodesRow(
         if (scrollToEpisodeId.isNullOrBlank()) return@LaunchedEffect
         val index = dedupedEpisodes.indexOfFirst { it.id == scrollToEpisodeId }
         if (index < 0) return@LaunchedEffect
-        val offsetPx = with(density) { (cardMetrics.cardWidth * 2f / 3f - cardMetrics.itemSpacing).roundToPx() }
+        val offsetPx = with(density) {
+                (if (novo) NovoEpisodeRowStep else cardMetrics.cardWidth * 2f / 3f - cardMetrics.itemSpacing).roundToPx()
+            }
         lazyListState.scrollToItem(index, scrollOffset = -offsetPx)
         onScrollToEpisodeHandled()
     }
@@ -655,49 +665,7 @@ fun EpisodesRow(
     }
 
     val endKey = RtlKeyUtils.endDpadKey(isRtlLayout())
-    LazyRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .onPreviewKeyEvent { event ->
-                val native = event.nativeKeyEvent
-                val isHorizontalKey = native.keyCode == AndroidKeyEvent.KEYCODE_DPAD_LEFT ||
-                    native.keyCode == AndroidKeyEvent.KEYCODE_DPAD_RIGHT
-                if (
-                    isHorizontalKey &&
-                    native.action == AndroidKeyEvent.ACTION_DOWN &&
-                    native.repeatCount == 0
-                ) {
-                    val towardEnd = native.keyCode == endKey
-                    val edgeEpisodeId = if (towardEnd) {
-                        dedupedEpisodes.lastOrNull()?.id
-                    } else {
-                        dedupedEpisodes.firstOrNull()?.id
-                    }
-                    if (isInteractive && edgeEpisodeId != null && focusedEpisodeId == edgeEpisodeId) {
-                        val direction = if (towardEnd) 1 else -1
-                        if (onSeasonEdgeReached(direction)) return@onPreviewKeyEvent true
-                    }
-                }
-                if (
-                    isHorizontalKey &&
-                    native.action == AndroidKeyEvent.ACTION_DOWN &&
-                    native.repeatCount > 0
-                ) {
-                    val now = System.currentTimeMillis()
-                    if (now - lastHorizontalKeyRepeatTime < EPISODE_SCROLL_REPEAT_THROTTLE_MS) {
-                        return@onPreviewKeyEvent true
-                    }
-                    lastHorizontalKeyRepeatTime = now
-                }
-                false
-            },
-        state = lazyListState,
-        contentPadding = PaddingValues(
-            horizontal = cardMetrics.rowHorizontalPadding,
-            vertical = cardMetrics.rowVerticalPadding
-        ),
-        horizontalArrangement = Arrangement.spacedBy(cardMetrics.itemSpacing)
-    ) {
+    val episodeItems: LazyListScope.() -> Unit = {
         items(
             items = dedupedEpisodes,
             key = { it.id },
@@ -721,6 +689,26 @@ fun EpisodesRow(
             val episodeOnFocusRestored = remember(isRestoreTarget, onRestoreFocusHandled) {
                 if (isRestoreTarget) onRestoreFocusHandled else null
             }
+            if (novo) {
+                NovoEpisodeRow(
+                    episode = episode,
+                    progress = progress,
+                    imdbRating = imdbRating,
+                    isMarkedWatched = isMarkedWatched,
+                    blurUnwatched = blurUnwatchedEpisodes,
+                    isFirst = episode.id == dedupedEpisodes.first().id,
+                    isLast = episode.id == dedupedEpisodes.last().id,
+                    focusRequester = episodeFocusRequester,
+                    seasonFocusRequester = upFocusRequester,
+                    isFocusEnabled = restoreEpisodeId.isNullOrBlank() || isRestoreTarget,
+                    onClick = episodeOnClick,
+                    onLongPress = episodeOnLongPress,
+                    onFocused = episodeOnFocused,
+                    onFocusRestored = episodeOnFocusRestored,
+                    onEdge = onVerticalEdge
+                )
+                return@items
+            }
             EpisodeCard(
                 episode = episode,
                 watchProgress = progress,
@@ -740,6 +728,60 @@ fun EpisodesRow(
                 onFocusRestored = episodeOnFocusRestored
             )
         }
+    }
+    if (novo) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = lazyListState,
+            contentPadding = PaddingValues(vertical = 26.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = episodeItems
+        )
+    } else {
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .onPreviewKeyEvent { event ->
+                    val native = event.nativeKeyEvent
+                    val isHorizontalKey = native.keyCode == AndroidKeyEvent.KEYCODE_DPAD_LEFT ||
+                        native.keyCode == AndroidKeyEvent.KEYCODE_DPAD_RIGHT
+                    if (
+                        isHorizontalKey &&
+                        native.action == AndroidKeyEvent.ACTION_DOWN &&
+                        native.repeatCount == 0
+                    ) {
+                        val towardEnd = native.keyCode == endKey
+                        val edgeEpisodeId = if (towardEnd) {
+                            dedupedEpisodes.lastOrNull()?.id
+                        } else {
+                            dedupedEpisodes.firstOrNull()?.id
+                        }
+                        if (isInteractive && edgeEpisodeId != null && focusedEpisodeId == edgeEpisodeId) {
+                            val direction = if (towardEnd) 1 else -1
+                            if (onSeasonEdgeReached(direction)) return@onPreviewKeyEvent true
+                        }
+                    }
+                    if (
+                        isHorizontalKey &&
+                        native.action == AndroidKeyEvent.ACTION_DOWN &&
+                        native.repeatCount > 0
+                    ) {
+                        val now = System.currentTimeMillis()
+                        if (now - lastHorizontalKeyRepeatTime < EPISODE_SCROLL_REPEAT_THROTTLE_MS) {
+                            return@onPreviewKeyEvent true
+                        }
+                        lastHorizontalKeyRepeatTime = now
+                    }
+                    false
+                },
+            state = lazyListState,
+            contentPadding = PaddingValues(
+                horizontal = cardMetrics.rowHorizontalPadding,
+                vertical = cardMetrics.rowVerticalPadding
+            ),
+            horizontalArrangement = Arrangement.spacedBy(cardMetrics.itemSpacing),
+            content = episodeItems
+        )
     }
 
     optionsEpisode?.let { selectedEpisode ->
@@ -1013,7 +1055,7 @@ private fun EpisodeCard(
         episode.episode?.let { number -> "$prefix $number" } ?: prefix
     }
 
-    val primaryColor = NuvioTheme.colors.Secondary
+    val primaryColor = NuvioTheme.progressColor(NuvioTheme.colors.Secondary)
     val textPrimary = NuvioTheme.colors.TextPrimary
     val focusRingBorder = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs)
 

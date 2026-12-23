@@ -2,6 +2,9 @@
 
 package com.nuvio.tv.ui.screens.stream
 
+import com.nuvio.tv.ui.theme.novoOr
+import com.nuvio.tv.ui.theme.NovoTokens
+import com.nuvio.tv.ui.theme.LocalNovoLayout
 import com.nuvio.tv.ui.util.towardEnd
 import com.nuvio.tv.ui.util.isRtlLayout
 import android.content.Intent
@@ -491,7 +494,7 @@ fun StreamScreen(
                     genres = uiState.genres,
                     year = uiState.year,
                     modifier = Modifier
-                        .weight(0.4f)
+                        .weight(novoOr(0.36f, 0.4f))
                         .fillMaxHeight()
                 )
 
@@ -562,7 +565,7 @@ fun StreamScreen(
                     onExpandStreams = { viewModel.expandFilteredStreamsIfNeeded() },
                     hazeState = streamHazeState,
                     modifier = Modifier
-                        .weight(0.6f)
+                        .weight(novoOr(0.64f, 0.6f))
                         .fillMaxHeight()
                 )
             }
@@ -636,7 +639,7 @@ internal fun StreamBackdrop(
         }
     }
     val imageAlpha by animateFloatAsState(
-        targetValue = if (isLoading) 0.7f else 0.5f,
+        targetValue = novoOr(0.85f, if (isLoading) 0.7f else 0.5f),
         animationSpec = tween(500),
         label = "backdrop_image_alpha"
     )
@@ -670,6 +673,22 @@ private fun StreamGradientLayer(
     bgColor: Color,
     modifier: Modifier = Modifier
 ) {
+    if (LocalNovoLayout.current) {
+        // Layout Novo: a arte aparece a esquerda e some no preto antes da lista.
+        Box(
+            modifier = modifier.drawWithCache {
+                val side = Brush.horizontalGradient(
+                    0f to Color.Transparent, 0.18f to bgColor.copy(alpha = 0.30f), 0.42f to bgColor, 1f to bgColor
+                )
+                val floor = Brush.verticalGradient(0.35f to Color.Transparent, 1f to bgColor.copy(alpha = 0.92f))
+                onDrawBehind {
+                    drawRect(side)
+                    drawRect(floor)
+                }
+            }
+        )
+        return
+    }
     Box(
         modifier = modifier
             .drawWithCache {
@@ -709,6 +728,7 @@ private fun LeftContentSection(
     val context = LocalContext.current
     var logoLoadFailed by remember(logo) { mutableStateOf(false) }
     val density = LocalDensity.current
+    val textAlign = novoOr(TextAlign.Start, TextAlign.Center)
     val logoModel = remember(context, logo) {
         logo?.let { image ->
             ImageRequest.Builder(context)
@@ -721,12 +741,16 @@ private fun LeftContentSection(
         listOfNotNull(genres, year).joinToString(" • ")
     }
     Box(
-        modifier = modifier.padding(start = NuvioTheme.spacing.xxxl, end = NuvioTheme.spacing.xl),
-        contentAlignment = Alignment.CenterStart
+        modifier = modifier.padding(
+            start = novoOr(36.dp, NuvioTheme.spacing.xxxl),
+            end = NuvioTheme.spacing.xl,
+            bottom = novoOr(44.dp, 0.dp)
+        ),
+        contentAlignment = novoOr(Alignment.BottomStart, Alignment.CenterStart)
     ) {
         Column(
             verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = novoOr(Alignment.Start, Alignment.CenterHorizontally),
             modifier = Modifier.fillMaxWidth(0.8f)
         ) {
             if (logoModel != null && !logoLoadFailed) {
@@ -738,7 +762,7 @@ private fun LeftContentSection(
                         .fillMaxWidth()
                         .height(120.dp),
                     contentScale = ContentScale.Fit,
-                    alignment = Alignment.Center
+                    alignment = novoOr(Alignment.BottomStart, Alignment.Center)
                 )
             } else {
                 Text(
@@ -747,7 +771,7 @@ private fun LeftContentSection(
                     color = NuvioTheme.colors.TextPrimary,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
+                    textAlign = textAlign
                 )
             }
 
@@ -759,7 +783,7 @@ private fun LeftContentSection(
                     text = stringResource(R.string.stream_episode_label, season, episode),
                     style = MaterialTheme.typography.titleLarge,
                     color = NuvioTheme.extendedColors.textSecondary,
-                    textAlign = TextAlign.Center
+                    textAlign = textAlign
                 )
                 if (episodeName != null) {
                     Spacer(modifier = Modifier.height(NuvioTheme.spacing.xs))
@@ -770,7 +794,7 @@ private fun LeftContentSection(
                         color = NuvioTheme.colors.TextPrimary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center
+                        textAlign = textAlign
                     )
                 }
                 if (runtime != null) {
@@ -786,7 +810,7 @@ private fun LeftContentSection(
                         text = runtimeText,
                         style = MaterialTheme.typography.bodyMedium,
                         color = NuvioTheme.extendedColors.textSecondary,
-                        textAlign = TextAlign.Center
+                        textAlign = textAlign
                     )
                 }
             } else {
@@ -797,7 +821,7 @@ private fun LeftContentSection(
                         text = infoText,
                         style = MaterialTheme.typography.bodyLarge,
                         color = NuvioTheme.extendedColors.textSecondary,
-                        textAlign = TextAlign.Center
+                        textAlign = textAlign
                     )
                 }
             }
@@ -833,6 +857,7 @@ private fun RightStreamSection(
     hazeState: HazeState?,
     modifier: Modifier = Modifier
 ) {
+    val novo = LocalNovoLayout.current
     val isRtl = isRtlLayout()
     var enter by remember { mutableStateOf(false) }
     var firstStreamFocusRequestId by remember { mutableStateOf(0) }
@@ -939,7 +964,7 @@ private fun RightStreamSection(
                     .fillMaxSize()
                     .clip(RoundedCornerShape(NuvioTheme.radii.xl))
                     .then(
-                        if (hazeState != null) {
+                        if (hazeState != null && !novo) {
                             Modifier.hazeEffect(state = hazeState) {
                                 blurRadius = NuvioTheme.effects.blurPanel
                                 noiseFactor = 0.04f
@@ -950,7 +975,9 @@ private fun RightStreamSection(
                         }
                     )
                     .background(
-                        if (hazeState != null) {
+                        if (novo) {
+                            Color.Transparent
+                        } else if (hazeState != null) {
                             Color(0xFF1C1C1E).copy(alpha = 0.65f)
                         } else {
                             NuvioTheme.colors.BackgroundCard.copy(alpha = 0.5f)
@@ -1427,7 +1454,7 @@ private fun StreamCard(
     val streamName = remember(stream, unknownStreamLabel) { stream.getDisplayNameOrNull() ?: unknownStreamLabel }
     val streamDescription = remember(stream) { stream.getDisplayDescription() }
     val hasBadges = stream.badges.isNotEmpty() || (showFileSizeBadges && stream.behaviorHints?.videoSize != null) || reserveBadgeSpace
-    val cardShape = RoundedCornerShape(NuvioTheme.radii.md)
+    val cardShape = novoOr(NovoTokens.panelShape, RoundedCornerShape(NuvioTheme.radii.md))
 
     var isFocused by remember { mutableStateOf(false) }
 
@@ -1467,8 +1494,8 @@ private fun StreamCard(
                 } else false
             } else Modifier),
         colors = CardDefaults.colors(
-            containerColor = NuvioTheme.colors.BackgroundElevated,
-            focusedContainerColor = NuvioTheme.colors.BackgroundElevated
+            containerColor = novoOr(NovoTokens.sourceCard, NuvioTheme.colors.BackgroundElevated),
+            focusedContainerColor = novoOr(NovoTokens.sourceCardFocused, NuvioTheme.colors.BackgroundElevated)
         ),
         shape = CardDefaults.shape(shape = cardShape),
         border = CardDefaults.border(

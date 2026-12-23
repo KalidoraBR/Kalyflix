@@ -1,5 +1,6 @@
 package com.nuvio.tv
 
+import com.nuvio.tv.data.timingbank.TimingBankRepository
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.Application
@@ -69,6 +70,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
     @Inject lateinit var plexArtworkSigner: Lazy<PlexArtworkSigner>
     @Inject lateinit var siloArtworkRefresher: Lazy<SiloArtworkRefresher>
     @Inject lateinit var homeCatalogPrefetcher: Lazy<HomeCatalogPrefetcher>
+    @Inject lateinit var timingBankRepository: Lazy<TimingBankRepository>
 
     private val appStartupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val deferredServicesStarted = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -81,6 +83,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         appStartupScope.launch {
             libraryStatusAutomation.get().start()
         }
+        appStartupScope.launch { timingBankRepository.get().start() }
     }
 
     companion object {

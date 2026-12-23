@@ -361,12 +361,13 @@ internal fun PlayerRuntimeController.evaluatePostPlayOverlayVisibility(positionM
     // Prefer the largest known duration; the per-poll value can drop transiently.
     val effectiveDurationEarly = maxOf(durationMs, lastKnownDuration)
     if (isShortPlaceholderDuration(effectiveDurationEarly)) return
+    val episodeIntervals = nextEpisodeSkipIntervals(effectiveDurationEarly)
     // Act only after this stream has reported a position away from its end.
     if (!endDetectionArmed) {
         if (!PlayerNextEpisodeRules.isAwayFromEnd(
                 positionMs = positionMs,
                 durationMs = effectiveDurationEarly,
-                skipIntervals = skipIntervals,
+                skipIntervals = episodeIntervals,
                 thresholdMode = nextEpisodeThresholdModeSetting,
                 thresholdPercent = nextEpisodeThresholdPercentSetting,
                 thresholdMinutesBeforeEnd = nextEpisodeThresholdMinutesBeforeEndSetting
@@ -396,7 +397,7 @@ internal fun PlayerRuntimeController.evaluatePostPlayOverlayVisibility(positionM
         val shouldPreloadByCard = PlayerNextEpisodeRules.shouldShowNextEpisodeCard(
             positionMs = positionMs + preloadLeadMs,
             durationMs = effectiveDuration,
-            skipIntervals = skipIntervals,
+            skipIntervals = episodeIntervals,
             thresholdMode = nextEpisodeThresholdModeSetting,
             thresholdPercent = nextEpisodeThresholdPercentSetting,
             thresholdMinutesBeforeEnd = nextEpisodeThresholdMinutesBeforeEndSetting
@@ -404,7 +405,7 @@ internal fun PlayerRuntimeController.evaluatePostPlayOverlayVisibility(positionM
         val shouldPreloadByEnd = effectiveDuration > 0L &&
             (effectiveDuration - positionMs) <= preloadLeadMs
         val postCreditsSkipStartMs = PlayerNextEpisodeRules.postCreditsSkipStartMs(
-            skipIntervals = skipIntervals,
+            skipIntervals = episodeIntervals,
             durationMs = effectiveDuration
         )
         val shouldPreloadByPostCreditsSkip = postCreditsSkipStartMs != null &&
@@ -417,7 +418,7 @@ internal fun PlayerRuntimeController.evaluatePostPlayOverlayVisibility(positionM
     val shouldShow = PlayerNextEpisodeRules.shouldShowNextEpisodeCard(
         positionMs = positionMs,
         durationMs = effectiveDuration,
-        skipIntervals = skipIntervals,
+        skipIntervals = episodeIntervals,
         thresholdMode = nextEpisodeThresholdModeSetting,
         thresholdPercent = nextEpisodeThresholdPercentSetting,
         thresholdMinutesBeforeEnd = nextEpisodeThresholdMinutesBeforeEndSetting

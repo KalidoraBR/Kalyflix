@@ -50,6 +50,7 @@ data class LayoutSettingsUiState(
     val sidebarCollapsedByDefault: Boolean = false,
     val modernSidebarEnabled: Boolean = false,
     val pilotHomeEnabled: Boolean = false,
+    val novoLayoutEnabled: Boolean = false,
     val modernSidebarBlurEnabled: Boolean = false,
     val modernLandscapePostersEnabled: Boolean = false,
     val modernHeroFullScreenBackdropEnabled: Boolean = false,
@@ -115,6 +116,7 @@ data class CatalogInfo(
 sealed class LayoutSettingsEvent {
     data class SelectLayout(val layout: HomeLayout) : LayoutSettingsEvent()
     data object SelectPilotLayout : LayoutSettingsEvent()
+    data object SelectNovoLayout : LayoutSettingsEvent()
     data class ToggleHeroCatalog(val catalogKey: String) : LayoutSettingsEvent()
     data class SetSidebarCollapsed(val collapsed: Boolean) : LayoutSettingsEvent()
     data class SetModernSidebarEnabled(val enabled: Boolean) : LayoutSettingsEvent()
@@ -228,6 +230,11 @@ class LayoutSettingsViewModel @Inject constructor(
         viewModelScope.launch {
             layoutPreferenceDataStore.pilotHomeEnabled.distinctUntilChanged().collectLatest { pilot ->
                 updateUiStateIfChanged { it.copy(pilotHomeEnabled = pilot) }
+            }
+        }
+        viewModelScope.launch {
+            layoutPreferenceDataStore.novoLayoutEnabled.distinctUntilChanged().collectLatest { novo ->
+                updateUiStateIfChanged { it.copy(novoLayoutEnabled = novo) }
             }
         }
         viewModelScope.launch {
@@ -517,6 +524,7 @@ class LayoutSettingsViewModel @Inject constructor(
         when (event) {
             is LayoutSettingsEvent.SelectLayout -> selectLayout(event.layout)
             LayoutSettingsEvent.SelectPilotLayout -> selectPilotLayout()
+            LayoutSettingsEvent.SelectNovoLayout -> selectNovoLayout()
             is LayoutSettingsEvent.ToggleHeroCatalog -> toggleHeroCatalog(event.catalogKey)
             is LayoutSettingsEvent.SetSidebarCollapsed -> setSidebarCollapsed(event.collapsed)
             is LayoutSettingsEvent.SetModernSidebarEnabled -> setModernSidebarEnabled(event.enabled)
@@ -652,9 +660,10 @@ class LayoutSettingsViewModel @Inject constructor(
 
     private fun selectLayout(layout: HomeLayout) {
         if (_uiState.value.selectedLayout == layout && _uiState.value.hasChosen &&
-            !_uiState.value.pilotHomeEnabled) return
+            !_uiState.value.pilotHomeEnabled && !_uiState.value.novoLayoutEnabled) return
         viewModelScope.launch {
             layoutPreferenceDataStore.setPilotHomeEnabled(false)
+            layoutPreferenceDataStore.setNovoLayoutEnabled(false)
             layoutPreferenceDataStore.setLayout(layout)
         }
     }
@@ -663,7 +672,17 @@ class LayoutSettingsViewModel @Inject constructor(
     private fun selectPilotLayout() {
         viewModelScope.launch {
             layoutPreferenceDataStore.setLayout(HomeLayout.MODERN)
+            layoutPreferenceDataStore.setNovoLayoutEnabled(false)
             layoutPreferenceDataStore.setPilotHomeEnabled(true)
+        }
+    }
+
+    // KALYFLIX: "Novo" tambem roda sobre o Moderno, com tema e telas proprias.
+    private fun selectNovoLayout() {
+        viewModelScope.launch {
+            layoutPreferenceDataStore.setLayout(HomeLayout.MODERN)
+            layoutPreferenceDataStore.setPilotHomeEnabled(false)
+            layoutPreferenceDataStore.setNovoLayoutEnabled(true)
         }
     }
 

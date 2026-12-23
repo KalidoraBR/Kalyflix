@@ -5,6 +5,12 @@
 
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.data.timingbank.TimingMarks
+import com.nuvio.tv.data.timingbank.TimingBankUiState
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.material.icons.filled.Timer
+import com.nuvio.tv.ui.theme.NovoTokens
+import com.nuvio.tv.ui.theme.LocalNovoLayout
 import com.nuvio.tv.ui.util.towardEnd
 import com.nuvio.tv.ui.util.isRtlLayout
 import androidx.compose.runtime.mutableStateMapOf
@@ -364,6 +370,18 @@ fun PlayerScreen(
         }
     }
 
+    // KALYFLIX: Banco de Minutagens - o painel, o atalho ao pausar e os avisos.
+    val timingBankState by viewModel.timingBank.uiState.collectAsState()
+    val timingPanel = rememberTimingPanelController(viewModel)
+    var timingShortcutVisible by remember { mutableStateOf(false) }
+    var timingConsumeConfirmUp by remember { mutableStateOf(false) }
+    TimingBankEffects(
+        viewModel = viewModel,
+        uiState = uiState,
+        panel = timingPanel,
+        onShortcutVisibleChanged = { timingShortcutVisible = it }
+    )
+
     val handleBackPress = handleBackPress@{
         if (externalHandoffInProgress) return@handleBackPress
         if (postPlayRecommendationState.canReturnToPlayer && !uiState.playbackEnded) {
@@ -407,6 +425,10 @@ fun PlayerScreen(
             } else {
                 viewModel.onEvent(PlayerEvent.OnDismissSourcesPanel)
             }
+        } else if (uiState.showTimingPanel) {
+            if (!timingPanel.onBack()) viewModel.onEvent(PlayerEvent.OnDismissTimingPanel)
+        } else if (timingShortcutVisible) {
+            timingShortcutVisible = false
         } else if (uiState.showChaptersPanel) {
             viewModel.onEvent(PlayerEvent.OnDismissChaptersPanel)
         } else if (uiState.showEpisodesPanel) {
@@ -587,6 +609,7 @@ fun PlayerScreen(
         uiState.showEpisodesPanel,
         uiState.showSourcesPanel,
         uiState.showChaptersPanel,
+        uiState.showTimingPanel,
         uiState.showPartyPanel,
         uiState.showSubtitleStylePanel,
         uiState.showSubtitleDelayOverlay,
@@ -600,7 +623,12 @@ fun PlayerScreen(
         if (shouldConfirmNextEpisodeOnEnd || postPlayRecommendationState.isVisible) return@LaunchedEffect
         if (uiState.error != null) return@LaunchedEffect
         if (uiState.showPartyPanel) return@LaunchedEffect
-        if (uiState.showControls && !uiState.showEpisodesPanel && !uiState.showSourcesPanel && !uiState.showChaptersPanel &&
+        if (uiState.showTimingPanel) {
+            // O painel le as teclas aqui no player, que precisa estar com o foco.
+            runCatching { containerFocusRequester.requestFocus() }
+            return@LaunchedEffect
+        }
+        if (uiState.showControls && !uiState.showEpisodesPanel && !uiState.showSourcesPanel && !uiState.showChaptersPanel && !uiState.showTimingPanel &&
             !uiState.showAudioOverlay && !uiState.showSubtitleOverlay &&
             !uiState.showSubtitleStylePanel && !uiState.showSubtitleDelayOverlay &&
             !uiState.showSubtitleTimingDialog &&
@@ -662,6 +690,9 @@ fun PlayerScreen(
         focusPlayAfterMoreBack = false
     }
 
+    /** Layout Novo: o que vem acima da barra (capitulos ou os icones do topo). */
+    val novoAboveBarFocusRequester = remember { FocusRequester() }
+
     val transparentLetterbox = uiState.transparentLetterbox &&
         uiState.internalPlayerEngine != InternalPlayerEngine.MVP_PLAYER
     DisposableEffect(transparentLetterbox) {
@@ -697,6 +728,31 @@ fun PlayerScreen(
                     return@onPreviewKeyEvent true
                 }
 
+                if (timingConsumeConfirmUp && isTimingConfirmKey(keyEvent.nativeKeyEvent.keyCode) &&
+                    keyEvent.nativeKeyEvent.action == KeyEvent.ACTION_UP
+                ) {
+                    timingConsumeConfirmUp = false
+                    return@onPreviewKeyEvent true
+                }
+                val isBackKey = keyEvent.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_BACK ||
+                    keyEvent.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_ESCAPE
+                if (uiState.showTimingPanel && uiState.error == null && !isBackKey) {
+                    if (keyEvent.nativeKeyEvent.action == KeyEvent.ACTION_DOWN) {
+                        timingPanel.onKey(keyEvent.nativeKeyEvent.keyCode, keyEvent.nativeKeyEvent.repeatCount)
+                    }
+                    return@onPreviewKeyEvent true
+                }
+                if (timingShortcutVisible && !isBackKey && keyEvent.nativeKeyEvent.action == KeyEvent.ACTION_DOWN) {
+                    // OK abre, BAIXO dispensa; qualquer outra tecla dispensa e segue o caminho de sempre.
+                    timingShortcutVisible = false
+                    if (isTimingConfirmKey(keyEvent.nativeKeyEvent.keyCode)) {
+                        timingConsumeConfirmUp = true
+                        viewModel.onEvent(PlayerEvent.OnShowTimingPanel)
+                        return@onPreviewKeyEvent true
+                    }
+                    if (keyEvent.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) return@onPreviewKeyEvent true
+                }
+
                 val postPlayHandlesBack = postPlayRecommendationState.isVisible ||
                     postPlayRecommendationState.isLoadingRecommendation ||
                     postPlayRecommendationState.isTrailerPlaying
@@ -726,7 +782,7 @@ fun PlayerScreen(
                     if (
                         !uiState.showSubtitleDelayOverlay &&
                         !uiState.showEpisodesPanel &&
-                        !uiState.showSourcesPanel && !uiState.showChaptersPanel &&
+                        !uiState.showSourcesPanel && !uiState.showChaptersPanel && !uiState.showTimingPanel &&
                         !uiState.showPartyPanel &&
                         !uiState.showAudioOverlay &&
                         !uiState.showSubtitleOverlay &&
@@ -743,7 +799,7 @@ fun PlayerScreen(
                     viewModel.onEvent(PlayerEvent.OnHideSubtitleDelayOverlay)
                 } else if (
                     !uiState.showEpisodesPanel &&
-                    !uiState.showSourcesPanel && !uiState.showChaptersPanel &&
+                    !uiState.showSourcesPanel && !uiState.showChaptersPanel && !uiState.showTimingPanel &&
                     !uiState.showPartyPanel &&
                     !uiState.showAudioOverlay &&
                     !uiState.showSubtitleOverlay &&
@@ -868,7 +924,7 @@ fun PlayerScreen(
 
                 // When a side panel or dialog is open, let it handle all keys
                 val panelOrDialogOpen = uiState.showEpisodesPanel || uiState.showSourcesPanel || uiState.showPartyPanel ||
-                        uiState.showChaptersPanel ||
+                        uiState.showChaptersPanel || uiState.showTimingPanel ||
                         uiState.showAudioOverlay || uiState.showSubtitleOverlay ||
                         uiState.showSubtitleStylePanel || (uiState.showSpeedDialog || uiState.showDiscTitlesDialog) ||
                         uiState.showSubtitleDelayOverlay || uiState.showSubtitleTimingDialog ||
@@ -1088,7 +1144,7 @@ fun PlayerScreen(
                 !uiState.showPauseOverlay &&
                 !uiState.showStreamInfoOverlay &&
                 !uiState.showEpisodesPanel &&
-                !uiState.showSourcesPanel && !uiState.showChaptersPanel &&
+                !uiState.showSourcesPanel && !uiState.showChaptersPanel && !uiState.showTimingPanel &&
                 !uiState.showPartyPanel &&
                 !uiState.showAudioOverlay &&
                 !uiState.showSubtitleOverlay &&
@@ -1109,7 +1165,7 @@ fun PlayerScreen(
             !uiState.showSubtitleStylePanel &&
             !uiState.showSubtitleDelayOverlay &&
             !uiState.showEpisodesPanel &&
-            !uiState.showSourcesPanel && !uiState.showChaptersPanel &&
+            !uiState.showSourcesPanel && !uiState.showChaptersPanel && !uiState.showTimingPanel &&
             !uiState.showPartyPanel &&
             !uiState.showAudioOverlay &&
             !uiState.showSubtitleOverlay &&
@@ -1437,8 +1493,14 @@ fun PlayerScreen(
             )
         }
 
+        // No layout Novo os controles tem outra altura e o "Pular" fica sempre a direita, em cima da barra.
+        val novoControls = LocalNovoLayout.current && !uiState.isLive
         val skipButtonBottomPaddingState = animateDpAsState(
-            targetValue = if (uiState.showControls) 122.dp else 30.dp,
+            targetValue = when {
+                novoControls && uiState.showControls -> NovoPlayerSkipBottom
+                uiState.showControls -> 122.dp
+                else -> 30.dp
+            },
             animationSpec = tween(durationMillis = NuvioMotion.tokens.durations.fast),
             label = "skipButtonBottomPadding"
         )
@@ -1471,7 +1533,9 @@ fun PlayerScreen(
             onFocused = { viewModel.scheduleHideControls() },
             focusRequester = skipIntroFocusRequester,
             downFocusRequester = if (uiState.showControls) progressBarFocusRequester else null,
-            upFocusRequester = if (uiState.showSubtitleDelayOverlay || uiState.showSubtitleTimingDialog) {
+            upFocusRequester = if (novoControls && uiState.showControls) {
+                novoAboveBarFocusRequester
+            } else if (uiState.showSubtitleDelayOverlay || uiState.showSubtitleTimingDialog) {
                 if (subtitleDelayFocusTarget == SubtitleDelayFocusTarget.RESET) {
                     subtitleDelayResetFocusRequester
                 } else {
@@ -1486,8 +1550,11 @@ fun PlayerScreen(
                 else viewModel.onEvent(PlayerEvent.OnToggleControls)
             },
             modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = NuvioTheme.spacing.xxl)
+                .align(if (novoControls) Alignment.BottomEnd else Alignment.BottomStart)
+                .padding(
+                    start = NuvioTheme.spacing.xxl,
+                    end = if (novoControls) NovoPlayerMarginEnd else 0.dp
+                )
                 .offset { IntOffset(0, -skipButtonBottomPaddingState.value.roundToPx()) }
                 .zIndex(2.1f)
                 .then(playerControlsDim)
@@ -1505,7 +1572,15 @@ fun PlayerScreen(
             onDismissStillWatching = { viewModel.onEvent(PlayerEvent.OnDismissStillWatchingPrompt) },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 26.dp, bottom = if (uiState.showControls) 122.dp else 30.dp)
+                .padding(
+                    end = if (novoControls) NovoPlayerMarginEnd else 26.dp,
+                    bottom = when {
+                        !novoControls -> if (uiState.showControls) 122.dp else 30.dp
+                        // O "Pular" ocupa a ponta de baixo: o cartao do proximo sobe.
+                        else -> (if (uiState.showControls) NovoPlayerSkipBottom else 30.dp) +
+                            if (skipButtonActuallyVisible) 56.dp else 0.dp
+                    }
+                )
                 .zIndex(2.1f)
                 .then(playerControlsDim)
                 .reportSubtitleClearance(subtitleClearanceGapPx) { postPlayClearancePx = it },
@@ -1541,7 +1616,7 @@ fun PlayerScreen(
             !uiState.showLoadingOverlay &&
             !uiState.showPauseOverlay &&
             !uiState.showEpisodesPanel &&
-            !uiState.showSourcesPanel && !uiState.showChaptersPanel &&
+            !uiState.showSourcesPanel && !uiState.showChaptersPanel && !uiState.showTimingPanel &&
             !uiState.showPartyPanel &&
             !uiState.showAudioOverlay &&
             !uiState.showSubtitleOverlay &&
@@ -1552,7 +1627,8 @@ fun PlayerScreen(
             !postPlayRecommendationState.isVisible
 
         AnimatedVisibility(
-            visible = showClockOverlay,
+            // No layout Novo o relogio fica no cabecalho dos controles.
+            visible = showClockOverlay && !novoControls,
             enter = fadeIn(animationSpec = tween(150)),
             exit = fadeOut(animationSpec = tween(150)),
             modifier = Modifier
@@ -1664,9 +1740,32 @@ fun PlayerScreen(
                 },
                 onHideControls = { viewModel.hideControls() },
                 onBack = { exitPlayer() },
-                skipButtonVisible = skipButtonActuallyVisible
+                skipButtonVisible = skipButtonActuallyVisible,
+                aboveBarFocusRequester = novoAboveBarFocusRequester,
+                timingBankState = timingBankState,
+                onShowTimingPanel = if (viewModel.controller.canMarkTimings) {
+                    { viewModel.onEvent(PlayerEvent.OnShowTimingPanel) }
+                } else {
+                    null
+                }
             )
         }
+
+        TimingBankOverlays(
+            viewModel = viewModel,
+            panel = timingPanel,
+            panelVisible = uiState.showTimingPanel && uiState.error == null,
+            shortcutVisible = timingShortcutVisible && playerControlsVisible,
+            shortcutModifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(
+                    end = NovoPlayerMarginEnd + if (novoControls && skipButtonActuallyVisible) 160.dp else 0.dp,
+                    bottom = if (novoControls) NovoPlayerSkipBottom else 122.dp
+                ),
+            panelModifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 36.dp),
+            noticeModifier = Modifier.align(Alignment.TopCenter).padding(top = 72.dp),
+            modifier = Modifier.zIndex(2.4f).then(playerControlsDim)
+        )
 
         // Aspect ratio indicator (floating pill)
         AnimatedVisibility(
@@ -1747,7 +1846,7 @@ fun PlayerScreen(
                 !uiState.showPauseOverlay &&
                 !uiState.showSubtitleStylePanel &&
                 !uiState.showEpisodesPanel &&
-                !uiState.showSourcesPanel && !uiState.showChaptersPanel &&
+                !uiState.showSourcesPanel && !uiState.showChaptersPanel && !uiState.showTimingPanel &&
                 !uiState.showPartyPanel &&
                 !uiState.showAudioOverlay &&
                 !uiState.showSubtitleOverlay &&
@@ -2140,7 +2239,7 @@ fun PlayerScreen(
                 !uiState.showLoadingOverlay &&
                 !uiState.showPauseOverlay &&
                 !uiState.showEpisodesPanel &&
-                !uiState.showSourcesPanel && !uiState.showChaptersPanel &&
+                !uiState.showSourcesPanel && !uiState.showChaptersPanel && !uiState.showTimingPanel &&
                 !uiState.showPartyPanel &&
                 !uiState.showAudioOverlay &&
                 !uiState.showSubtitleOverlay &&
@@ -2948,6 +3047,10 @@ private fun PlayerControlsOverlay(
     onBack: () -> Unit,
     reportCodeVisible: Boolean,
     skipButtonVisible: Boolean = false,
+    aboveBarFocusRequester: FocusRequester,
+    timingBankState: TimingBankUiState,
+    /** null quando o que toca nao e um episodio de serie. */
+    onShowTimingPanel: (() -> Unit)?,
     subtitleReportingActive: Boolean = true,
     onSubtitleClearanceChanged: (Float) -> Unit = {},
     onSubtitleTitleBoundsChanged: (Float, Float) -> Unit = { _, _ -> }
@@ -2998,7 +3101,48 @@ private fun PlayerControlsOverlay(
         )
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val novo = LocalNovoLayout.current && !isLivePlayback
+    if (novo) {
+        NovoPlayerControls(
+            uiState = uiState,
+            playerBadges = playerBadges,
+            viewModel = viewModel,
+            timingBankState = timingBankState,
+            // O play mora na barra: os dois pedidos de foco caem nela.
+            playFocusRequester = playPauseFocusRequester,
+            barFocusRequester = progressBarFocusRequester,
+            aboveBarFocusRequester = aboveBarFocusRequester,
+            streamInfoFocusRequester = streamInfoFocusRequester,
+            barUpFocusRequester = progressBarUpFocusRequester,
+            onPlayPause = onPlayPause,
+            onPlayNextEpisode = onPlayNextEpisode,
+            onRestart = { onSeekTo(0L) },
+            onSkipChapter = onSkipChapter,
+            onShowChaptersPanel = onShowChaptersPanel,
+            onShowEpisodesPanel = onShowEpisodesPanel,
+            onShowSourcesPanel = onShowSourcesPanel,
+            onShowPartyPanel = onShowPartyPanel,
+            partyActive = partyActive,
+            onShowAudioDialog = onShowAudioDialog,
+            onShowSubtitleDialog = onShowSubtitleDialog,
+            onToggleSubtitles = onToggleSubtitles,
+            onShowTimingPanel = onShowTimingPanel,
+            onShowSpeedDialog = onShowSpeedDialog,
+            onShowDiscTitles = onShowDiscTitles,
+            onToggleAspectRatio = onToggleAspectRatio,
+            onSwitchPlayerEngine = { showEngineSwitchConfirm = true },
+            onReportPlaybackIssue = onReportPlaybackIssue,
+            onToggleMoreActions = onToggleMoreActions,
+            onOpenInExternalPlayer = onOpenInExternalPlayer,
+            onShowStreamInfo = onShowStreamInfo,
+            onResetHideTimer = onResetHideTimer,
+            onHideControls = onHideControls,
+            onBack = onBack,
+            onControlsClearanceChanged = { controlsClearancePx = it; progressBarClearancePx = it }
+        )
+    }
+
+    if (!novo) Box(modifier = Modifier.fillMaxSize()) {
         // Top gradient
         Box(
             modifier = Modifier
@@ -3273,6 +3417,17 @@ private fun PlayerControlsOverlay(
                         )
                     }
 
+                    if (onShowTimingPanel != null && timingBankState.hasLink) {
+                        ControlButton(
+                            icon = Icons.Default.Timer,
+                            contentDescription = stringResource(R.string.timing_bank_mark_title),
+                            onClick = onShowTimingPanel,
+                            upFocusRequester = progressUpTarget,
+                            onDownKey = onHideControls,
+                            onFocused = onResetHideTimer
+                        )
+                    }
+
                     if (onShowPartyPanel != null) {
                         ControlButton(
                             icon = Icons.Rounded.Groups,
@@ -3419,6 +3574,7 @@ private fun PlayerControlsProgressBarHost(
     onClick: (() -> Unit)? = null
 ) {
     val playbackTimeline by viewModel.playbackTimeline.collectAsState()
+    val timingBankState by viewModel.timingBank.uiState.collectAsState()
 
     if (showChapterTitle) {
         ChapterTitle(chapters = chapters, positionMs = playbackTimeline.currentPosition)
@@ -3439,7 +3595,8 @@ private fun PlayerControlsProgressBarHost(
         onUpKey = onUpKey,
         onFocused = onFocused,
         onClick = onClick,
-        bufferedPosition = playbackTimeline.bufferedPosition
+        bufferedPosition = playbackTimeline.bufferedPosition,
+        timingMarks = timingBankState.marks
     )
 }
 
@@ -3501,7 +3658,7 @@ private fun ReportControlButton(
 }
 
 @Composable
-private fun ControlButton(
+internal fun ControlButton(
     icon: ImageVector,
     iconPainter: Painter? = null,
     contentDescription: String,
@@ -3579,6 +3736,96 @@ private fun ControlButton(
     }
 }
 
+/** As teclas da barra de progresso: lados buscam, OK toca ou pausa, cima e baixo mudam de linha. */
+internal fun Modifier.seekBarKeys(
+    onSeekPreview: (Long) -> Unit,
+    onSeekCommit: () -> Unit,
+    upFocusRequester: FocusRequester?,
+    downFocusRequester: FocusRequester?,
+    onUpKey: (() -> Unit)?,
+    onClick: (() -> Unit)?
+): Modifier = this
+    .onPreviewKeyEvent { keyEvent ->
+        if (keyEvent.nativeKeyEvent.action == KeyEvent.ACTION_UP) {
+            when (keyEvent.nativeKeyEvent.keyCode) {
+                KeyEvent.KEYCODE_DPAD_LEFT,
+                KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    onSeekCommit()
+                    return@onPreviewKeyEvent true
+                }
+                KeyEvent.KEYCODE_DPAD_CENTER,
+                KeyEvent.KEYCODE_ENTER,
+                KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                    if (onClick != null) return@onPreviewKeyEvent true
+                }
+            }
+            return@onPreviewKeyEvent false
+        }
+
+        // testing additional key handling for DPAD_LEFT and DPAD_RIGHT to allow seek in focus (check)
+        if (keyEvent.nativeKeyEvent.action == KeyEvent.ACTION_DOWN) {
+            when (keyEvent.nativeKeyEvent.keyCode) {
+                KeyEvent.KEYCODE_DPAD_CENTER,
+                KeyEvent.KEYCODE_ENTER,
+                KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                    if (onClick != null) {
+                        // Ignore key-repeat so holding OK doesn't toggle repeatedly.
+                        if (keyEvent.nativeKeyEvent.repeatCount == 0) onClick()
+                        true
+                    } else {
+                        false
+                    }
+                }
+                KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    if (downFocusRequester != null) {
+                        try {
+                            downFocusRequester.requestFocus()
+                        } catch (_: Exception) {
+                        }
+                        true
+                    } else {
+                        false
+                    }
+                }
+                KeyEvent.KEYCODE_DPAD_UP -> {
+                    if (upFocusRequester != null) {
+                        try {
+                            upFocusRequester.requestFocus()
+                        } catch (_: Exception) {
+                        }
+                        true
+                    } else if (onUpKey != null) {
+                        onUpKey.invoke()
+                        true
+                    } else {
+                        false
+                    }
+                }
+                KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    onSeekPreview(
+                        PlayerScrubRates.deltaMsForKeyRepeat(
+                            repeatCount = keyEvent.nativeKeyEvent.repeatCount,
+                            forward = false
+                        )
+                    )
+                    true
+                }
+                KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    onSeekPreview(
+                        PlayerScrubRates.deltaMsForKeyRepeat(
+                            repeatCount = keyEvent.nativeKeyEvent.repeatCount,
+                            forward = true
+                        )
+                    )
+                    true
+                }
+                else -> false
+            }
+        } else {
+            false
+        }
+    }
+
 @Composable
 private fun ProgressBar(
     currentPosition: Long,
@@ -3594,9 +3841,12 @@ private fun ProgressBar(
     /** Position (ms) up to which content is buffered. Pass 0 to skip the overlay. */
     bufferedPosition: Long = 0L,
     /** Each chapter after the first gets a mark where it starts. */
-    chapters: List<PlayerChapter> = emptyList()
+    chapters: List<PlayerChapter> = emptyList(),
+    /** Os trechos marcados para o Banco de Minutagens, em cima da barra. */
+    timingMarks: TimingMarks = TimingMarks()
 ) {
-    val accentBrush = NuvioTheme.palette.accentBrush()
+    val novo = LocalNovoLayout.current
+    val accentBrush = if (novo) SolidColor(NovoTokens.accent) else NuvioTheme.palette.accentBrush()
     val seekBarLabel = stringResource(R.string.cd_seek_bar)
     val progress = if (duration > 0) {
         (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
@@ -3645,86 +3895,15 @@ private fun ProgressBar(
                 contentDescription = seekBarLabel
                 progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
             }
-            .onPreviewKeyEvent { keyEvent ->
-                if (keyEvent.nativeKeyEvent.action == KeyEvent.ACTION_UP) {
-                    when (keyEvent.nativeKeyEvent.keyCode) {
-                        KeyEvent.KEYCODE_DPAD_LEFT,
-                        KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                            onSeekCommit()
-                            return@onPreviewKeyEvent true
-                        }
-                        KeyEvent.KEYCODE_DPAD_CENTER,
-                        KeyEvent.KEYCODE_ENTER,
-                        KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                            if (onClick != null) return@onPreviewKeyEvent true
-                        }
-                    }
-                    return@onPreviewKeyEvent false
-                }
-
-                // testing additional key handling for DPAD_LEFT and DPAD_RIGHT to allow seek in focus (check)
-                if (keyEvent.nativeKeyEvent.action == KeyEvent.ACTION_DOWN) {
-                    when (keyEvent.nativeKeyEvent.keyCode) {
-                        KeyEvent.KEYCODE_DPAD_CENTER,
-                        KeyEvent.KEYCODE_ENTER,
-                        KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                            if (onClick != null) {
-                                // Ignore key-repeat so holding OK doesn't toggle repeatedly.
-                                if (keyEvent.nativeKeyEvent.repeatCount == 0) onClick()
-                                true
-                            } else {
-                                false
-                            }
-                        }
-                        KeyEvent.KEYCODE_DPAD_DOWN -> {
-                            if (downFocusRequester != null) {
-                                try {
-                                    downFocusRequester.requestFocus()
-                                } catch (_: Exception) {
-                                }
-                                true
-                            } else {
-                                false
-                            }
-                        }
-                        KeyEvent.KEYCODE_DPAD_UP -> {
-                            if (upFocusRequester != null) {
-                                try {
-                                    upFocusRequester.requestFocus()
-                                } catch (_: Exception) {
-                                }
-                                true
-                            } else if (onUpKey != null) {
-                                onUpKey.invoke()
-                                true
-                            } else {
-                                false
-                            }
-                        }
-                        KeyEvent.KEYCODE_DPAD_LEFT -> {
-                            onSeekPreview(
-                                PlayerScrubRates.deltaMsForKeyRepeat(
-                                    repeatCount = keyEvent.nativeKeyEvent.repeatCount,
-                                    forward = false
-                                )
-                            )
-                            true
-                        }
-                        KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                            onSeekPreview(
-                                PlayerScrubRates.deltaMsForKeyRepeat(
-                                    repeatCount = keyEvent.nativeKeyEvent.repeatCount,
-                                    forward = true
-                                )
-                            )
-                            true
-                        }
-                        else -> false
-                    }
-                } else {
-                    false
-                }
-            },
+            .seekBarKeys(
+                onSeekPreview = onSeekPreview,
+                onSeekCommit = onSeekCommit,
+                upFocusRequester = upFocusRequester,
+                downFocusRequester = downFocusRequester,
+                onUpKey = onUpKey,
+                onClick = onClick
+            )
+            .timingRanges(timingMarks, duration),
         contentAlignment = Alignment.Center
     ) {
         Box(

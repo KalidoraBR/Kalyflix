@@ -1,5 +1,11 @@
 package com.nuvio.tv.ui.components
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import com.nuvio.tv.ui.theme.novoUnderline
+import com.nuvio.tv.ui.theme.NovoTokens
+import com.nuvio.tv.ui.theme.LocalNovoLayout
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.util.contentTextDirection
 
@@ -80,6 +86,41 @@ fun SourceStatusFilterChip(
         isError -> NuvioTheme.colors.Error
         isFocused || isSelected -> NuvioTheme.colors.OnSecondary
         else -> NuvioTheme.colors.TextSecondary
+    }
+
+    if (LocalNovoLayout.current) {
+        // Layout Novo: so o nome, com a sublinha vermelha no escolhido e a branca no foco.
+        val color = when {
+            isError -> NuvioTheme.colors.Error
+            isFocused || isSelected -> NovoTokens.text
+            else -> NovoTokens.textSecondary
+        }
+        Text(
+            text = name,
+            style = MaterialTheme.typography.labelLarge.copy(textDirection = name.contentTextDirection()),
+            color = color,
+            maxLines = 1,
+            modifier = modifier
+                .onFocusChanged {
+                    isFocused = it.isFocused
+                    if (it.isFocused && !isSelected && isSelectable) onFocusSelect?.invoke()
+                }
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = { if (isSelectable) onClick() }
+                )
+                .padding(vertical = NuvioTheme.spacing.sm)
+                .then(
+                    when {
+                        isFocused -> Modifier.novoUnderline(4.dp, NovoTokens.focus)
+                        isSelected -> Modifier.novoUnderline(4.dp)
+                        else -> Modifier
+                    }
+                )
+                .shimmer(isLoading)
+        )
+        return
     }
 
     FilterChip(

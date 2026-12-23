@@ -72,6 +72,7 @@ class ProfileDataStoreFactory @Inject constructor(
         "profile_lock_state",
         "profile_settings",
         "sentry_settings",
+        TimingBankSettingsDataStore.FILE_NAME,
         "torrent_settings",
         "tv_channel_prefs"
     )

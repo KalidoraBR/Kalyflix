@@ -493,7 +493,7 @@ private fun Cell(focused: Boolean, modifier: Modifier, content: @Composable () -
         modifier = modifier
             .fillMaxHeight()
             .padding(horizontal = 8.dp, vertical = 5.dp)
-            .clip(novoOr(NovoTokens.shape, RoundedCornerShape(10.dp)))
+            .clip(novoOr(NovoTokens.smallShape, RoundedCornerShape(10.dp)))
             .background(if (focused) Color.White else Color.Transparent),
         contentAlignment = Alignment.Center
     ) { content() }

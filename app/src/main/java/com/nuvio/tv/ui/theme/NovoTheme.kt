@@ -20,16 +20,20 @@ import androidx.compose.ui.unit.dp
 //   1. fundo preto; a arte so no canto de cima a direita, sumindo no preto;
 //   2. o foco e uma superficie branca com texto escuro;
 //   3. escolhido sem foco = cinza; progresso e sublinha = vermelho;
-//   4. canto pequeno (4 px na tela de 1080p), sem vidro e sem contorno colorido.
+//   4. cantos arredondados, maiores nas janelas; sem vidro e sem contorno colorido.
 // As telas perguntam LocalNovoLayout.current e tiram daqui cor, canto e foco.
 val LocalNovoLayout = staticCompositionLocalOf { false }
 
 object NovoTokens {
-    val corner = 2.dp
-    /** Fontes e Episodios dentro do player: cantos arredondados. */
-    val panelCorner = 7.dp
+    /** Cartoes, botoes e linhas de menu. */
+    val corner = 12.dp
+    /** Janelas, menus e paineis. */
+    val panelCorner = 16.dp
+    /** Etiquetas, celulas e miniaturas. */
+    val smallCorner = 7.dp
     val shape = RoundedCornerShape(corner)
     val panelShape = RoundedCornerShape(panelCorner)
+    val smallShape = RoundedCornerShape(smallCorner)
 
     val background = Color.Black
     val focus = Color.White
@@ -69,12 +73,12 @@ object NovoTokens {
     )
 
     internal val radii = NuvioRadii.tokens.copy(
-        xxs = 1.dp, xs = corner, sm = corner, md = corner, lg = corner,
-        xl = corner, xxl = corner, panel = corner
+        xxs = 3.dp, xs = smallCorner, sm = smallCorner, md = corner, lg = corner,
+        xl = panelCorner, xxl = panelCorner, panel = panelCorner
     )
     internal val shapes = NuvioShapes.tokens.copy(
         posterCard = shape, backdropCard = shape, collectionCard = shape, button = shape,
-        iconButton = shape, badge = shape, dialog = shape, sidePanel = shape,
+        iconButton = shape, badge = smallShape, dialog = panelShape, sidePanel = panelShape,
         sidebar = shape, navItem = shape, field = shape, menu = shape
     )
     internal val components = NuvioComponents.tokens.run {
@@ -84,10 +88,10 @@ object NovoTokens {
             collectionCard = collectionCard.copy(cornerRadius = corner),
             continueWatchingCard = continueWatchingCard.copy(cornerRadius = corner),
             episodeCard = episodeCard.copy(cornerRadius = corner),
-            sidebar = sidebar.copy(panelRadius = corner),
-            dialog = dialog.copy(cornerRadius = corner),
-            sidePanel = sidePanel.copy(cornerRadius = corner),
-            settings = settings.copy(containerRadius = corner, secondaryCardRadius = corner),
+            sidebar = sidebar.copy(panelRadius = panelCorner),
+            dialog = dialog.copy(cornerRadius = panelCorner),
+            sidePanel = sidePanel.copy(cornerRadius = panelCorner),
+            settings = settings.copy(containerRadius = panelCorner, secondaryCardRadius = corner),
             skeletonCornerRadius = corner
         )
     }
@@ -119,6 +123,12 @@ fun Modifier.novoUnderline(offset: Dp, color: Color = NovoTokens.accent, thickne
 @Composable
 @ReadOnlyComposable
 fun <T> novoOr(novo: T, other: T): T = if (LocalNovoLayout.current) novo else other
+
+/** Escolhido nos menus do player: cinza no layout Novo, para o branco ficar so no foco. */
+val novoMenuChosen: Color
+    @Composable @ReadOnlyComposable get() = novoOr(NovoTokens.chosen, NuvioTheme.colors.Secondary)
+val novoMenuInk: Color
+    @Composable @ReadOnlyComposable get() = novoOr(Color.White, NuvioTheme.colors.OnSecondary)
 
 /** Qual conjunto de medidas o app usa agora. So o [NuvioTheme] escreve aqui. */
 internal object NuvioActiveDesign {

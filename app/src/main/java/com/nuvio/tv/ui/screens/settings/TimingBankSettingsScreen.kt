@@ -28,6 +28,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -136,6 +137,7 @@ private fun TimingBankLinkDialog(
     var value by remember { mutableStateOf("") }
     var invalid by remember { mutableStateOf(false) }
     val inputFocusRequester = remember { FocusRequester() }
+    val saveFocusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val shape = RoundedCornerShape(NuvioTheme.radii.md)
 
@@ -171,13 +173,24 @@ private fun TimingBankLinkDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(inputFocusRequester)
+                        // O campo de texto prende a seta para baixo; sem isto nao se chega ao Salvar.
+                        .onPreviewKeyEvent { event ->
+                            val down = event.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_DPAD_DOWN
+                            if (down && event.nativeKeyEvent.action == KeyEvent.ACTION_DOWN) {
+                                saveFocusRequester.requestFocus()
+                            }
+                            down
+                        }
                         .onKeyEvent { event ->
                             event.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_DPAD_CENTER &&
                                 event.nativeKeyEvent.action == KeyEvent.ACTION_DOWN
                         },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { keyboardController?.hide() }),
+                    keyboardActions = KeyboardActions(onDone = {
+                        keyboardController?.hide()
+                        saveFocusRequester.requestFocus()
+                    }),
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
                         color = NuvioTheme.colors.TextPrimary,
                         textDirection = TextDirection.Ltr
@@ -200,9 +213,9 @@ private fun TimingBankLinkDialog(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm, androidx.compose.ui.Alignment.End)
         ) {
-            LinkDialogButton(stringResource(R.string.action_cancel), onDismiss)
-            if (hasLink) LinkDialogButton(stringResource(R.string.action_clear), onClear)
-            LinkDialogButton(stringResource(R.string.action_save)) {
+            LinkDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+            if (hasLink) LinkDialogButton(stringResource(R.string.action_clear), onClick = onClear)
+            LinkDialogButton(stringResource(R.string.action_save), Modifier.focusRequester(saveFocusRequester)) {
                 if (value.isBlank()) onDismiss() else invalid = !onSave(value)
             }
         }
@@ -210,9 +223,10 @@ private fun TimingBankLinkDialog(
 }
 
 @Composable
-private fun LinkDialogButton(text: String, onClick: () -> Unit) {
+private fun LinkDialogButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Button(
         onClick = onClick,
+        modifier = modifier,
         colors = ButtonDefaults.colors(
             containerColor = NuvioTheme.colors.BackgroundCard,
             contentColor = NuvioTheme.colors.TextPrimary,

@@ -1,6 +1,5 @@
 package com.nuvio.tv.ui.components
 
-import com.nuvio.tv.ui.theme.NuvioActiveDesign
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 import androidx.compose.foundation.MarqueeSpacing
@@ -91,7 +90,7 @@ private fun getBadgeImageLoader(context: android.content.Context): ImageLoader {
 }
 
 /** Shared shape instance — all badge chips use the same corner radius. */
-private val BadgeChipShape get() = RoundedCornerShape(if (NuvioActiveDesign.novo) 2.dp else 6.dp)
+private val BadgeChipShape get() = RoundedCornerShape(6.dp)
 
 /** Marquee scroll speed — matches FocusMarqueeText velocity for visual consistency. */
 private val MarqueeVelocity = 45.dp

@@ -73,7 +73,7 @@ fun NuvioTheme(
         amoledMode = amoledMode && !novoLayout,
         amoledSurfacesMode = amoledSurfacesMode && !novoLayout
     )
-    val typography = buildNuvioTypography(getFontFamily(appFont))
+    val typography = buildNuvioTypography(if (novoLayout) getNovoFontFamily(appFont) else getFontFamily(appFont))
     val textStyles = buildNuvioTextStyles(typography)
 
     val materialColorScheme = darkColorScheme(

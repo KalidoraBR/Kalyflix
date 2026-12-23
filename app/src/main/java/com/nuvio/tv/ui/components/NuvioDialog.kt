@@ -62,7 +62,7 @@ fun NuvioDialog(
 ) {
     var isReady by remember { mutableStateOf(!suppressFirstKeyUp) }
     val maxDialogHeight = (LocalConfiguration.current.screenHeightDp.dp - NuvioTheme.spacing.xxxl).coerceAtLeast(320.dp)
-    val containerShape = RoundedCornerShape(novoOr(NovoTokens.corner, containerCornerRadius))
+    val containerShape = RoundedCornerShape(novoOr(NovoTokens.panelCorner, containerCornerRadius))
     val backgroundModifier = if (containerBrush == null) {
         Modifier.background(NuvioTheme.colors.BackgroundElevated, containerShape)
     } else {

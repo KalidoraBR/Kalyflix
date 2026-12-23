@@ -1,5 +1,9 @@
 package com.nuvio.tv.ui.screens.detail
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import com.nuvio.tv.ui.theme.LocalNovoLayout
 import com.nuvio.tv.core.poster.withKfxArt
 import com.nuvio.tv.core.tracking.providerId
@@ -1640,6 +1644,7 @@ private fun MetaDetailsContent(
             ): Float = 0f
         }
     }
+    var novoEpisodesHasFocus by remember { mutableStateOf(false) }
     val detailPageBringIntoViewSpec = remember(defaultBringIntoViewSpec) {
         @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
         object : BringIntoViewSpec {
@@ -1650,7 +1655,8 @@ private fun MetaDetailsContent(
                 size: Float,
                 containerSize: Float
             ): Float {
-                if (detailFastScrolling) return 0f
+                // Layout Novo: com o foco nos episodios a pagina fica parada; so as listas de dentro andam.
+                if (detailFastScrolling || novoEpisodesHasFocus) return 0f
                 return defaultBringIntoViewSpec.calculateScrollDistance(offset, size, containerSize)
             }
         }
@@ -1694,7 +1700,6 @@ private fun MetaDetailsContent(
         return true
     }
     val novoEpisodes = LocalNovoLayout.current
-    var novoEpisodesHasFocus by remember { mutableStateOf(false) }
     val episodeRowStayVerticalResponder = remember(pendingRestoreType, novoEpisodes) {
         object : BringIntoViewResponder {
             override fun calculateRectForParent(localRect: Rect): Rect {
@@ -3011,7 +3016,12 @@ private fun MetaDetailsContent(
                     val seasonSlideRtl = isRtlLayout()
                     NovoEpisodesFrame(
                         enabled = novo,
-                        onHasFocusChanged = { novoEpisodesHasFocus = it },
+                        innerBringIntoViewSpec = defaultBringIntoViewSpec,
+                        onHasFocusChanged = { hasFocus ->
+                            val entered = hasFocus && !novoEpisodesHasFocus
+                            novoEpisodesHasFocus = hasFocus
+                            if (entered) coroutineScope.launch { listState.animateScrollToItem(1) }
+                        },
                         seasonPane = {
                             if (showSeasonTabs) {
                                 NovoSeasonPane(
@@ -3808,9 +3818,16 @@ private fun Modifier.fadeBelowHero(
 }
 
 /** Layout Novo: temporadas a esquerda e episodios a direita, na altura da tela. */
+// O que sobra da rolagem das listas de temporadas e episodios nao pode mover a pagina.
+private val KeepLeftoverScroll = object : NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset = available
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun NovoEpisodesFrame(
     enabled: Boolean,
+    innerBringIntoViewSpec: BringIntoViewSpec,
     onHasFocusChanged: (Boolean) -> Unit,
     seasonPane: @Composable () -> Unit,
     content: @Composable () -> Unit
@@ -3827,9 +3844,12 @@ private fun NovoEpisodesFrame(
             .height((LocalConfiguration.current.screenHeightDp - 40).dp)
             .padding(start = NovoDetailMargin, end = NovoDetailMargin)
             .onFocusChanged { currentOnHasFocusChanged(it.hasFocus) }
+            .nestedScroll(KeepLeftoverScroll)
     ) {
-        seasonPane()
-        Box(Modifier.weight(1f).padding(start = NovoDetailMargin)) { content() }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides innerBringIntoViewSpec) {
+            seasonPane()
+            Box(Modifier.weight(1f).padding(start = NovoDetailMargin)) { content() }
+        }
     }
 }
 

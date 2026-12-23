@@ -23,6 +23,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -677,6 +679,11 @@ class PlayerSettingsDataStore @Inject constructor(
         private const val CENTER_MIX_LEVEL_DB_MAX = 30
     }
 
+    private fun pilotHomeEnabled(profileId: Int): Flow<Boolean> =
+        factory.get(profileId, LayoutPreferenceDataStore.FEATURE).data
+            .map { it[LayoutPreferenceDataStore.PILOT_HOME_ENABLED] ?: false }
+            .distinctUntilChanged()
+
     private fun store(profileId: Int = profileManager.activeProfileId.value) =
         factory.get(profileId, FEATURE)
 
@@ -1077,8 +1084,11 @@ class PlayerSettingsDataStore @Inject constructor(
      * Flow of current player settings
      */
     val playerSettings: Flow<PlayerSettings> = profileManager.activeProfileId.flatMapLatest { pid ->
-        factory.get(pid, FEATURE).data.onStart { migrateProfile(pid) }
-    }.map { prefs ->
+        combine(
+            factory.get(pid, FEATURE).data.onStart { migrateProfile(pid) },
+            pilotHomeEnabled(pid)
+        ) { prefs, pilot -> prefs to pilot }
+    }.map { (prefs, pilot) ->
         try {
             PlayerSettings(
                 playerPreference = prefs[playerPreferenceKey]?.let {
@@ -1151,7 +1161,8 @@ class PlayerSettingsDataStore @Inject constructor(
                 },
                 dv7LibdoviModeOverride = (prefs[dv7LibdoviModeOverrideKey] ?: -1).coerceIn(-1, 4),
                 stripHdr10PlusSei = prefs[stripHdr10PlusSeiKey] ?: false,
-                exoChaptersEnabled = prefs[exoChaptersEnabledKey] ?: false,
+                // O botao Capitulos faz parte do player do Piloto: ali vem ligado ate o usuario desligar.
+                exoChaptersEnabled = prefs[exoChaptersEnabledKey] ?: pilot,
                 chapterTitleEnabled = prefs[chapterTitleEnabledKey] ?: true,
                 mpvHi10pGnextSoftwareFallbackEnabled =
                     prefs[mpvHi10pGnextSoftwareFallbackEnabledKey] ?: false,

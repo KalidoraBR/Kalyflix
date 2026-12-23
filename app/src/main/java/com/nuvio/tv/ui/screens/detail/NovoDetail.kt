@@ -424,7 +424,7 @@ internal fun NovoSeasonPane(
                             modifier = Modifier
                                 .padding(end = 10.dp)
                                 .size(width = 28.dp, height = 42.dp)
-                                .clip(NovoTokens.shape)
+                                .clip(NovoTokens.smallShape)
                                 .background(NovoTokens.box)
                         )
                     }
@@ -529,7 +529,9 @@ internal fun NovoEpisodeRow(
             .background(if (focused) NovoTokens.focus else Color.Transparent)
             .novoClickable(onClick = onClick, onLongPress = onLongPress)
     ) {
-        Box(modifier = Modifier.width(EpisodeThumbWidth).fillMaxHeight().background(NovoTokens.box)) {
+        Box(
+            modifier = Modifier.width(EpisodeThumbWidth).fillMaxHeight().clip(NovoTokens.shape).background(NovoTokens.box)
+        ) {
             AsyncImage(
                 model = remember(episode.thumbnail, blur) {
                     ImageRequest.Builder(context)

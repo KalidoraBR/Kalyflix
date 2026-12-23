@@ -2,6 +2,8 @@
 
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.ui.theme.novoMenuInk
+import com.nuvio.tv.ui.theme.novoMenuChosen
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 import androidx.compose.foundation.BorderStroke
@@ -326,8 +328,8 @@ private fun AudioTrackCard(
             .focusProperties { end = rightFocusRequester }
             .onFocusChanged { if (it.isFocused) onFocused() },
         colors = CardDefaults.colors(
-            containerColor = if (isSelected) NuvioTheme.colors.Secondary else Color.Transparent,
-            focusedContainerColor = if (isSelected) NuvioTheme.colors.Secondary else Color.Transparent
+            containerColor = if (isSelected) novoMenuChosen else Color.Transparent,
+            focusedContainerColor = if (isSelected) novoMenuChosen else Color.Transparent
         ),
         shape = CardDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md)),
         border = CardDefaults.border(
@@ -342,14 +344,14 @@ private fun AudioTrackCard(
         ),
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {
-        val primaryTextColor = if (isSelected) NuvioTheme.colors.OnSecondary else Color.White
+        val primaryTextColor = if (isSelected) novoMenuInk else Color.White
         val secondaryTextColor = if (isSelected) {
-            NuvioTheme.colors.OnSecondary.copy(alpha = 0.82f)
+            novoMenuInk.copy(alpha = 0.82f)
         } else {
             Color.White.copy(alpha = 0.72f)
         }
         val metadataTextColor = if (isSelected) {
-            NuvioTheme.colors.OnSecondary.copy(alpha = 0.72f)
+            novoMenuInk.copy(alpha = 0.72f)
         } else {
             NuvioTheme.colors.TextTertiary
         }
@@ -390,7 +392,7 @@ private fun AudioTrackCard(
                 Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = null,
-                    tint = NuvioTheme.colors.OnSecondary
+                    tint = novoMenuInk
                 )
             }
         }
@@ -645,8 +647,8 @@ private fun AudioControlsContent(
                             down = persistFocusRequester
                         },
                     colors = CardDefaults.colors(
-                        containerColor = if (nightModeOn) NuvioTheme.colors.Secondary else Color.Transparent,
-                        focusedContainerColor = if (nightModeOn) NuvioTheme.colors.Secondary else Color.Transparent
+                        containerColor = if (nightModeOn) novoMenuChosen else Color.Transparent,
+                        focusedContainerColor = if (nightModeOn) novoMenuChosen else Color.Transparent
                     ),
                     shape = CardDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md)),
                     border = CardDefaults.border(
@@ -664,7 +666,7 @@ private fun AudioControlsContent(
                     Text(
                         text = stringResource(R.string.audio_night_mode_value, nightModeLevelLabel(nightMode)),
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (nightModeOn) NuvioTheme.colors.OnSecondary else Color.White,
+                        color = if (nightModeOn) novoMenuInk else Color.White,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
                     )
                 }
@@ -700,8 +702,8 @@ private fun AudioControlsContent(
                         up = if (isNightModeAvailable) nightModeFocusRequester else persistUpFocusRequester
                     },
                 colors = CardDefaults.colors(
-                    containerColor = if (persistAmplification) NuvioTheme.colors.Secondary else Color.Transparent,
-                    focusedContainerColor = if (persistAmplification) NuvioTheme.colors.Secondary else Color.Transparent
+                    containerColor = if (persistAmplification) novoMenuChosen else Color.Transparent,
+                    focusedContainerColor = if (persistAmplification) novoMenuChosen else Color.Transparent
                 ),
                 shape = CardDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md)),
                 border = CardDefaults.border(
@@ -723,7 +725,7 @@ private fun AudioControlsContent(
                         stringResource(R.string.audio_mix_persist_off)
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (persistAmplification) NuvioTheme.colors.OnSecondary else Color.White,
+                    color = if (persistAmplification) novoMenuInk else Color.White,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
                 )
             }

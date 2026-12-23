@@ -1,9 +1,11 @@
 package com.nuvio.tv.ui.theme
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -37,6 +39,23 @@ fun getFontFamily(appFont: AppFont): FontFamily = when (appFont) {
     AppFont.DM_SANS -> DMSansFamily
     AppFont.OPEN_SANS -> OpenSansFamily
 }
+
+// As familias acima usam a fonte variavel sem dizer o peso, e o negrito sai igual ao normal.
+// O Piloto depende dele para mostrar o foco nos menus.
+@OptIn(ExperimentalTextApi::class)
+private fun weightedFamily(font: Int) = FontFamily(
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { weight ->
+        Font(font, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
+    }
+)
+
+private val novoFamilies = mapOf(
+    AppFont.INTER to weightedFamily(R.font.inter_variable),
+    AppFont.DM_SANS to weightedFamily(R.font.dm_sans_variable),
+    AppFont.OPEN_SANS to weightedFamily(R.font.opensans_variable)
+)
+
+internal fun getNovoFontFamily(appFont: AppFont): FontFamily = novoFamilies.getValue(appFont)
 
 @Immutable
 data class NuvioTextStyleTokens(

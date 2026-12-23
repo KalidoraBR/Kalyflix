@@ -201,7 +201,7 @@ private fun NovoSidebarProfile(
                 avatarImageUrl = avatarUrl,
                 imageCrossfade = false,
                 isSelected = focused,
-                shape = NovoTokens.shape
+                shape = NovoTokens.smallShape
             )
         }
         if (expanded) {

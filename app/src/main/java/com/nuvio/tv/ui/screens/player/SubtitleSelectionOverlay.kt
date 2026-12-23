@@ -2,6 +2,8 @@
 
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.ui.theme.novoMenuInk
+import com.nuvio.tv.ui.theme.novoMenuChosen
 import com.nuvio.tv.ui.util.isRtlLayout
 import com.nuvio.tv.ui.theme.NuvioTheme
 
@@ -1210,7 +1212,7 @@ private fun SubtitleLanguageCard(
     onMoveRight: (() -> Unit)?,
     onFocused: () -> Unit
 ) {
-    val textColor = if (isSelected) NuvioTheme.colors.OnSecondary else Color.White
+    val textColor = if (isSelected) novoMenuInk else Color.White
     val isRtl = isRtlLayout()
     val moveToOptionsKey = if (isRtl) android.view.KeyEvent.KEYCODE_DPAD_LEFT else android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 
@@ -1288,9 +1290,9 @@ private fun SubtitleOptionCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
-    val titleColor = if (item.isSelected) NuvioTheme.colors.OnSecondary else Color.White
+    val titleColor = if (item.isSelected) novoMenuInk else Color.White
     val metaColor = if (item.isSelected) {
-        NuvioTheme.colors.OnSecondary.copy(alpha = 0.72f)
+        novoMenuInk.copy(alpha = 0.72f)
     } else {
         NuvioTheme.colors.TextTertiary
     }
@@ -1403,7 +1405,7 @@ private fun SubtitleOptionCard(
                 Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = null,
-                    tint = NuvioTheme.colors.OnSecondary
+                    tint = novoMenuInk
                 )
             }
         }
@@ -1430,7 +1432,7 @@ private fun CountBadge(
         Text(
             text = count.toString(),
             style = MaterialTheme.typography.labelSmall,
-            color = if (selected) NuvioTheme.colors.OnSecondary else NuvioTheme.colors.OnSecondary
+            color = if (selected) novoMenuInk else NuvioTheme.colors.OnSecondary
         )
     }
 }
@@ -1441,7 +1443,7 @@ private fun SourceChip(label: String, selected: Boolean = false, modifier: Modif
         modifier = modifier
             .background(
                 if (selected) {
-                    NuvioTheme.colors.OnSecondary.copy(alpha = 0.14f)
+                    novoMenuInk.copy(alpha = 0.14f)
                 } else {
                     Color.White.copy(alpha = 0.08f)
                 },
@@ -1451,7 +1453,7 @@ private fun SourceChip(label: String, selected: Boolean = false, modifier: Modif
                 if (selected) {
                     Modifier.border(
                         width = NuvioTheme.spacing.hairline,
-                        color = NuvioTheme.colors.OnSecondary.copy(alpha = 0.22f),
+                        color = novoMenuInk.copy(alpha = 0.22f),
                         shape = RoundedCornerShape(999.dp)
                     )
                 } else {
@@ -1464,7 +1466,7 @@ private fun SourceChip(label: String, selected: Boolean = false, modifier: Modif
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = if (selected) {
-                NuvioTheme.colors.OnSecondary.copy(alpha = 0.9f)
+                novoMenuInk.copy(alpha = 0.9f)
             } else {
                 Color.White.copy(alpha = 0.78f)
             },
@@ -1480,7 +1482,7 @@ private fun SubtitleFormatBadge(label: String, selected: Boolean) {
         modifier = Modifier
             .background(
                 if (selected) {
-                    NuvioTheme.colors.OnSecondary.copy(alpha = 0.14f)
+                    novoMenuInk.copy(alpha = 0.14f)
                 } else {
                     Color.White.copy(alpha = 0.08f)
                 },
@@ -1492,7 +1494,7 @@ private fun SubtitleFormatBadge(label: String, selected: Boolean) {
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = if (selected) {
-                NuvioTheme.colors.OnSecondary.copy(alpha = 0.9f)
+                novoMenuInk.copy(alpha = 0.9f)
             } else {
                 Color.White.copy(alpha = 0.78f)
             },
@@ -1743,7 +1745,7 @@ internal fun ToggleChip(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
-            color = if (isEnabled) NuvioTheme.colors.OnSecondary else Color.White,
+            color = if (isEnabled) novoMenuInk else Color.White,
             modifier = Modifier.padding(horizontal = NuvioTheme.spacing.md, vertical = NuvioTheme.spacing.sm)
         )
     }
@@ -1846,8 +1848,8 @@ private fun ColorChip(
 
 @Composable
 private fun overlayCardColors(selected: Boolean) = CardDefaults.colors(
-    containerColor = if (selected) NuvioTheme.colors.Secondary else Color.Transparent,
-    focusedContainerColor = if (selected) NuvioTheme.colors.Secondary else Color.Transparent
+    containerColor = if (selected) novoMenuChosen else Color.Transparent,
+    focusedContainerColor = if (selected) novoMenuChosen else Color.Transparent
 )
 
 @Composable

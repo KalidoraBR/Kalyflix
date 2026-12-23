@@ -1510,7 +1510,10 @@ fun PlayerScreen(
             subtitleOverlayVisible = uiState.showSubtitleOverlay,
         )
         SkipIntroButton(
-            interval = if (uiState.showPauseOverlay || uiState.showLoadingOverlay || postPlayRecommendationState.isVisible) {
+            interval = if (uiState.showPauseOverlay || uiState.showLoadingOverlay || postPlayRecommendationState.isVisible ||
+                // Aqui o "Pular" fica a direita e apareceria por cima do menu de audio.
+                (novoControls && (uiState.showAudioOverlay || uiState.showSubtitleOverlay))
+            ) {
                 null
             } else {
                 uiState.activeSkipInterval

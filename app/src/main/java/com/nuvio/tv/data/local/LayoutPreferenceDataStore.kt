@@ -55,11 +55,11 @@ class LayoutPreferenceDataStore @Inject constructor(
 ) {
     companion object {
         private const val TAG = "LayoutPreferenceDS"
-        private const val FEATURE = "layout_settings"
+        internal const val FEATURE = "layout_settings"
+        internal val PILOT_HOME_ENABLED = booleanPreferencesKey("kalyflix_pilot_home_enabled")
         private const val DEFAULT_POSTER_CARD_WIDTH_DP = 126
         private const val DEFAULT_POSTER_CARD_HEIGHT_DP = 189
         private const val DEFAULT_POSTER_CARD_CORNER_RADIUS_DP = 12
-        private const val PILOT_POSTER_CARD_CORNER_RADIUS_DP = 2
         private const val DEFAULT_FOCUSED_POSTER_BACKDROP_EXPAND_DELAY_SECONDS = 3
         private const val MIN_FOCUSED_POSTER_BACKDROP_EXPAND_DELAY_SECONDS = 0
     }
@@ -81,7 +81,7 @@ class LayoutPreferenceDataStore @Inject constructor(
     private val sidebarCollapsedKey = booleanPreferencesKey("sidebar_collapsed_by_default")
     private val modernSidebarEnabledKey = booleanPreferencesKey("modern_sidebar_enabled")
     // KALYFLIX: layout "Piloto" (Moderno + redesenho em andamento)
-    private val pilotHomeEnabledKey = booleanPreferencesKey("kalyflix_pilot_home_enabled")
+    private val pilotHomeEnabledKey = PILOT_HOME_ENABLED
     private val legacyModernSidebarEnabledKey = booleanPreferencesKey("glass_sidepanel_enabled")
     private val modernSidebarBlurEnabledKey = booleanPreferencesKey("modern_sidebar_blur_enabled")
     private val modernLandscapePostersEnabledKey = booleanPreferencesKey("modern_landscape_posters_enabled")
@@ -352,9 +352,7 @@ class LayoutPreferenceDataStore @Inject constructor(
     }
 
     val posterCardCornerRadiusDp: Flow<Int> = profileFlow { prefs ->
-        // KALYFLIX: no Piloto o canto e sempre pequeno; a escolha da pessoa fica guardada.
-        if (prefs[pilotHomeEnabledKey] == true) PILOT_POSTER_CARD_CORNER_RADIUS_DP
-        else prefs[posterCardCornerRadiusDpKey] ?: DEFAULT_POSTER_CARD_CORNER_RADIUS_DP
+        prefs[posterCardCornerRadiusDpKey] ?: DEFAULT_POSTER_CARD_CORNER_RADIUS_DP
     }
 
     val cardDepthStyle: Flow<CardDepthStyle> = profileFlow { prefs ->

@@ -2,6 +2,7 @@
 
 package com.nuvio.tv.ui.screens.settings
 
+import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Timer
 import com.nuvio.tv.ui.util.isRtlLayout
 import com.nuvio.tv.ui.screens.party.PartySettingsContent
@@ -113,7 +114,8 @@ private enum class IntegrationSettingsSection {
     Tmdb,
     MdbList,
     AnimeSkip,
-    TimingBank
+    TimingBank,
+    LivePlaylists
 }
 
 internal enum class SettingsSectionDestination {
@@ -1109,6 +1111,7 @@ private fun IntegrationSettingsContent(
     BackHandler(enabled = selectedSection != IntegrationSettingsSection.Hub) {
         onSelectSection(IntegrationSettingsSection.Hub)
     }
+    val livePlaylistsFocusRequester = remember { FocusRequester() }
     val hubEntryFocusRequester = when (hubReturnSection) {
         IntegrationSettingsSection.Hub ->
             initialFocusRequester ?: hubFocusRequester
@@ -1118,6 +1121,7 @@ private fun IntegrationSettingsContent(
         IntegrationSettingsSection.MdbList -> mdbListFocusRequester
         IntegrationSettingsSection.AnimeSkip -> animeSkipFocusRequester
         IntegrationSettingsSection.TimingBank -> timingBankFocusRequester
+        IntegrationSettingsSection.LivePlaylists -> livePlaylistsFocusRequester
     }
     val hubEntryTargetSection = hubReturnSection.takeIf {
         it != IntegrationSettingsSection.Hub
@@ -1133,6 +1137,7 @@ private fun IntegrationSettingsContent(
             IntegrationSettingsSection.MdbList -> mdbListFocusRequester
             IntegrationSettingsSection.AnimeSkip -> animeSkipFocusRequester
             IntegrationSettingsSection.TimingBank -> timingBankFocusRequester
+            IntegrationSettingsSection.LivePlaylists -> livePlaylistsFocusRequester
         }
         runCatching { requester.requestFocus() }
     }
@@ -1224,6 +1229,19 @@ private fun IntegrationSettingsContent(
                                     }
                                 )
                             }
+                            item(key = "integration_hub_live_playlists") {
+                                SettingsActionRow(
+                                    title = stringResource(R.string.live_list_title),
+                                    subtitle = stringResource(R.string.live_list_subtitle),
+                                    leadingIcon = Icons.Default.LiveTv,
+                                    onClick = { onSelectSection(IntegrationSettingsSection.LivePlaylists) },
+                                    modifier = if (hubEntryTargetSection == IntegrationSettingsSection.LivePlaylists) {
+                                        Modifier.focusRequester(hubEntryFocusRequester)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                            }
                             item(key = "integration_hub_timing_bank") {
                                 SettingsActionRow(
                                     title = stringResource(R.string.timing_bank_settings_title),
@@ -1274,6 +1292,10 @@ private fun IntegrationSettingsContent(
 
         IntegrationSettingsSection.TimingBank -> {
             TimingBankSettingsContent(initialFocusRequester = timingBankFocusRequester)
+        }
+
+        IntegrationSettingsSection.LivePlaylists -> {
+            LivePlaylistSettingsContent(initialFocusRequester = livePlaylistsFocusRequester)
         }
     }
 }

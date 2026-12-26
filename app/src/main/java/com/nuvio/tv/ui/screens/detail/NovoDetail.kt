@@ -1,5 +1,24 @@
 package com.nuvio.tv.ui.screens.detail
 
+import com.nuvio.tv.ui.theme.LocalNovoLogoSizes
+import com.nuvio.tv.ui.components.NuvioDialog
+import androidx.compose.ui.unit.TextUnit
+import androidx.activity.compose.BackHandler
+import androidx.annotation.RawRes
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.tv.material3.Icon
+import com.nuvio.tv.ui.util.rememberRawSvgPainter
+import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
+import androidx.tv.material3.LocalTextStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.size
 import android.view.KeyEvent
 import androidx.compose.foundation.background
@@ -59,27 +78,41 @@ import com.nuvio.tv.R
 import com.nuvio.tv.domain.model.Meta
 import com.nuvio.tv.domain.model.Video
 import com.nuvio.tv.domain.model.WatchProgress
-import com.nuvio.tv.ui.screens.player.formatTime
 import com.nuvio.tv.ui.theme.NovoTokens
 import com.nuvio.tv.ui.util.localizedGenreLabel
 import com.nuvio.tv.ui.util.rememberLongPressKeyTracker
 import kotlinx.coroutines.delay
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import java.util.Locale
 
-// KALYFLIX: pagina do titulo no layout Novo. Medidas do Legacy (1920x1080) divididas por 2.
-internal val NovoDetailMargin = 36.dp
-private val LogoBase = 134.dp
-private val ActionWidth = 330.dp
-private val ActionHeight = 29.dp
-private val SeasonPaneWidth = 248.dp
-private val EpisodeRowHeight = 100.dp
+// KALYFLIX: pagina do titulo e tela de episodios do Legacy (detail.c, nlHero e nlEpisodios), nas
+// medidas da tela dele: pixels de 1080p com a interface em 85%, divididos por 2.
+private val HeroStart = 41.dp
+private val HeroTextWidth = 280.dp
+private val HeroLogoWidth = 238.dp
+private val HeroLogoHeight = 83.dp
+private val ActionInset = 9.5.dp
+private val ActionWidth = 263.dp
+private val ActionHeight = 28.dp
+private val SeasonRowHeight = 45.dp
+private val EpisodeRowHeight = 117.dp
 private val EpisodeThumbWidth = 176.dp
-internal val NovoEpisodeRowStep = EpisodeRowHeight + 8.dp
-private const val ArtWidthFraction = 0.67f
+private val EpisodesTop = 40.dp
+internal val NovoEpisodeRowSpacing = 6.dp
+internal val NovoEpisodeRowStep = EpisodeRowHeight + NovoEpisodeRowSpacing
+internal val NovoEpisodesPadding = PaddingValues(top = EpisodesTop, bottom = 28.dp)
+internal const val ArtWidthFraction = 0.67f
 
-/** Uma linha de texto da pagina do titulo. */
+/** Uma linha da pagina do titulo: icone e nome. */
 internal class NovoHeroAction(
     val text: String,
+    @RawRes val icon: Int,
     val onClick: () -> Unit,
     val onLongPress: (() -> Unit)? = null,
     val enabled: Boolean = true,
@@ -106,6 +139,50 @@ internal fun Modifier.novoArt(): Modifier = this
             drawRect(floor)
         }
     }
+
+/**
+ * A pagina enquanto os dados chegam: a mesma arte, no mesmo lugar em que vai ficar. Se demorar,
+ * o contorno do texto e dos botoes aparece devagar.
+ */
+@Composable
+internal fun NovoDetailLoading(artRequest: ImageRequest?, artAlpha: () -> Float) {
+    Box(Modifier.fillMaxSize()) {
+        if (artRequest != null) {
+            AsyncImage(
+                model = artRequest,
+                contentDescription = null,
+                modifier = Modifier.align(Alignment.TopEnd)
+                    // A camada inteira, com as bordas: no ModulateAlpha o esfumado tambem ficaria
+                    // transparente e a arte apareceria como um quadrado.
+                    .graphicsLayer { alpha = artAlpha() }
+                    .novoArt(),
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.TopEnd
+            )
+        }
+        val outline = remember { Animatable(0f) }
+        LaunchedEffect(Unit) {
+            delay(900)
+            outline.animateTo(1f, tween(durationMillis = 400))
+        }
+        BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = outline.value }) {
+            Column(
+                Modifier.padding(start = HeroStart, top = maxHeight * 0.30f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                for (width in listOf(120.dp, HeroTextWidth, HeroTextWidth, 180.dp)) {
+                    Box(Modifier.width(width).height(9.dp).background(NovoTokens.box, NovoTokens.shape))
+                }
+            }
+            Column(
+                Modifier.padding(start = HeroStart, top = maxHeight * 0.565f),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                repeat(4) { Box(Modifier.width(150.dp).height(12.dp).background(NovoTokens.box, NovoTokens.shape)) }
+            }
+        }
+    }
+}
 
 /** OK, OK segurado e MENU numa superficie que ja cuida do proprio foco. */
 internal fun Modifier.novoClickable(
@@ -145,162 +222,366 @@ internal fun Modifier.novoClickable(
 @Composable
 internal fun NovoHero(
     meta: Meta,
-    infoItems: List<String>,
+    year: String?,
+    detail: String?,
+    imdbRating: String?,
+    ratings: (@Composable () -> Unit)?,
     actions: List<NovoHeroAction>,
+    moreActions: List<NovoHeroAction>,
+    moreFocusRequester: FocusRequester?,
     onFocused: () -> Unit,
-    onShowFullDescription: () -> Unit,
-    onLeaveDown: (() -> Unit)?,
+    height: Dp,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var logoFailed by remember(meta.logo) { mutableStateOf(false) }
+    val logoScale = LocalNovoLogoSizes.current.title / 100f
+    var moreOpen by remember(meta.id) { mutableStateOf(false) }
+    val ownMoreRequester = remember { FocusRequester() }
+    val moreRequester = moreFocusRequester ?: ownMoreRequester
     val genres = remember(meta.genres) {
-        meta.genres.take(4).joinToString("  \u00B7  ") { localizedGenreLabel(context, it) }
+        meta.genres.take(3).joinToString("  \u2022  ") { localizedGenreLabel(context, it) }
     }
     val description = meta.description?.trim().orEmpty()
-    Column(modifier = modifier.fillMaxSize().padding(start = NovoDetailMargin, end = NovoDetailMargin)) {
+    // Texto e botoes entram juntos, depois do quadro pesado da montagem.
+    var appeared by rememberSaveable(meta.id) { mutableStateOf(false) }
+    val appear = remember(meta.id) { Animatable(if (appeared) 1f else 0f) }
+    LaunchedEffect(meta.id) {
+        if (appeared) return@LaunchedEffect
+        repeat(2) { withFrameNanos { } }
+        appear.animateTo(1f, tween(durationMillis = 220))
+        appeared = true
+    }
+    val rows = actions.size + if (moreActions.isEmpty()) 0 else 1
+    // A lista comeca no mesmo lugar em todo titulo, e so sobe quando nao caberia inteira.
+    val listTop = minOf(height * 0.565f, height - 24.dp - ActionHeight * rows)
+    CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(letterSpacing = 0.sp)) {
         Box(
-            modifier = Modifier.height(LogoBase).fillMaxWidth(0.42f).padding(top = 28.dp),
-            contentAlignment = Alignment.BottomStart
+            modifier = modifier.fillMaxWidth().height(height).graphicsLayer {
+                alpha = appear.value
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }
         ) {
-            if (!meta.logo.isNullOrBlank() && !logoFailed) {
-                AsyncImage(
-                    model = remember(meta.logo) {
-                        ImageRequest.Builder(context).data(meta.logo).crossfade(true).build()
+            Column(Modifier.padding(start = HeroStart).height(listTop - 6.dp).width(HeroTextWidth)) {
+                Box(Modifier.height(height * 0.27f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
+                    if (!meta.logo.isNullOrBlank() && !logoFailed) {
+                        AsyncImage(
+                            model = remember(meta.logo) {
+                                ImageRequest.Builder(context).data(meta.logo).crossfade(true).build()
+                            },
+                            contentDescription = meta.name,
+                            onError = { logoFailed = true },
+                            contentScale = ContentScale.Fit,
+                            alignment = Alignment.BottomStart,
+                            modifier = Modifier
+                                .wrapContentWidth(Alignment.Start, unbounded = true)
+                                .width(HeroLogoWidth * logoScale)
+                                .height(HeroLogoHeight * logoScale)
+                        )
+                    } else {
+                        Text(
+                            text = meta.name,
+                            color = Color.White,
+                            fontSize = 24.sp,
+                            lineHeight = 28.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Row(
+                    // As notas podem passar da largura do texto, como no Legacy.
+                    modifier = Modifier.padding(top = 9.dp).height(18.dp)
+                        .wrapContentWidth(Alignment.Start, unbounded = true),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    year?.let { NovoMetaText(it) }
+                    meta.ageRating?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                        Text(
+                            text = it,
+                            color = NovoTokens.text,
+                            fontSize = 8.5.sp,
+                            lineHeight = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .border(0.75.dp, Color.White.copy(alpha = 0.55f), NovoTokens.shape)
+                                .padding(horizontal = 4.5.dp, vertical = 1.5.dp)
+                        )
+                    }
+                    detail?.let { NovoMetaText(it) }
+                    imdbRating?.let { NovoImdbRating(it, NovoTokens.text) }
+                    ratings?.invoke()
+                }
+                if (description.isNotEmpty()) {
+                    Text(
+                        text = description,
+                        color = Color(0xFFE2E2E2),
+                        fontSize = 11.5.sp,
+                        lineHeight = 15.7.sp,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp).weight(1f, fill = false)
+                    )
+                }
+                if (genres.isNotEmpty()) {
+                    Text(
+                        text = genres,
+                        color = Color(0xFFA0A0A0),
+                        fontSize = 9.5.sp,
+                        lineHeight = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 5.dp)
+                    )
+                }
+            }
+            Column(Modifier.padding(start = HeroStart - ActionInset, top = listTop)) {
+                actions.forEach { NovoActionRow(it, Modifier.width(ActionWidth), onFocused) }
+                if (moreActions.isNotEmpty()) {
+                    NovoActionRow(
+                        action = NovoHeroAction(
+                            text = stringResource(R.string.novo_detail_more),
+                            icon = R.raw.novo_ic_ellipsis,
+                            onClick = { moreOpen = true },
+                            focusRequester = moreRequester
+                        ),
+                        modifier = Modifier.width(ActionWidth),
+                        onFocused = onFocused,
+                        chosen = moreOpen
+                    )
+                }
+            }
+            if (moreOpen) {
+                NovoMoreMenu(
+                    actions = moreActions,
+                    onDismiss = {
+                        moreRequester.requestFocus()
+                        moreOpen = false
                     },
-                    contentDescription = meta.name,
-                    onError = { logoFailed = true },
-                    contentScale = ContentScale.Fit,
-                    alignment = Alignment.BottomStart,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Text(
-                    text = meta.name,
-                    color = NovoTokens.text,
-                    fontSize = 34.sp,
-                    lineHeight = 38.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    // A caixa abre ao lado da lista, com a base na linha "Mais opcoes".
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(
+                            start = HeroStart - ActionInset + ActionWidth + 10.dp,
+                            bottom = (height - listTop - ActionHeight * rows).coerceAtLeast(0.dp)
+                        )
                 )
             }
-        }
-        if (infoItems.isNotEmpty()) {
-            Text(
-                text = infoItems.joinToString("   "),
-                color = NovoTokens.text,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 10.dp).fillMaxWidth(0.6f)
-            )
-        }
-        if (description.isNotEmpty()) {
-            var truncated by remember(description) { mutableStateOf(false) }
-            var focused by remember { mutableStateOf(false) }
-            Text(
-                text = description,
-                color = NovoTokens.content(focused),
-                fontSize = 12.5.sp,
-                lineHeight = 17.sp,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                onTextLayout = { if (it.hasVisualOverflow) truncated = true },
-                modifier = Modifier
-                    .padding(top = 6.dp)
-                    .fillMaxWidth(0.46f)
-                    .onFocusChanged {
-                        focused = it.isFocused
-                        if (it.isFocused) onFocused()
-                    }
-                    .focusProperties { canFocus = truncated }
-                    .clip(NovoTokens.shape)
-                    .background(if (focused) NovoTokens.focus else Color.Transparent)
-                    .novoClickable(onClick = onShowFullDescription)
-                    .padding(vertical = 2.dp)
-            )
-        }
-        if (genres.isNotEmpty()) {
-            Text(
-                text = genres,
-                color = NovoTokens.textSecondary,
-                fontSize = 11.5.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 5.dp).fillMaxWidth(0.46f)
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        actions.forEachIndexed { index, action ->
-            NovoActionRow(
-                action = action,
-                onFocused = onFocused,
-                modifier = if (index == actions.lastIndex && onLeaveDown != null) {
-                    Modifier.onPreviewKeyEvent { event ->
-                        val native = event.nativeKeyEvent
-                        if (native.keyCode != KeyEvent.KEYCODE_DPAD_DOWN) return@onPreviewKeyEvent false
-                        if (native.action == KeyEvent.ACTION_DOWN && native.repeatCount == 0) onLeaveDown()
-                        true
-                    }
-                } else {
-                    Modifier
-                }
-            )
         }
     }
 }
 
 @Composable
-private fun NovoActionRow(action: NovoHeroAction, onFocused: () -> Unit, modifier: Modifier = Modifier) {
+private fun NovoMetaText(text: String) {
+    Text(text = text, color = NovoTokens.text, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+}
+
+@Composable
+private fun NovoImdbRating(value: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = "IMDb",
+            color = Color(0xFF08131B),
+            fontSize = 7.5.sp,
+            lineHeight = 9.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            modifier = Modifier.clip(NovoTokens.shape).background(Color(0xFFF5C518))
+                .padding(horizontal = 3.dp, vertical = 1.dp)
+        )
+        Text(text = value, color = color, fontSize = 9.sp, maxLines = 1, modifier = Modifier.padding(start = 4.dp))
+    }
+}
+
+/** O alto da tela de avaliacoes, elenco e comentarios: so o logo, para o conteudo ter a tela toda. */
+@Composable
+internal fun NovoInfoHeader(meta: Meta) {
+    Box(
+        modifier = Modifier.fillMaxWidth().height(104.dp).padding(start = 48.dp, bottom = 14.dp),
+        contentAlignment = Alignment.BottomStart
+    ) {
+        var failed by remember(meta.logo) { mutableStateOf(false) }
+        if (!meta.logo.isNullOrBlank() && !failed) {
+            AsyncImage(
+                model = meta.logo,
+                contentDescription = meta.name,
+                onError = { failed = true },
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.BottomStart,
+                modifier = Modifier.width(200.dp).height(56.dp)
+            )
+        } else {
+            Text(
+                text = meta.name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/** "Mais opcoes": o que se usa menos, numa caixa que prende o foco ate fechar. */
+@Composable
+private fun NovoMoreMenu(actions: List<NovoHeroAction>, onDismiss: () -> Unit, modifier: Modifier) {
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { first.requestFocusAfterFrames() }
+    BackHandler(onBack = onDismiss)
+    Column(
+        modifier = modifier
+            .width(224.dp)
+            .clip(NovoTokens.shape)
+            .background(NovoTokens.box)
+            .onPreviewKeyEvent { event ->
+                val native = event.nativeKeyEvent
+                when (native.keyCode) {
+                    KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        if (native.action == KeyEvent.ACTION_DOWN && native.repeatCount == 0) onDismiss()
+                        true
+                    }
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> true
+                    else -> false
+                }
+            }
+            .padding(7.dp)
+    ) {
+        actions.forEachIndexed { index, action ->
+            NovoActionRow(
+                action = NovoHeroAction(
+                    text = action.text,
+                    icon = action.icon,
+                    onClick = {
+                        onDismiss()
+                        action.onClick()
+                    },
+                    enabled = action.enabled
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (index == 0) Modifier.focusRequester(first) else Modifier)
+                    .verticalEdges(index == 0, index == actions.lastIndex) { },
+                onFocused = { },
+                height = 32.dp
+            )
+        }
+    }
+}
+
+/** O menu de segurar OK numa temporada ou num episodio: uma caixa pequena, como no Legacy. */
+@Composable
+internal fun NovoOptionsMenu(title: String, subtitle: String?, actions: List<NovoHeroAction>, onDismiss: () -> Unit) {
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { first.requestFocusAfterFrames() }
+    val initial = actions.indexOfFirst { it.enabled }.coerceAtLeast(0)
+    NuvioDialog(
+        onDismiss = onDismiss,
+        title = "",
+        width = 350.dp,
+        contentPadding = 7.dp,
+        contentSpacing = 0.dp
+    ) {
+        CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(letterSpacing = 0.sp)) {
+            Column(Modifier.padding(start = ActionInset, end = ActionInset, top = 6.dp, bottom = 8.dp)) {
+                Text(
+                    text = title, color = Color.White, fontSize = 12.5.sp, lineHeight = 16.sp,
+                    fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                subtitle?.let {
+                    Text(
+                        text = it, color = NovoTokens.textSecondary, fontSize = 9.5.sp, lineHeight = 13.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            actions.forEachIndexed { index, action ->
+                NovoActionRow(
+                    action = action,
+                    modifier = Modifier.fillMaxWidth()
+                        .then(if (index == initial) Modifier.focusRequester(first) else Modifier),
+                    onFocused = { },
+                    height = 30.dp,
+                    fontSize = 11.5.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NovoActionRow(
+    action: NovoHeroAction,
+    modifier: Modifier,
+    onFocused: () -> Unit,
+    height: Dp = ActionHeight,
+    chosen: Boolean = false,
+    fontSize: TextUnit = 13.5.sp
+) {
     var focused by remember { mutableStateOf(false) }
+    val color = if (action.enabled) NovoTokens.content(focused) else NovoTokens.contentSecondary(focused)
     Row(
         modifier = modifier
-            .width(ActionWidth)
-            .height(ActionHeight)
-            .then(action.focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
-            .onFocusChanged {
-                focused = it.isFocused
-                if (it.isFocused) onFocused()
+            .height(height)
+            .padding(vertical = 1.dp)
+            .novoActionSurface(action, focused, if (chosen) NovoTokens.chosen else Color.Transparent) {
+                focused = it
+                if (it) onFocused()
             }
-            .clip(NovoTokens.shape)
-            .background(if (focused) NovoTokens.focus else Color.Transparent)
-            .novoClickable(action.enabled, action.onClick, action.onLongPress)
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = ActionInset),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Icon(
+            painter = rememberRawSvgPainter(action.icon),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(12.dp)
+        )
         Text(
             text = action.text,
-            color = if (action.enabled) NovoTokens.content(focused) else NovoTokens.contentSecondary(focused),
-            fontSize = 14.sp,
+            color = color,
+            fontSize = fontSize,
+            lineHeight = 16.sp,
             fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false)
+            modifier = Modifier.padding(start = 8.dp).weight(1f)
         )
         action.progress?.let { progress ->
-            Spacer(Modifier.width(12.dp))
             Box(
-                Modifier.width(74.dp).height(3.dp)
+                Modifier.padding(start = 10.dp).width(42.dp).height(2.dp)
                     .background(if (focused) NovoTokens.inkBorder else Color.White.copy(alpha = 0.28f))
             ) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(progress.coerceIn(0f, 1f)).background(NovoTokens.accent))
             }
         }
         action.trailing?.let {
-            Spacer(Modifier.width(10.dp))
-            Text(text = it, color = NovoTokens.contentSecondary(focused), fontSize = 11.sp, maxLines = 1)
+            Text(
+                text = it, color = NovoTokens.contentSecondary(focused), fontSize = 9.sp, maxLines = 1,
+                modifier = Modifier.padding(start = 6.dp)
+            )
         }
     }
 }
 
-/** A coluna da esquerda da tela de episodios: logo e temporadas, uma embaixo da outra. */
+private fun Modifier.novoActionSurface(
+    action: NovoHeroAction,
+    focused: Boolean,
+    idle: Color,
+    onFocusChange: (Boolean) -> Unit
+): Modifier = this
+    .then(action.focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
+    .onFocusChanged { onFocusChange(it.isFocused) }
+    .clip(NovoTokens.shape)
+    .background(if (focused) NovoTokens.focus else idle)
+    .novoClickable(action.enabled, action.onClick, action.onLongPress)
+
+/** A coluna da esquerda da tela de episodios: logo, temporadas e o episodio aleatorio. */
 @Composable
 internal fun NovoSeasonPane(
     meta: Meta,
     seasons: List<Int>,
-    posters: Map<Int, String?>,
+    episodeCounts: Map<Int, Int>,
     ranges: List<IntRange>,
     selectedRange: IntRange?,
     onRangeSelected: (IntRange) -> Unit,
@@ -310,7 +591,7 @@ internal fun NovoSeasonPane(
     isFocusEnabled: Boolean,
     onSeasonSelected: (Int) -> Unit,
     onSeasonLongPress: (Int) -> Unit,
-    onEdge: (direction: Int) -> Unit,
+    onRandomEpisode: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     val sorted = remember(seasons) { seasonTabOrder(seasons) }
@@ -336,8 +617,14 @@ internal fun NovoSeasonPane(
         val index = sorted.indexOf(selectedSeason)
         if (!hasFocus && index >= 0) listState.scrollToItem(index)
     }
-    Column(modifier = modifier.width(SeasonPaneWidth).fillMaxHeight().padding(top = 26.dp)) {
-        Box(Modifier.height(74.dp).fillMaxWidth().padding(bottom = 14.dp), contentAlignment = Alignment.BottomStart) {
+    val stay: (Int) -> Unit = { }
+    val lastRow = entries.lastIndex + if (onRandomEpisode != null) 1 else 0
+    Column(modifier = modifier.padding(start = 36.dp).width(248.dp).fillMaxHeight()) {
+        val logoScale = LocalNovoLogoSizes.current.episodes / 100f
+        Box(
+            Modifier.height(98.dp + 60.dp * (logoScale - 1f).coerceAtLeast(0f)).padding(start = 12.dp),
+            contentAlignment = Alignment.BottomStart
+        ) {
             var failed by remember(meta.logo) { mutableStateOf(false) }
             if (!meta.logo.isNullOrBlank() && !failed) {
                 AsyncImage(
@@ -346,22 +633,28 @@ internal fun NovoSeasonPane(
                     onError = { failed = true },
                     contentScale = ContentScale.Fit,
                     alignment = Alignment.BottomStart,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .wrapContentWidth(Alignment.Start, unbounded = true)
+                        .width(200.dp * logoScale)
+                        .height(60.dp * logoScale)
                 )
             } else {
                 Text(
                     text = meta.name,
-                    color = NovoTokens.text,
-                    fontSize = 22.sp,
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    lineHeight = 18.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
         }
+        Spacer(Modifier.height(18.dp))
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(bottom = 20.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
             modifier = Modifier.fillMaxSize().onFocusChanged { hasFocus = it.hasFocus }
         ) {
             itemsIndexed(entries, key = { _, entry -> entry.key }) { index, entry ->
@@ -372,7 +665,7 @@ internal fun NovoSeasonPane(
                         isSelected = entry.range == selectedRange,
                         onSelected = { onRangeSelected(entry.range) },
                         modifier = Modifier
-                            .verticalEdges(isFirst = false, isLast = index == entries.lastIndex, onEdge = onEdge)
+                            .verticalEdges(isFirst = false, isLast = index == lastRow, onEdge = stay)
                             .focusProperties {
                                 canFocus = isFocusEnabled
                                 if (episodesFocusRequester != null) end = episodesFocusRequester
@@ -381,14 +674,13 @@ internal fun NovoSeasonPane(
                     return@itemsIndexed
                 }
                 val isSelected = season == selectedSeason
-                val poster = posters[season]
                 var focused by remember { mutableStateOf(false) }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(if (posters.isEmpty()) 34.dp else 50.dp)
+                        .height(SeasonRowHeight)
                         .then(if (isSelected) Modifier.focusRequester(selectedFocusRequester) else Modifier)
-                        .verticalEdges(isFirst = index == 0, isLast = index == entries.lastIndex, onEdge = onEdge)
+                        .verticalEdges(isFirst = index == 0, isLast = index == lastRow, onEdge = stay)
                         .focusProperties {
                             canFocus = isFocusEnabled
                             if (episodesFocusRequester != null) end = episodesFocusRequester
@@ -416,25 +708,50 @@ internal fun NovoSeasonPane(
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (posters.isNotEmpty()) {
-                        AsyncImage(
-                            model = poster,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .padding(end = 10.dp)
-                                .size(width = 28.dp, height = 42.dp)
-                                .clip(NovoTokens.smallShape)
-                                .background(NovoTokens.box)
+                    Column {
+                        Text(
+                            text = if (season == 0) stringResource(R.string.episodes_specials)
+                            else stringResource(R.string.episodes_season, season),
+                            color = when {
+                                focused -> NovoTokens.ink
+                                isSelected -> Color.White
+                                else -> Color(0xFFB2B2B2)
+                            },
+                            fontSize = 13.5.sp,
+                            lineHeight = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
+                        episodeCounts[season]?.let { count ->
+                            Text(
+                                text = pluralStringResource(R.plurals.novo_detail_episodes, count, count),
+                                color = if (focused) NovoTokens.inkSecondary else Color(0xFF969696),
+                                fontSize = 9.sp,
+                                lineHeight = 12.sp,
+                                maxLines = 1
+                            )
+                        }
                     }
-                    Text(
-                        text = if (season == 0) stringResource(R.string.episodes_specials)
-                        else stringResource(R.string.episodes_season, season),
-                        color = NovoTokens.content(focused),
-                        fontSize = 14.sp,
-                        fontWeight = if (isSelected || focused) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1
+                }
+            }
+            if (onRandomEpisode != null) {
+                item(key = "random") {
+                    NovoActionRow(
+                        action = NovoHeroAction(
+                            text = stringResource(R.string.novo_detail_random),
+                            icon = R.raw.novo_ic_shuffle,
+                            onClick = onRandomEpisode
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalEdges(isFirst = false, isLast = true, onEdge = stay)
+                            .focusProperties {
+                                canFocus = isFocusEnabled
+                                if (episodesFocusRequester != null) end = episodesFocusRequester
+                            },
+                        onFocused = { },
+                        height = 33.dp
                     )
                 }
             }
@@ -501,8 +818,7 @@ internal fun NovoEpisodeRow(
     onClick: () -> Unit,
     onLongPress: () -> Unit,
     onFocused: () -> Unit,
-    onFocusRestored: (() -> Unit)?,
-    onEdge: (direction: Int) -> Unit
+    onFocusRestored: (() -> Unit)?
 ) {
     val context = LocalContext.current
     var focused by remember { mutableStateOf(false) }
@@ -513,7 +829,7 @@ internal fun NovoEpisodeRow(
             .fillMaxWidth()
             .height(EpisodeRowHeight)
             .focusRequester(focusRequester)
-            .verticalEdges(isFirst, isLast, onEdge)
+            .verticalEdges(isFirst, isLast) { }
             .focusProperties {
                 canFocus = isFocusEnabled
                 if (seasonFocusRequester != null) start = seasonFocusRequester
@@ -530,7 +846,9 @@ internal fun NovoEpisodeRow(
             .novoClickable(onClick = onClick, onLongPress = onLongPress)
     ) {
         Box(
-            modifier = Modifier.width(EpisodeThumbWidth).fillMaxHeight().clip(NovoTokens.shape).background(NovoTokens.box)
+            modifier = Modifier.padding(9.dp).width(EpisodeThumbWidth).fillMaxHeight()
+                .clip(NovoTokens.shape).background(Color(0xFF222222)),
+            contentAlignment = Alignment.Center
         ) {
             AsyncImage(
                 model = remember(episode.thumbnail, blur) {
@@ -544,63 +862,129 @@ internal fun NovoEpisodeRow(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-            if (progress?.isInProgress() == true && !watched) {
+            val seen = if (watched) 1f else progress?.takeIf { it.isInProgress() }?.progressPercentage
+            if (seen != null) {
                 Box(
-                    Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp)
+                    Modifier.align(Alignment.BottomStart).padding(6.dp).fillMaxWidth().height(2.5.dp)
                         .background(Color.White.copy(alpha = 0.35f))
                 ) {
                     Box(
-                        Modifier.fillMaxHeight().fillMaxWidth(progress.progressPercentage.coerceIn(0f, 1f))
-                            .background(NovoTokens.accent)
+                        Modifier.fillMaxHeight().fillMaxWidth(seen.coerceIn(0f, 1f)).background(NovoTokens.accent)
+                    )
+                }
+            }
+            if (focused) {
+                Box(
+                    modifier = Modifier.size(34.dp).background(Color(0xB80D0D0D), CircleShape)
+                        .border(1.dp, Color.White.copy(alpha = 0.9f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = rememberRawSvgPainter(R.raw.novo_ic_play),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp)
                     )
                 }
             }
         }
-        Column(modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 9.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = listOfNotNull(episode.episode?.toString(), episode.title).joinToString(". "),
-                    color = NovoTokens.content(focused),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
+        CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(letterSpacing = 0.sp)) {
+            Column(modifier = Modifier.weight(1f).padding(start = 7.dp, end = 13.dp, top = 11.dp)) {
+                val secondary = NovoTokens.contentSecondary(focused)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = listOfNotNull(episode.episode?.toString(), episode.title).joinToString(". "),
+                        color = NovoTokens.content(focused),
+                        fontSize = 12.5.sp,
+                        lineHeight = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    episode.runtime?.takeIf { it > 0 }?.let {
+                        Text(formatRuntime(it.toString()).orEmpty(), color = secondary, fontSize = 9.sp, maxLines = 1)
+                    }
+                }
                 val state = when {
                     episode.available == false -> stringResource(R.string.episodes_unavailable)
-                    watched -> stringResource(R.string.episodes_cd_watched) + " \u2713"
-                    progress?.isInProgress() == true && progress.duration > 0L ->
-                        "-" + formatTime((progress.duration - progress.position).coerceAtLeast(0L))
+                    watched -> stringResource(R.string.episodes_cd_watched)
+                    progress?.isInProgress() == true -> remainingRuntime(progress)?.let {
+                        stringResource(R.string.novo_detail_left, it)
+                    }
                     else -> null
                 }
-                state?.let { Text(it, color = NovoTokens.contentSecondary(focused), fontSize = 11.sp, maxLines = 1) }
-                imdbRating?.takeIf { it > 0.0 }?.let {
-                    Text(
-                        text = "\u2605 " + String.format(Locale.US, "%.1f", it),
-                        color = NovoTokens.contentSecondary(focused),
-                        fontSize = 11.sp,
-                        maxLines = 1
-                    )
+                val rating = imdbRating?.takeIf { it > 0.0 }
+                if (rating != null || state != null) {
+                    Row(
+                        modifier = Modifier.padding(top = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        rating?.let { NovoImdbRating(String.format(Locale.getDefault(), "%.1f", it), secondary) }
+                        state?.let {
+                            Text(
+                                text = if (rating != null) "  \u2022  $it" else it,
+                                color = secondary, fontSize = 9.sp, maxLines = 1
+                            )
+                        }
+                    }
                 }
-                episode.runtime?.takeIf { it > 0 }?.let {
-                    Text(
-                        text = formatRuntime(it.toString()).orEmpty(),
-                        color = NovoTokens.contentSecondary(focused),
-                        fontSize = 11.sp,
-                        maxLines = 1
-                    )
+                Text(
+                    text = episode.overview?.trim().orEmpty(),
+                    color = if (focused) Color(0xFF3C3C3C) else Color(0xFFBEBEBE),
+                    fontSize = 11.sp,
+                    lineHeight = 14.5.sp,
+                    maxLines = if (rating != null || state != null) 4 else 5,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+        }
+    }
+}
+
+/** Quanto falta, em minutos inteiros: "24m". */
+internal fun remainingRuntime(progress: WatchProgress): String? {
+    if (progress.duration <= 0L) return null
+    val minutes = ((progress.duration - progress.position).coerceAtLeast(0L) + 59_999L) / 60_000L
+    return formatRuntime(minutes.coerceAtLeast(1L).toString())
+}
+
+/** O episodio em foco e o segundo da tela, para se ver o que vem antes. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun rememberEpisodesBringIntoViewSpec(): BringIntoViewSpec {
+    val target = with(LocalDensity.current) { (EpisodesTop + NovoEpisodeRowStep).toPx() }
+    return remember(target) {
+        object : BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
+                offset - target
+        }
+    }
+}
+
+/** A tela de episodios: cobre a pagina do titulo, que fica parada embaixo. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun NovoEpisodesScreen(
+    backEnabled: Boolean,
+    onBack: () -> Unit,
+    seasonPane: @Composable () -> Unit,
+    episodes: @Composable () -> Unit
+) {
+    BackHandler(enabled = backEnabled, onBack = onBack)
+    CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(letterSpacing = 0.sp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.955f))
+        ) {
+            seasonPane()
+            Box(Modifier.padding(start = 36.dp, end = 45.dp).weight(1f).fillMaxHeight()) {
+                CompositionLocalProvider(LocalBringIntoViewSpec provides rememberEpisodesBringIntoViewSpec()) {
+                    episodes()
                 }
             }
-            Text(
-                text = episode.overview?.trim().orEmpty(),
-                color = NovoTokens.contentSecondary(focused),
-                fontSize = 11.5.sp,
-                lineHeight = 15.sp,
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 4.dp)
-            )
         }
     }
 }

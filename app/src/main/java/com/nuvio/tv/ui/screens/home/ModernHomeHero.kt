@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.home
 
+import com.nuvio.tv.ui.theme.LocalNovoLogoSizes
 import com.nuvio.tv.ui.theme.NuvioMotion
 
 import com.nuvio.tv.ui.theme.NuvioTheme
@@ -703,8 +704,12 @@ private fun HeroTitleContent(
     val headlineLarge = MaterialTheme.typography.headlineLarge
     val labelMedium = MaterialTheme.typography.labelMedium
     val bodyMedium = MaterialTheme.typography.bodyMedium
-    val logoMaxWidthPx = remember(density) { with(density) { 220.dp.roundToPx() } }
-    val logoHeightPx = remember(density) { with(density) { 100.dp.roundToPx() } }
+    val logoScale = LocalNovoLogoSizes.current.home / 100f
+    val logoMaxWidth = 220.dp * logoScale
+    // Mais alto que isso, o texto do destaque nao caberia embaixo; logos largos crescem inteiros.
+    val logoHeight = minOf(100.dp * logoScale, 130.dp)
+    val logoMaxWidthPx = remember(density, logoMaxWidth) { with(density) { logoMaxWidth.roundToPx() } }
+    val logoHeightPx = remember(density, logoHeight) { with(density) { logoHeight.roundToPx() } }
 
     val logoModel = remember(context, preview.logo, logoMaxWidthPx, logoHeightPx) {
         preview.logo?.let {
@@ -748,8 +753,8 @@ private fun HeroTitleContent(
                 contentDescription = preview.title,
                 onError = { logoLoadFailed = true },
                 modifier = Modifier
-                    .height(100.dp)
-                    .widthIn(min = 100.dp, max = 220.dp)
+                    .height(logoHeight)
+                    .widthIn(min = 100.dp, max = logoMaxWidth)
                     .fillMaxWidth(),
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.CenterStart

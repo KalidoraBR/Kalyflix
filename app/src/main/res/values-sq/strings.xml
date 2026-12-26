@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Kalyflix</string>
     <string name="tv_channel_continue_watching">Vazhdo shikimin</string>
     <string name="type_movie">Film</string>
     <string name="type_movies">Filma</string>
@@ -96,7 +96,7 @@
     <string name="web_import_invalid_json">JSON i pavlefshëm</string>
     <string name="home_no_addons">Nuk ka shtesa të instaluara. Shtoni një për të filluar.</string>
     <string name="home_no_catalog_addons">Nuk ka shtesa katalogu të instaluara. Instaloni një shtesë katalogu për të parë përmbajtjen.</string>
-    <string name="auth_notice_nuvio_logged_out">Jeni çkyçur nga Nuvio. Ju lutemi kyçuni përsëri.</string>
+    <string name="auth_notice_nuvio_logged_out">Jeni çkyçur nga Kalyflix. Ju lutemi kyçuni përsëri.</string>
     <string name="auth_notice_trakt_logged_out">Jeni çkyçur nga Trakt. Ju lutemi rilidhuni.</string>
     <string name="error_generic">Ndodhi një gabim</string>
     <string name="action_retry">Provo përsëri</string>
@@ -399,7 +399,7 @@
     <string name="tracking_accounts_title">Llogaritë</string>
     <string name="tracking_accounts_subtitle">Lidh dhe menaxho shërbimet e gjurmimit</string>
     <string name="tracking_sources_title">Burimet</string>
-    <string name="tracking_sources_subtitle">Zgjidh nga ku Nuvio lexon bibliotekën dhe progresin e shikimit. Scrobbling i riprodhimit mbetet aktiv për çdo shërbim të lidhur.</string>
+    <string name="tracking_sources_subtitle">Zgjidh nga ku Kalyflix lexon bibliotekën dhe progresin e shikimit. Scrobbling i riprodhimit mbetet aktiv për çdo shërbim të lidhur.</string>
     <string name="tracking_trakt_features_title">Veçoritë e Trakt</string>
     <string name="tracking_trakt_features_subtitle">Historiku, vlerësimet dhe rekomandimet specifike të Trakt</string>
     <string name="tracking_simkl_features_title">Veçoritë e Simkl</string>
@@ -415,8 +415,8 @@
     <string name="tracking_status_connecting">Duke u lidhur</string>
     <string name="tracking_finish_connection">Përfundo miratimin e lidhjes</string>
     <string name="tracking_connecting_provider">Duke nisur lidhjen me %1$s…</string>
-    <string name="tracking_watch_progress_dialog_subtitle">Zgjidh shërbimin nga i cili Nuvio lexon për vazhdim dhe Vazhdo shikimin. Scrobbling mbetet aktiv për çdo shërbim të lidhur.</string>
-    <string name="tracking_library_source_dialog_subtitle">Zgjidh shërbimin nga i cili Nuvio lexon Bibliotekën. Scrobbling i riprodhimit mbetet aktiv për çdo shërbim të lidhur.</string>
+    <string name="tracking_watch_progress_dialog_subtitle">Zgjidh shërbimin nga i cili Kalyflix lexon për vazhdim dhe Vazhdo shikimin. Scrobbling mbetet aktiv për çdo shërbim të lidhur.</string>
+    <string name="tracking_library_source_dialog_subtitle">Zgjidh shërbimin nga i cili Kalyflix lexon Bibliotekën. Scrobbling i riprodhimit mbetet aktiv për çdo shërbim të lidhur.</string>
     <string name="tracking_trakt_progress_required">E disponueshme kur Trakt është burimi i progresit të shikimit</string>
     <string name="trakt_name">Trakt</string>
     <string name="simkl_name">Simkl</string>
@@ -426,7 +426,7 @@
     <string name="settings_advanced_subtitle">Performanca, navigimi, cache-i dhe diagnostikimi</string>
     <string name="experience_mode_essential">Bazë</string>
     <string name="experience_mode_advanced">Të avancuara</string>
-    <string name="experience_mode_choose_title">Zgjidh përvojën tënde në Nuvio</string>
+    <string name="experience_mode_choose_title">Zgjidh përvojën tënde në Kalyflix</string>
     <string name="experience_mode_choose_subtitle">Fillo thjesht ose zhblloko çdo personalizim. Mund ta ndryshosh në çdo kohë.</string>
     <string name="experience_mode_essential_card_subtitle">Konfigurim i fokusuar, shtesa, bazat e riprodhimit, Trakt dhe cilësimet e llogarisë.</string>
     <string name="experience_mode_advanced_card_subtitle">Cilësime të plota, kontrolle të paraqitjes, renditje katalogësh, koleksione, shtojca dhe diagnostikim.</string>
@@ -532,8 +532,8 @@
     <string name="buffer_safe_status">I sigurt: Brenda kufirit të rekomanduar për pajisjen tuaj.</string>
     <string name="buffer_unsafe_warning">Paralajmërim: Tejkalon kufirin e sigurt të rekomanduar (%1$d MB) për pajisjen tuaj %2$s. Mund të shkaktojë dështime të aplikacionit.</string>
     <string name="buffer_auto_limit_active">Kufiri i sigurt i shkallëzuar automatikisht: %d MB</string>
-    <string name="advanced_nuvio_focus_scroll">Lëvizja e fokusit Nuvio</string>
-    <string name="advanced_nuvio_focus_scroll_subtitle">Përdor animacionin dhe pozicionimin e personalizuar global të lëvizjes së fokusit nga Nuvio.</string>
+    <string name="advanced_nuvio_focus_scroll">Lëvizja e fokusit Kalyflix</string>
+    <string name="advanced_nuvio_focus_scroll_subtitle">Përdor animacionin dhe pozicionimin e personalizuar global të lëvizjes së fokusit nga Kalyflix.</string>
     <string name="advanced_memory_only_vertical_scroll">Lëvizje vertikale vetëm në memorie</string>
     <string name="advanced_memory_only_vertical_scroll_subtitle">Anashkalo kërkesat për imazhe nga disku dhe rrjeti gjatë lëvizjes vertikale në rreshtat e faqes kryesore.</string>
     <string name="advanced_compose_highlighter">Theksuesi Compose</string>
@@ -660,8 +660,8 @@
     <string name="playback_player_ask_desc">Zgjidh luajtësin çdo herë</string>
     <string name="playback_player_auto">Automatik (më i miri për përmbajtjen)</string>
     <string name="playback_player_auto_desc">ExoPlayer për filma dhe seriale · MPV për anime</string>
-    <string name="playback_engine_exoplayer_desc">Përputhshmëria më e mirë me veçoritë aktuale të Nuvio.</string>
-    <string name="playback_engine_mvplayer_desc">Përdor libmpv me kontrollet OSD të Nuvio. Eksperimentale.</string>
+    <string name="playback_engine_exoplayer_desc">Përputhshmëria më e mirë me veçoritë aktuale të Kalyflix.</string>
+    <string name="playback_engine_mvplayer_desc">Përdor libmpv me kontrollet OSD të Kalyflix. Eksperimentale.</string>
     <string name="video_section">Video</string>
     <string name="audio_trailer_section">Traileri</string>
     <string name="audio_autoplay_trailers">Luaj automatikisht trailerat</string>
@@ -1233,13 +1233,13 @@
     <string name="trakt_watch_progress_source_trakt">Trakt</string>
     <string name="trakt_watch_progress_source_nuvio">Nuvio Sync</string>
     <string name="trakt_library_source_title">Burimi i bibliotekës</string>
-    <string name="trakt_library_source_subtitle">Zgjidh cilin burim lexon Nuvio për Bibliotekën tënde</string>
+    <string name="trakt_library_source_subtitle">Zgjidh cilin burim lexon Kalyflix për Bibliotekën tënde</string>
     <string name="trakt_library_source_dialog_title">Burimi i bibliotekës</string>
     <string name="trakt_library_source_dialog_subtitle">Zgjidh ku të ruhen dhe menaxhohen artikujt e bibliotekës</string>
     <string name="trakt_library_source_trakt">Trakt</string>
-    <string name="trakt_library_source_nuvio">Biblioteka Nuvio</string>
+    <string name="trakt_library_source_nuvio">Biblioteka Kalyflix</string>
     <string name="trakt_library_source_trakt_selected">Biblioteka Trakt u zgjodh</string>
-    <string name="trakt_library_source_nuvio_selected">Biblioteka Nuvio u zgjodh</string>
+    <string name="trakt_library_source_nuvio_selected">Biblioteka Kalyflix u zgjodh</string>
     <string name="trakt_setting_on">Aktiv</string>
     <string name="trakt_setting_off">Joaktiv</string>
     <string name="trakt_watch_progress_trakt_selected">Burimi i progresit të shikimit u caktua në Trakt</string>
@@ -1271,7 +1271,7 @@
     <string name="trakt_stat_watched_hours">Orë të shikuara</string>
     <string name="trakt_disconnect">Shkëput</string>
     <string name="trakt_disconnect_title">Të shkëputet Trakt?</string>
-    <string name="trakt_disconnect_subtitle">Kjo do ta shkëpusë llogarinë tënde Trakt nga Nuvio.</string>
+    <string name="trakt_disconnect_subtitle">Kjo do ta shkëpusë llogarinë tënde Trakt nga Kalyflix.</string>
     <string name="trakt_login">Hyr</string>
     <string name="trakt_retry">Provo përsëri</string>
     <string name="trakt_back">Kthehu</string>
@@ -1472,7 +1472,7 @@
     <string name="stream_type_torrent">Torrent</string>
     <string name="stream_type_youtube">YouTube</string>
     <string name="p2p_consent_title">Transmetim P2P</string>
-    <string name="p2p_consent_body">Ky transmetim përdor teknologjinë peer-to-peer (P2P). Duke aktivizuar P2P, pranon dhe konfirmon se:\n\n\u2022 Adresa jote IP do të jetë e dukshme për pjesëmarrësit e tjerë në rrjet\n\u2022 Je vetëm ti përgjegjës për përmbajtjen që qasesh\n\u2022 Konfirmon se ke të drejtën ligjore për ta transmetuar këtë përmbajtje në juridiksionin tënd\n\u2022 Nuvio nuk hoston, shpërndan apo kontrollon asnjë përmbajtje P2P\n\u2022 Nuvio nuk mban përgjegjësi për pasoja ligjore që mund të lindin nga përdorimi yt i transmetimit P2P\n\nKëtë veçori e përdor tërësisht me rrezikun tënd. P2P mund të çaktivizohet në çdo kohë te Cilësimet.</string>
+    <string name="p2p_consent_body">Ky transmetim përdor teknologjinë peer-to-peer (P2P). Duke aktivizuar P2P, pranon dhe konfirmon se:\n\n\u2022 Adresa jote IP do të jetë e dukshme për pjesëmarrësit e tjerë në rrjet\n\u2022 Je vetëm ti përgjegjës për përmbajtjen që qasesh\n\u2022 Konfirmon se ke të drejtën ligjore për ta transmetuar këtë përmbajtje në juridiksionin tënd\n\u2022 Kalyflix nuk hoston, shpërndan apo kontrollon asnjë përmbajtje P2P\n\u2022 Kalyflix nuk mban përgjegjësi për pasoja ligjore që mund të lindin nga përdorimi yt i transmetimit P2P\n\nKëtë veçori e përdor tërësisht me rrezikun tënd. P2P mund të çaktivizohet në çdo kohë te Cilësimet.</string>
     <string name="p2p_consent_enable">Aktivizo P2P</string>
     <string name="p2p_consent_cancel">Anulo</string>
     <string name="settings_p2p_title">Transmetim P2P</string>
@@ -1749,7 +1749,7 @@
     <string name="library_delete_subtitle">Kjo heq listën dhe të gjithë artikujt e saj nga Trakt.</string>
     <string name="library_delete_confirm">Fshi</string>
     <string name="library_source_local">LOKAL</string>
-    <string name="library_source_nuvio">NUVIO</string>
+    <string name="library_source_nuvio">KALYFLIX</string>
     <string name="library_source_trakt">TRAKT</string>
     <string name="library_source_saved">Ruajtur</string>
     <string name="library_source_cloud">Cloud</string>
@@ -1973,7 +1973,7 @@
     <string name="catalog_see_all_from">nga %1$s</string>
     <string name="catalog_see_all_empty_title">Nuk ka artikuj të disponueshëm</string>
     <string name="catalog_see_all_empty_subtitle">Provo një katalog tjetër ose kontrollo përsëri më vonë</string>
-    <string name="layout_selection_welcome">Mirë se vini në Nuvio</string>
+    <string name="layout_selection_welcome">Mirë se vini në Kalyflix</string>
     <string name="layout_selection_subtitle">Zgjidh paraqitjen e ekranit kryesor</string>
     <string name="layout_selection_continue">Vazhdo</string>
     <string name="update_title">Përditësimi i aplikacionit</string>
@@ -2129,7 +2129,7 @@
     <string name="cd_preview">Pamje paraprake</string>
     <string name="cd_test">Testo</string>
     <string name="cd_unlink">Shkëput</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Kalyflix</string>
     <string name="cd_trakt_logo">Logoja e Trakt</string>
     <string name="cd_trakt_qr">QR-ja e aktivizimit Trakt</string>
     <string name="cd_imdb">IMDb</string>
@@ -2141,7 +2141,7 @@
     <string name="cd_expand">Zgjero %1$s</string>
     <string name="cd_collapse">Palos %1$s</string>
     <string name="cd_qr_login">Kodi i hyrjes QR</string>
-    <string name="cd_nuvio">Nuvio</string>
+    <string name="cd_nuvio">Kalyflix</string>
     <string name="debug_signin_success">U kyçët me sukses</string>
     <string name="debug_generate_description">Artikulli %1$s #%2$d i gjeneruar për debug</string>
     <string name="debug_generate_result_failed">Dështoi: %1$s</string>
@@ -2280,7 +2280,7 @@
     <string name="collections_editor_tmdb_list_helper">Shembull: https://www.themoviedb.org/list/8504994 ose 8504994.</string>
     <string name="collections_editor_tmdb_person_id">ID-ja e personit</string>
     <string name="collections_editor_tmdb_person_helper">Shembull: https://www.themoviedb.org/person/31-tom-hanks ose 31.</string>
-    <string name="collections_editor_tmdb_title_helper">Shfaqet si emri i rreshtit/skedës. Nëse lihet bosh, Nuvio krijon një nga burimi.</string>
+    <string name="collections_editor_tmdb_title_helper">Shfaqet si emri i rreshtit/skedës. Nëse lihet bosh, Kalyflix krijon një nga burimi.</string>
     <string name="collections_editor_tmdb_quick_genres">Zhanre të shpejta</string>
     <string name="collections_editor_tmdb_quick_languages">Gjuhë të shpejta</string>
     <string name="collections_editor_tmdb_quick_countries">Shtete të shpejta</string>
@@ -2459,7 +2459,7 @@
     <string name="autoplay_regex_preset_no_cam_ts">Pa CAM/TS</string>
     <string name="autoplay_regex_preset_no_remux_hdr">Pa REMUX/HDR</string>
     <!-- Playback settings sections -->
-    <string name="playback_player_internal_desc">Përdor luajtësin e integruar të NuvioTV</string>
+    <string name="playback_player_internal_desc">Përdor luajtësin e integruar të Kalyflix</string>
     <!-- Player runtime: torrent overlay + tracks -->
     <string name="player_torrent_peer_info">%1$d seed · %2$d peer</string>
     <string name="player_torrent_buffered_status">%1$s në buffer · %2$s · %3$s</string>
@@ -2555,9 +2555,9 @@
     <string name="simkl_visit">Vizito Simkl</string>
     <string name="simkl_sync_info_action">Si funksionon sinkronizimi</string>
     <string name="simkl_sync_info_title">Si funksionon sinkronizimi me Simkl</string>
-    <string name="simkl_sync_info_description">Nuvio kontrollon automatikisht Simkl jo më shpesh se një herë në %1$d minuta. Ndryshimet e bëra përmes një aplikacioni tjetër ose faqes së Simkl mund të duan deri aq kohë për t’u shfaqur.</string>
+    <string name="simkl_sync_info_description">Kalyflix kontrollon automatikisht Simkl jo më shpesh se një herë në %1$d minuta. Ndryshimet e bëra përmes një aplikacioni tjetër ose faqes së Simkl mund të duan deri aq kohë për t’u shfaqur.</string>
     <string name="simkl_sync_info_activity">Çdo rifreskim kontrollon fillimisht nëse Simkl raporton ndryshime dhe shkarkon vetëm përditësimet. Kjo ndjek rregullat e API-së së Simkl, zvogëlon përdorimin e panevojshëm të të dhënave dhe ndihmon në ruajtjen e stabilitetit të shërbimit.</string>
-    <string name="simkl_sync_info_manual">Ndryshimet e bëra në Nuvio dërgohen te Simkl menjëherë. Përdor Sinkronizo tani sa herë që dëshiron që Nuvio të kontrollojë më shpejt për ndryshime në distancë.</string>
+    <string name="simkl_sync_info_manual">Ndryshimet e bëra në Kalyflix dërgohen te Simkl menjëherë. Përdor Sinkronizo tani sa herë që dëshiron që Kalyflix të kontrollojë më shpejt për ndryshime në distancë.</string>
     <string name="simkl_sync_info_library_statuses">Serialet e vendosura në listat Në pritje ose Braktisur të Simkl fshihen nga Vazhdo shikimin. Ato mbeten të fshehura për sa kohë që qëndrojnë në njërën prej këtyre listave.</string>
     <string name="simkl_sync_info_docs">Lexo udhëzuesin e sinkronizimit Simkl</string>
     <string name="error_open_browser_failed">Hapja e shfletuesit dështoi</string>

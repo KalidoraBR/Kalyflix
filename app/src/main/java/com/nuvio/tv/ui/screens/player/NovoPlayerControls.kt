@@ -1,11 +1,16 @@
 package com.nuvio.tv.ui.screens.player
 
 import android.text.format.DateFormat
+import androidx.annotation.RawRes
+import com.nuvio.tv.ui.util.preloadRawSvg
+import com.nuvio.tv.ui.util.rememberRawSvgPainter
 import android.view.KeyEvent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
@@ -27,25 +32,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.AspectRatio
-import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,12 +54,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -87,6 +76,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
+import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Text
 import com.nuvio.tv.R
 import com.nuvio.tv.domain.model.StreamBadge
@@ -99,21 +89,26 @@ import kotlinx.coroutines.delay
 import java.util.Date
 import java.util.Locale
 
-// KALYFLIX: os controles do player no layout Novo. Medidas do Legacy (tela de 1920x1080) divididas por 2.
-// Perto da borda, mas dentro dos 2,5% que algumas TVs cortam.
-internal val NovoPlayerMarginStart = 24.dp
-internal val NovoPlayerMarginEnd = 28.dp
+// KALYFLIX: os controles do player no layout Novo. Proporcoes do Legacy (tela de 1920x1080, dividida por 2) com 10% a mais:
+// no tamanho exato pareceu pequeno na TV, e com 20% pareceu grande e com a barra alta demais.
+internal val NovoPlayerMarginStart = 42.dp
+internal val NovoPlayerMarginEnd = 50.dp
 
 /** Onde o "Pular abertura" pousa: logo em cima da barra. */
-internal val NovoPlayerSkipBottom = 126.dp
+internal val NovoPlayerSkipBottom = 122.dp
 
-private val BottomMargin = 20.dp
-private val PlaySize = 52.dp
-private val TopIconSize = 32.dp
-private val TopIconStep = 43.dp
+private val BottomMargin = 28.dp
+private val PlaySize = 56.dp
+private val PlayIconSize = 24.dp
+private val TopIconSize = 36.dp
+private val TopIconStep = 47.dp
+private val PillHeight = 31.dp
+
+/** O circulo do play desce ao lado das pilulas, como no Legacy: a barra fica a 78 do fundo da tela. */
+private val TransportBottom = 50.dp
 
 private class NovoAction(
-    val icon: ImageVector,
+    @param:RawRes val icon: Int,
     val label: String,
     val onClick: () -> Unit,
     val focusRequester: FocusRequester? = null,
@@ -123,7 +118,6 @@ private class NovoAction(
 @Composable
 internal fun NovoPlayerControls(
     uiState: PlayerUiState,
-    playerBadges: List<StreamBadge>,
     viewModel: PlayerViewModel,
     timingBankState: TimingBankUiState,
     playFocusRequester: FocusRequester,
@@ -187,15 +181,18 @@ internal fun NovoPlayerControls(
                 downFocusRequester = barFocusRequester,
                 onUp = onHideControls,
                 onFocused = onResetHideTimer,
-                modifier = Modifier.align(Alignment.TopStart).padding(start = NovoPlayerMarginStart - 7.dp, top = 14.dp)
+                modifier = Modifier.align(Alignment.TopStart).padding(start = NovoPlayerMarginStart, top = 26.dp)
             )
-            NovoHeader(
-                uiState = uiState,
-                viewModel = viewModel,
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 18.dp, end = NovoPlayerMarginEnd)
-            )
+            // Com o "Mais" aberto os icones ocupam a linha inteira.
+            if (!uiState.showMoreDialog) {
+                NovoHeader(
+                    uiState = uiState,
+                    viewModel = viewModel,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 29.dp, end = NovoPlayerMarginEnd)
+                )
+            }
 
-            Column(
+            Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -205,7 +202,6 @@ internal fun NovoPlayerControls(
                             onControlsClearanceChanged((rootHeight - coordinates.boundsInRoot().top).coerceAtLeast(0f))
                         }
                     }
-                    .padding(start = NovoPlayerMarginStart, end = NovoPlayerMarginEnd, bottom = BottomMargin)
             ) {
                 NovoTransportRow(
                     uiState = uiState,
@@ -216,11 +212,14 @@ internal fun NovoPlayerControls(
                     barUpFocusRequester = barUpFocusRequester ?: topFocusRequester,
                     pillsFocusRequester = pillsFocusRequester,
                     onPlayPause = onPlayPause,
-                    onFocused = onResetHideTimer
+                    onFocused = onResetHideTimer,
+                    modifier = Modifier.padding(
+                        start = NovoPlayerMarginStart,
+                        end = NovoPlayerMarginEnd,
+                        bottom = TransportBottom
+                    )
                 )
-                Spacer(Modifier.height(4.dp))
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    NovoTechnicalLabel(playerBadges, uiState, Modifier.align(Alignment.CenterEnd))
+                Box(modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = BottomMargin)) {
                     NovoPills(
                         uiState = uiState,
                         focusRequester = pillsFocusRequester,
@@ -239,12 +238,34 @@ internal fun NovoPlayerControls(
     }
 }
 
+/** Os icones dos controles ficam prontos enquanto o video carrega. */
+@Composable
+internal fun NovoPlayerIconsReady() {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    LaunchedEffect(density) {
+        val top = with(density) { (TopIconSize * 0.58f).roundToPx() }
+        val play = with(density) { PlayIconSize.roundToPx() }
+        preloadRawSvg(context, listOf(R.raw.novo_ic_pause_fill, R.raw.novo_ic_play_fill), play)
+        preloadRawSvg(
+            context,
+            listOf(
+                R.raw.novo_ic_arrow_left, R.raw.novo_ic_rotate_ccw, R.raw.novo_ic_skip_forward,
+                R.raw.novo_ic_list_video, R.raw.novo_ic_layers, R.raw.novo_ic_ellipsis, R.raw.novo_ic_disc,
+                R.raw.novo_ic_users, R.raw.novo_ic_gauge, R.raw.novo_ic_ratio, R.raw.novo_ic_swap,
+                R.raw.novo_ic_external_link, R.raw.novo_ic_info, R.raw.novo_ic_flag
+            ),
+            top
+        )
+    }
+}
+
 @Composable
 private fun BoxScope.NovoShades() {
     val top = remember { Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.78f), Color.Transparent)) }
     val bottom = remember { Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f))) }
-    Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(150.dp).background(top))
-    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(205.dp).background(bottom))
+    Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(180.dp).background(top))
+    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(232.dp).background(bottom))
 }
 
 @Composable
@@ -271,39 +292,39 @@ private fun novoTopActions(
     val nextReady = uiState.nextEpisode?.hasAired == true &&
         (uiState.postPlayMode as? PostPlayMode.AutoPlay)?.let { !it.searching && it.countdownSec == null } != false
     val more = NovoAction(
-        icon = Icons.Default.MoreHoriz,
+        icon = R.raw.novo_ic_ellipsis,
         label = stringResource(if (uiState.showMoreDialog) R.string.cd_close_more_actions else R.string.novo_player_more),
         onClick = onToggleMoreActions
     )
-    val back = NovoAction(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.cd_back), onBack)
-    val restart = NovoAction(Icons.Default.Replay, stringResource(R.string.novo_player_restart), onRestart)
-    val next = NovoAction(Icons.Default.SkipNext, stringResource(R.string.novo_player_next), onPlayNextEpisode)
+    val back = NovoAction(R.raw.novo_ic_arrow_left, stringResource(R.string.cd_back), onBack)
+    val restart = NovoAction(R.raw.novo_ic_rotate_ccw, stringResource(R.string.novo_player_restart), onRestart)
+    val next = NovoAction(R.raw.novo_ic_skip_forward, stringResource(R.string.novo_player_next), onPlayNextEpisode)
     val episodes = NovoAction(
-        Icons.AutoMirrored.Filled.List, stringResource(R.string.cd_episodes), onShowEpisodesPanel
+        R.raw.novo_ic_list_video, stringResource(R.string.cd_episodes), onShowEpisodesPanel
     )
-    val sources = NovoAction(Icons.Default.VideoLibrary, stringResource(R.string.cd_sources), onShowSourcesPanel)
-    val discTitles = NovoAction(Icons.Default.Album, stringResource(R.string.player_disc_titles), onShowDiscTitles)
+    val sources = NovoAction(R.raw.novo_ic_layers, stringResource(R.string.cd_sources), onShowSourcesPanel)
+    val discTitles = NovoAction(R.raw.novo_ic_disc, stringResource(R.string.player_disc_titles), onShowDiscTitles)
     val party = NovoAction(
-        icon = Icons.Rounded.Groups,
+        icon = R.raw.novo_ic_users,
         label = stringResource(R.string.party_title),
         onClick = { onShowPartyPanel?.invoke() },
         tint = if (partyActive) NovoTokens.accent else Color.White
     )
-    val speed = NovoAction(Icons.Default.Speed, stringResource(R.string.cd_playback_speed), onShowSpeedDialog)
-    val aspect = NovoAction(Icons.Default.AspectRatio, stringResource(R.string.cd_aspect_ratio), onToggleAspectRatio)
+    val speed = NovoAction(R.raw.novo_ic_gauge, stringResource(R.string.cd_playback_speed), onShowSpeedDialog)
+    val aspect = NovoAction(R.raw.novo_ic_ratio, stringResource(R.string.cd_aspect_ratio), onToggleAspectRatio)
     val engine = NovoAction(
-        Icons.Default.SwapHoriz, stringResource(R.string.cd_switch_player_engine), onSwitchPlayerEngine
+        R.raw.novo_ic_swap, stringResource(R.string.cd_switch_player_engine), onSwitchPlayerEngine
     )
     val external = NovoAction(
-        icon = Icons.AutoMirrored.Filled.OpenInNew,
+        icon = R.raw.novo_ic_external_link,
         label = stringResource(R.string.cd_open_external_player),
         onClick = { onOpenInExternalPlayer?.invoke() }
     )
     val info = NovoAction(
-        Icons.Default.Info, stringResource(R.string.cd_stream_info), onShowStreamInfo, streamInfoFocusRequester
+        R.raw.novo_ic_info, stringResource(R.string.cd_stream_info), onShowStreamInfo, streamInfoFocusRequester
     )
     val report = NovoAction(
-        Icons.Default.BugReport, stringResource(R.string.player_report_issue), onReportPlaybackIssue
+        R.raw.novo_ic_flag, stringResource(R.string.player_report_issue), onReportPlaybackIssue
     )
     return buildList {
         add(back)
@@ -381,7 +402,7 @@ private fun Modifier.verticalKeys(onUp: () -> Unit, onDown: () -> Unit): Modifie
 /** Icone solto; no foco vira um disco branco com o nome embaixo, em maiusculas. */
 @Composable
 private fun NovoIconButton(
-    icon: ImageVector,
+    @RawRes icon: Int,
     label: String,
     size: Dp,
     onClick: () -> Unit,
@@ -412,10 +433,10 @@ private fun NovoIconButton(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = icon,
+                painter = rememberRawSvgPainter(icon, size * 0.58f),
                 contentDescription = null,
                 tint = if (focused) NovoTokens.ink else tint,
-                modifier = Modifier.size(size * 0.56f)
+                modifier = Modifier.size(size * 0.58f)
             )
         }
         if (focused) {
@@ -423,7 +444,7 @@ private fun NovoIconButton(
             Text(
                 text = label.uppercase(),
                 color = Color.White,
-                fontSize = 9.sp,
+                fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.6.sp,
                 textAlign = TextAlign.Center,
@@ -448,7 +469,7 @@ private fun NovoHeader(uiState: PlayerUiState, viewModel: PlayerViewModel, modif
         Text(
             text = if (isEpisode) uiState.contentName ?: uiState.title else uiState.title,
             color = Color.White,
-            fontSize = 18.sp,
+            fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -459,7 +480,7 @@ private fun NovoHeader(uiState: PlayerUiState, viewModel: PlayerViewModel, modif
             Text(
                 text = if (title != null) "$code  \u201C$title\u201D" else code,
                 color = Color.White.copy(alpha = 0.86f),
-                fontSize = 12.sp,
+                fontSize = 13.5.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 3.dp)
@@ -468,7 +489,7 @@ private fun NovoHeader(uiState: PlayerUiState, viewModel: PlayerViewModel, modif
             Text(
                 text = uiState.releaseYear,
                 color = Color.White.copy(alpha = 0.86f),
-                fontSize = 12.sp,
+                fontSize = 13.5.sp,
                 modifier = Modifier.padding(top = 3.dp)
             )
         }
@@ -491,14 +512,14 @@ private fun NovoClock(viewModel: PlayerViewModel, playbackSpeed: Float) {
     val clock = formatter.format(Date(now))
     val text = if (timeline.duration > 0L) {
         val remaining = (timeline.duration - timeline.currentPosition).coerceAtLeast(0L) / speed
-        clock + "  \u00B7  " + stringResource(R.string.player_ends_at, formatter.format(Date(now + remaining.toLong())))
+        clock + "  \u2022  " + stringResource(R.string.player_ends_at, formatter.format(Date(now + remaining.toLong())))
     } else {
         clock
     }
     Text(
         text = text,
         color = Color.White.copy(alpha = 0.66f),
-        fontSize = 10.5.sp,
+        fontSize = 11.5.sp,
         maxLines = 1,
         modifier = Modifier.padding(top = 4.dp)
     )
@@ -514,14 +535,15 @@ private fun NovoTransportRow(
     barUpFocusRequester: FocusRequester,
     pillsFocusRequester: FocusRequester,
     onPlayPause: () -> Unit,
-    onFocused: () -> Unit
+    onFocused: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val timeline by viewModel.playbackTimeline.collectAsState()
     var barFocused by remember { mutableStateOf(false) }
     val playing = uiState.isPlaying || uiState.isExoBufferingWithPlayIntent
 
     Row(
-        modifier = Modifier.fillMaxWidth().height(PlaySize),
+        modifier = modifier.fillMaxWidth().height(PlaySize),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // O play acende com a barra: e ela que tem o foco e recebe o OK.
@@ -539,20 +561,23 @@ private fun NovoTransportRow(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                painter = rememberRawSvgPainter(
+                    if (playing) R.raw.novo_ic_pause_fill else R.raw.novo_ic_play_fill, PlayIconSize
+                ),
                 contentDescription = stringResource(if (playing) R.string.cd_pause else R.string.cd_play),
                 tint = if (barFocused) NovoTokens.ink else Color.White,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(PlayIconSize)
             )
         }
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(14.dp))
+        NovoTime(timeline.currentPosition, timeline.duration)
+        Spacer(Modifier.width(14.dp))
         NovoSeekBar(
             position = timeline.currentPosition,
             duration = timeline.duration,
             buffered = timeline.bufferedPosition,
             chapters = uiState.chapters,
             timingMarks = timingMarks,
-            focused = barFocused,
             scrubbing = uiState.pendingPreviewSeekPosition != null,
             modifier = Modifier
                 .weight(1f)
@@ -573,18 +598,82 @@ private fun NovoTransportRow(
                 )
         )
         Spacer(Modifier.width(14.dp))
-        val remaining = (timeline.duration - timeline.currentPosition).coerceAtLeast(0L)
-        Text(
-            text = buildString {
-                append(formatTime(timeline.currentPosition))
-                if (timeline.duration > 0L) append("  /  -").append(formatTime(remaining))
-            },
-            color = Color.White,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1
-        )
+        NovoTime((timeline.duration - timeline.currentPosition).coerceAtLeast(0L), timeline.duration)
     }
+}
+
+/** O escuro atras da barra quando so ela aparece. */
+@Composable
+internal fun NovoSeekShade(modifier: Modifier = Modifier) {
+    val brush = remember { Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f))) }
+    Box(modifier.fillMaxWidth().height(232.dp).background(brush))
+}
+
+/**
+ * Avancar ou voltar com os controles escondidos: so a pausa, os tempos e a barra, no mesmo lugar em
+ * que ficam nos controles. Nada aqui recebe foco.
+ */
+@Composable
+internal fun NovoSeekOverlay(viewModel: PlayerViewModel, uiState: PlayerUiState, timingMarks: TimingMarks) {
+    val timeline by viewModel.playbackTimeline.collectAsState()
+    val playing = uiState.isPlaying || uiState.isExoBufferingWithPlayIntent
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = NovoPlayerMarginStart,
+                    end = NovoPlayerMarginEnd,
+                    bottom = TransportBottom
+                )
+                .height(PlaySize),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier.size(PlaySize).clip(CircleShape).background(NovoTokens.focus),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = rememberRawSvgPainter(
+                        if (playing) R.raw.novo_ic_pause_fill else R.raw.novo_ic_play_fill, PlayIconSize
+                    ),
+                    contentDescription = null,
+                    tint = NovoTokens.ink,
+                    modifier = Modifier.size(PlayIconSize)
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            NovoTime(timeline.currentPosition, timeline.duration)
+            Spacer(Modifier.width(14.dp))
+            NovoSeekBar(
+                position = timeline.currentPosition,
+                duration = timeline.duration,
+                buffered = timeline.bufferedPosition,
+                chapters = uiState.chapters,
+                timingMarks = timingMarks,
+                scrubbing = true,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(14.dp))
+            NovoTime((timeline.duration - timeline.currentPosition).coerceAtLeast(0L), timeline.duration)
+        }
+    }
+}
+
+/** Largura fixa: a barra nao muda de tamanho quando os numeros mudam. */
+@Composable
+private fun NovoTime(value: Long, duration: Long) {
+    Text(
+        text = formatTime(value),
+        color = Color.White,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.Normal,
+        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+        textAlign = TextAlign.End,
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier.widthIn(min = if (duration >= 3_600_000L) 56.dp else 42.dp)
+    )
 }
 
 @Composable
@@ -594,15 +683,18 @@ private fun NovoSeekBar(
     buffered: Long,
     chapters: List<PlayerChapter>,
     timingMarks: TimingMarks,
-    focused: Boolean,
     scrubbing: Boolean,
     modifier: Modifier = Modifier
 ) {
     val label = stringResource(R.string.cd_seek_bar)
     fun fraction(value: Long) = if (duration > 0L) (value.toFloat() / duration).coerceIn(0f, 1f) else 0f
-    val played by animateFloatAsState(fraction(position), tween(100), label = "novoPlayed")
-    val loaded by animateFloatAsState(fraction(buffered), tween(200), label = "novoBuffered")
-    val thickness by animateDpAsState(if (scrubbing) 5.5.dp else 3.5.dp, tween(120), label = "novoBarHeight")
+    // So desliza enquanto a pessoa procura: tocando, cada passo anda menos que um ponto da tela e a
+    // animacao redesenhava os controles sem ninguem ver.
+    val played by animateFloatAsState(
+        fraction(position), if (scrubbing) tween(100) else snap(), label = "novoPlayed"
+    )
+    val loaded = fraction(buffered)
+    val thickness by animateDpAsState(if (scrubbing) 6.dp else 4.dp, tween(120), label = "novoBarHeight")
     Box(
         modifier = modifier
             .height(PlaySize)
@@ -642,13 +734,6 @@ private fun NovoSeekBar(
                             Color.White,
                             topLeft = Offset(size.width * at - tick / 2f, -over),
                             size = Size(tick, size.height + over * 2f)
-                        )
-                    }
-                    if (focused) {
-                        drawCircle(
-                            NovoTokens.accent,
-                            radius = if (scrubbing) 7.dp.toPx() else 5.dp.toPx(),
-                            center = Offset(size.width * played, size.height / 2f)
                         )
                     }
                 }
@@ -708,7 +793,7 @@ private fun NovoPills(
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun NovoPill(
+internal fun NovoPill(
     text: String,
     onClick: () -> Unit,
     onFocused: () -> Unit,
@@ -718,23 +803,23 @@ private fun NovoPill(
     var focused by remember { mutableStateOf(false) }
     Box(
         modifier = modifier
-            .height(29.dp)
-            .widthIn(max = 230.dp)
+            .height(PillHeight)
+            .widthIn(max = 260.dp)
             .onFocusChanged {
                 focused = it.isFocused
                 if (it.isFocused) onFocused()
             }
-            .clip(RoundedCornerShape(15.dp))
+            .clip(RoundedCornerShape(PillHeight / 2))
             .background(if (focused) NovoTokens.focus else NovoTokens.pill)
             .combinedClickableNoIndication(onClick, onLongClick)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 15.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             color = if (focused) NovoTokens.ink else Color.White,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -754,17 +839,21 @@ private fun Modifier.combinedClickableNoIndication(onClick: () -> Unit, onLongCl
         )
     )
 
+/**
+ * O formato do video na tela de pausa: as insignias em tons de cinza, no mesmo tamanho; sem
+ * insignias, o que o player sabe do arquivo em texto.
+ */
 @Composable
-private fun NovoTechnicalLabel(badges: List<StreamBadge>, uiState: PlayerUiState, modifier: Modifier = Modifier) {
+internal fun NovoTechnicalRow(badges: List<StreamBadge>, uiState: PlayerUiState, modifier: Modifier = Modifier) {
     if (badges.isNotEmpty()) {
-        PlayerBadges(badges = badges, modifier = modifier.widthIn(max = 220.dp))
+        PlayerBadges(badges = badges, modifier = modifier, monochrome = true)
         return
     }
-    val audio = uiState.selectedAudioTrack() ?: return
-    val text = listOfNotNull(
+    val audio = uiState.selectedAudioTrack()
+    val labels = listOfNotNull(
         "HDR".takeIf { uiState.isHdrVideo },
-        audio.codec?.takeIf { it.isNotBlank() },
-        when (val channels = audio.channelCount) {
+        audio?.codec?.takeIf { it.isNotBlank() },
+        when (val channels = audio?.channelCount) {
             null, 0 -> null
             1 -> "1.0"
             2 -> "2.0"
@@ -772,30 +861,35 @@ private fun NovoTechnicalLabel(badges: List<StreamBadge>, uiState: PlayerUiState
             8 -> "7.1"
             else -> "$channels ch"
         }
-    ).joinToString("  \u00B7  ")
-    if (text.isEmpty()) return
-    Text(
-        text = text,
-        color = NovoTokens.textSecondary,
-        fontSize = 10.sp,
-        fontWeight = FontWeight.SemiBold,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier.widthIn(max = 220.dp)
     )
+    if (labels.isEmpty()) return
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (label in labels) {
+            Text(
+                text = label,
+                color = Color.White.copy(alpha = 0.86f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                modifier = Modifier
+                    .border(1.dp, Color.White.copy(alpha = 0.40f), NovoTokens.shape)
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            )
+        }
+    }
 }
 
 private fun PlayerUiState.selectedAudioTrack(): TrackInfo? =
     audioTracks.firstOrNull { it.index == selectedAudioTrackIndex }
 
 @Composable
-private fun selectedAudioName(uiState: PlayerUiState): String {
+internal fun selectedAudioName(uiState: PlayerUiState): String {
     val track = uiState.selectedAudioTrack() ?: return stringResource(R.string.novo_player_unknown)
     return languageDisplayName(track.language) ?: track.name.ifBlank { stringResource(R.string.novo_player_unknown) }
 }
 
 @Composable
-private fun selectedSubtitleName(uiState: PlayerUiState): String {
+internal fun selectedSubtitleName(uiState: PlayerUiState): String {
     uiState.selectedAddonSubtitle?.let { subtitle -> return languageDisplayName(subtitle.lang) ?: subtitle.lang }
     val track = uiState.subtitleTracks.firstOrNull { it.index == uiState.selectedSubtitleTrackIndex }
         ?: return stringResource(R.string.novo_player_subtitles_off)

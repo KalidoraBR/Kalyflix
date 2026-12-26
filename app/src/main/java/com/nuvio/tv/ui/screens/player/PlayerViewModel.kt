@@ -104,6 +104,10 @@ class PlayerViewModel @Inject constructor(
     private val serverPlayback: com.nuvio.tv.data.mediaserver.ServerPlayback,
     private val serverStreams: com.nuvio.tv.data.mediaserver.ServerStreams,
     private val usenetSourceSettings: com.nuvio.tv.core.usenet.UsenetSourceSettings,
+    liveTvPlayback: com.nuvio.tv.data.livetv.LiveTvPlayback,
+    liveTvRepository: com.nuvio.tv.data.livetv.LiveTvRepository,
+    liveTvStore: com.nuvio.tv.data.livetv.LiveTvStore,
+    liveEpgRepository: com.nuvio.tv.data.livetv.LiveEpgRepository,
     partyRepository: com.nuvio.tv.core.party.PartyRepository,
     profileManager: com.nuvio.tv.core.profile.ProfileManager,
     savedStateHandle: SavedStateHandle
@@ -162,6 +166,18 @@ class PlayerViewModel @Inject constructor(
         savedStateHandle = savedStateHandle,
         scope = viewModelScope
     )
+
+    /** KALYFLIX: a troca de canal, quando o que toca veio da guia TV ao vivo. */
+    internal val liveZap: LiveZapController? =
+        liveTvPlayback.sessionFor(controller.contentType, controller.videoId)?.let { session ->
+            controller.liveChannel = session.playing
+            LiveZapController(
+                session, liveTvPlayback, liveTvRepository, liveTvStore, liveEpgRepository, viewModelScope,
+                playStream = { controller.switchToSourceStream(it) }
+            ).also { zap -> controller.liveRecovery = zap::recover }
+        }
+
+    internal val liveListOpen: Boolean get() = liveZap?.listOpen == true
 
     init {
         controller.bindParty()

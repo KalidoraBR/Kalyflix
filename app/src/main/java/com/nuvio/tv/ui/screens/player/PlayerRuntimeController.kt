@@ -383,6 +383,15 @@ class PlayerRuntimeController(
     internal var livePlaybackLatched: Boolean = false
     internal var mpvDurationGrowth = LivePlaybackUiPolicy.DurationGrowth()
 
+    /** KALYFLIX: o cartao do layout Novo esta no ar no lugar do original (contagem e "Assistir agora" do Legacy). */
+    internal var novoNextEpisodeCard: Boolean = false
+
+    /** KALYFLIX: o canal da guia que esta no ar; as fontes dele sao pedidas com o tipo do add-on. */
+    internal var liveChannel: com.nuvio.tv.domain.model.LiveChannel? = null
+    /** Religa o canal ou tenta outra fonte dele; false quando nao ha mais o que tentar. */
+    internal var liveRecovery: (() -> Boolean)? = null
+    internal var nextEpisodePlayNow: Boolean = false
+
     internal fun updatePlaybackTimeline(
         currentPosition: Long = _playbackTimeline.value.currentPosition,
         duration: Long = _playbackTimeline.value.duration,
@@ -480,6 +489,8 @@ class PlayerRuntimeController(
     @Volatile
     internal var autoSyncUserIntentGeneration: Long = 0L // AutoSync hook
     internal var activeMpvAutoSyncTrackId: Int? = null // AutoSync hook
+    /** Endereco e texto da legenda que a sincronia automatica reescreveu para o mpv. */
+    internal var mpvAutoSyncedSubtitle: Pair<String, String>? = null
     internal var activeLibassAutoSyncTrackId: String? = null // AutoSync hook
     /** mpv: the add-on subtitle download and sub-add in flight, which AutoSync lets land first. */
     internal var mpvAddonSubtitleSelectionJob: Job? = null // AutoSync hook

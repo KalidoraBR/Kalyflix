@@ -64,8 +64,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 private val IconSize = 288.dp
-private val OpeningSize = 220.dp
-private val WordmarkSize = 352.dp
+// The Lottie does its own zoom (play mark -> K -> wordmark), so both sizes are the same.
+private val OpeningSize = 480.dp
+private val WordmarkSize = 480.dp
 private val SpinnerOffset = 96.dp
 private const val OPENING_HOLD_MS = 350L
 private const val WORDMARK_REVEAL = 0.42f

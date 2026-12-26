@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -736,9 +737,34 @@ fun ModernHomeContent(
 
     val backgroundTrailerController = LocalBackgroundTrailerController.current
     val rootBackgroundColor = NuvioTheme.colors.Background
+    val doubleUp = remember { ContinueWatchingDoubleUp() }
+    val latestDoubleUpDetails by rememberUpdatedState(onContinueWatchingDetails)
+    val latestDoubleUpRows by rememberUpdatedState(carouselRows)
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val index = activeItemIndex.intValue
+                val focused = latestDoubleUpRows.list
+                    .firstOrNull { it.key == "continue_watching" && it.key == activeRowKey.value }
+                    ?.items?.list?.getOrNull(index)?.payload as? ModernPayload.ContinueWatching
+                val native = event.nativeKeyEvent
+                val opened = doubleUp.onKeyDown(
+                    isUp = event.key == Key.DirectionUp,
+                    repeated = native.repeatCount > 0,
+                    atMs = native.eventTime,
+                    focused = focused?.item?.let { it to index }
+                ) ?: return@onPreviewKeyEvent false
+                // O primeiro toque pode ter subido o foco: na volta ele esta no cartao de novo.
+                if (activeRowKey.value != "continue_watching") {
+                    pendingRowFocusKey.value = "continue_watching"
+                    pendingRowFocusIndex.value = opened.second
+                    pendingRowFocusNonce.intValue++
+                }
+                latestDoubleUpDetails(opened.first)
+                true
+            }
             .drawBehind {
                 if (backgroundTrailerController?.isRenderingFor(HOME_HERO_TRAILER_OWNER) != true) drawRect(rootBackgroundColor)
             }
@@ -760,6 +786,7 @@ fun ModernHomeContent(
                 }
             }
 
+            val kfxArtVersion = com.nuvio.tv.core.poster.KfxArt.version.collectAsState()
             val resolvedHeroState = remember(activeCarouselItemState, enrichedPreviews, enrichingItemId, uiState.heroEnrichmentEnabled, uiState.homeImdbRatingsVisibility, failedEnrichmentIds) {
                 derivedStateOf {
                     val activeCarouselItem = activeCarouselItemState.value
@@ -819,7 +846,14 @@ fun ModernHomeContent(
                         item.heroPreview.backdrop?.takeIf { it.isNotBlank() }
                     }
                     
+                    // "Trocar arte": o banner escolhido vale tambem no topo do Inicio.
+                    kfxArtVersion.value
+                    val chosenBackdrop = com.nuvio.tv.core.poster.KfxArt.backdrop(
+                        activeItemId ?: (activeCarouselItem?.payload as? ModernPayload.ContinueWatching)?.item?.contentId(),
+                        activeCarouselItem?.metaPreview?.imdbId
+                    )
                     val heroBackdrop = firstNonBlank(
+                        chosenBackdrop,
                         resolvedHero?.backdrop,
                         resolvedHero?.imageUrl,
                         resolvedHero?.poster,

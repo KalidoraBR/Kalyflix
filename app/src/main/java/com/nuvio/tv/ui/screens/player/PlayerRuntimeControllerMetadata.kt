@@ -454,6 +454,8 @@ internal fun PlayerRuntimeController.evaluatePostPlayOverlayVisibility(positionM
 }
 
 internal fun PlayerRuntimeController.showStreamSourceIndicator(stream: Stream) {
+    // Nos canais ao vivo a faixa do canal ja diz o que esta acontecendo.
+    if (liveRecovery != null) return
     val chosenSource = (stream.name?.takeIf { it.isNotBlank() } ?: stream.addonName).trim()
     if (chosenSource.isBlank()) return
 

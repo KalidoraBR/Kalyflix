@@ -2,6 +2,7 @@
 
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.ui.theme.playerRadii
 import com.nuvio.tv.ui.theme.novoMenuInk
 import com.nuvio.tv.ui.theme.novoMenuChosen
 import com.nuvio.tv.ui.util.isRtlLayout
@@ -891,7 +892,7 @@ private fun SubtitleStyleRail(
                 Card(
                     onClick = { onEvent(PlayerEvent.OnShowSubtitleDelayOverlay) },
                     colors = overlayCardColors(selected = false),
-                    shape = CardDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md)),
+                    shape = CardDefaults.shape(RoundedCornerShape(playerRadii.md)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(requireNotNull(focusRequesters[StyleFocusKey.DelaySet]))
@@ -933,6 +934,28 @@ private fun SubtitleStyleRail(
                             color = Color.White.copy(alpha = 0.7f)
                         )
                     }
+                }
+            }
+            item {
+                Card(
+                    onClick = { onEvent(PlayerEvent.OnShowSubtitleTimingDialog) },
+                    colors = overlayCardColors(selected = false),
+                    shape = CardDefaults.shape(RoundedCornerShape(playerRadii.md)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onPreviewKeyEvent { event ->
+                            if (event.nativeKeyEvent.keyCode != moveLeftKey) return@onPreviewKeyEvent false
+                            if (event.nativeKeyEvent.action == android.view.KeyEvent.ACTION_DOWN) onMoveLeft()
+                            true
+                        },
+                    scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
+                ) {
+                    Text(
+                        text = stringResource(R.string.subtitle_line_sync_title),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = NuvioTheme.spacing.md, vertical = 10.dp)
+                    )
                 }
             }
             item {
@@ -1147,7 +1170,7 @@ private fun SubtitleStyleRail(
                 Card(
                     onClick = { dispatchStyleEvent(PlayerEvent.OnResetSubtitleDefaults) },
                     colors = overlayCardColors(selected = false),
-                    shape = CardDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md)),
+                    shape = CardDefaults.shape(RoundedCornerShape(playerRadii.md)),
                     modifier = Modifier
                         .then(styleCardModifier)
                         .focusRequester(requireNotNull(focusRequesters[StyleFocusKey.Reset]))
@@ -1253,7 +1276,7 @@ private fun SubtitleLanguageCard(
                 }
             },
         colors = overlayCardColors(selected = isSelected),
-        shape = CardDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md)),
+        shape = CardDefaults.shape(RoundedCornerShape(playerRadii.md)),
         border = overlayCardBorder(),
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {
@@ -1349,7 +1372,7 @@ private fun SubtitleOptionCard(
                 }
             },
         colors = overlayCardColors(selected = item.isSelected),
-        shape = CardDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md)),
+        shape = CardDefaults.shape(RoundedCornerShape(playerRadii.md)),
         border = overlayCardBorder(),
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {
@@ -1580,7 +1603,7 @@ internal fun StepperRow(
         Box(
             modifier = Modifier
                 .width(valueWidth)
-                .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(NuvioTheme.radii.md))
+                .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(playerRadii.md))
                 .padding(horizontal = NuvioTheme.spacing.md, vertical = NuvioTheme.spacing.sm),
             contentAlignment = Alignment.Center
         ) {
@@ -1645,7 +1668,7 @@ private fun StepperButton(
                 if (isFocused) {
                     Modifier.border(
                         NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
-                        RoundedCornerShape(NuvioTheme.radii.md)
+                        RoundedCornerShape(playerRadii.md)
                     )
                 } else {
                     Modifier
@@ -1663,7 +1686,7 @@ private fun StepperButton(
             contentColor = Color.White,
             focusedContentColor = Color.White
         ),
-        shape = IconButtonDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.md)),
+        shape = IconButtonDefaults.shape(shape = RoundedCornerShape(playerRadii.md)),
         scale = IconButtonDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {
         Icon(imageVector = icon, contentDescription = contentDescription)
@@ -1739,7 +1762,7 @@ internal fun ToggleChip(
                 .then(switchSemantics)
         },
         colors = overlayCardColors(selected = isEnabled),
-        shape = CardDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md)),
+        shape = CardDefaults.shape(RoundedCornerShape(playerRadii.md)),
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {
         Text(
@@ -1856,11 +1879,11 @@ private fun overlayCardColors(selected: Boolean) = CardDefaults.colors(
 private fun overlayCardBorder() = CardDefaults.border(
     border = Border(
         border = BorderStroke(NuvioTheme.spacing.xxs, Color.Transparent),
-        shape = RoundedCornerShape(NuvioTheme.radii.md)
+        shape = RoundedCornerShape(playerRadii.md)
     ),
     focusedBorder = Border(
         border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
-        shape = RoundedCornerShape(NuvioTheme.radii.md)
+        shape = RoundedCornerShape(playerRadii.md)
     )
 )
 

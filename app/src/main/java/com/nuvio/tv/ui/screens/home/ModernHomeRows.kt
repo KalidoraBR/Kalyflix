@@ -1202,7 +1202,8 @@ private fun ModernCarouselCard(
         } else if (useLandscapeAsExpanded) {
             item.metaPreview?.landscapePoster
         } else {
-            item.heroPreview.backdrop ?: item.imageUrl ?: item.heroPreview.poster
+            com.nuvio.tv.core.poster.KfxArt.backdrop(item.metaPreview?.id, item.metaPreview?.imdbId)
+                ?: item.heroPreview.backdrop ?: item.imageUrl ?: item.heroPreview.poster
         }
     } else if (useLandscapeOverlayTreatment && !isCollectionFolder) {
         if (effectiveIgnoreLandscapePoster) {

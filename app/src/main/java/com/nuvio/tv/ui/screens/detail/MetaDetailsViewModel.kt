@@ -3613,12 +3613,15 @@ class MetaDetailsViewModel @Inject constructor(
     }
 
     /** Kalyflix (18/12): opcoes do "Trocar arte" (posteres e logos do TMDB). */
-    suspend fun kfxArtChoices(): KfxArtChoices? {
+    suspend fun kfxArtChoices(): com.nuvio.tv.core.tmdb.KfxArtChoices? {
         val meta = _uiState.value.meta ?: return null
-        val language = runCatching { tmdbSettingsDataStore.settings.first().language }.getOrDefault("pt-BR")
+        // Com o app em portugues, vale o pais do app: a opcao do TMDB vem em ingles de fabrica e
+        // o "Portugues" dela e o de Portugal.
+        val app = java.util.Locale.getDefault()
+        val language = if (app.language == "pt") "pt-" + app.country.ifBlank { "BR" }
+            else runCatching { tmdbSettingsDataStore.settings.first().language }.getOrDefault("en")
         val type = resolveTmdbContentType(meta).toApiString()
-        val (posters, logos) = tmdbService.kfxArtChoices(meta.id, type, meta.imdbId, language)
-        return KfxArtChoices(posters, logos)
+        return tmdbService.kfxArtChoices(meta.id, type, meta.imdbId, language)
     }
 
     override fun onCleared() {

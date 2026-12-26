@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.ui.theme.playerRadii
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 import android.view.KeyEvent
@@ -135,7 +136,7 @@ private fun StreamInfoContent(data: StreamInfoData) {
                     contentDescription = data.addonName,
                     modifier = Modifier
                         .size(36.dp)
-                        .clip(RoundedCornerShape(NuvioTheme.radii.sm)),
+                        .clip(RoundedCornerShape(playerRadii.sm)),
                     contentScale = ContentScale.Fit
                 )
                 Spacer(modifier = Modifier.width(NuvioTheme.spacing.md))
@@ -373,7 +374,7 @@ private fun StreamInfoHudButton(
             focusedContainerColor = if (enabled) NuvioTheme.colors.Secondary else Color.White,
             focusedContentColor = if (enabled) NuvioTheme.colors.OnSecondary else Color.Black
         ),
-        shape = ButtonDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.sm)),
+        shape = ButtonDefaults.shape(shape = RoundedCornerShape(playerRadii.sm)),
         scale = ButtonDefaults.scale(focusedScale = 1.05f),
         border = ButtonDefaults.border(
             border = Border(
@@ -381,11 +382,11 @@ private fun StreamInfoHudButton(
                     1.dp,
                     if (enabled) NuvioTheme.colors.Secondary.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.12f)
                 ),
-                shape = RoundedCornerShape(NuvioTheme.radii.sm)
+                shape = RoundedCornerShape(playerRadii.sm)
             ),
             focusedBorder = Border(
                 border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
-                shape = RoundedCornerShape(NuvioTheme.radii.sm)
+                shape = RoundedCornerShape(playerRadii.sm)
             )
         )
     ) {

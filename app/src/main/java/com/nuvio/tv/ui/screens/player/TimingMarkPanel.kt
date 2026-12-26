@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.ui.theme.LocalNovoLayout
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -240,9 +241,12 @@ internal fun TimingBankOverlays(
         exit = fadeOut(tween(120)),
         modifier = shortcutModifier.then(modifier)
     ) {
-        Row(
+        if (LocalNovoLayout.current) {
+            // Sempre aceso: com ele na tela, o OK abre o painel.
+            NovoPlayerPrompt(R.raw.novo_ic_timer, stringResource(R.string.timing_bank_mark_title), focused = true)
+        } else Row(
             modifier = Modifier
-                .clip(novoOr(NovoTokens.shape, RoundedCornerShape(16.dp)))
+                .clip(novoOr(NovoTokens.playerShape, RoundedCornerShape(16.dp)))
                 .background(Color.White)
                 .padding(start = 11.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -288,7 +292,7 @@ internal fun TimingBankOverlays(
             color = PanelText,
             fontSize = 13.sp,
             modifier = Modifier
-                .clip(novoOr(NovoTokens.panelShape, RoundedCornerShape(18.dp)))
+                .clip(novoOr(NovoTokens.playerPanelShape, RoundedCornerShape(18.dp)))
                 .background(Color.Black.copy(alpha = 0.88f))
                 .padding(horizontal = 16.dp, vertical = 9.dp)
         )
@@ -303,7 +307,7 @@ internal fun TimingMarkPanel(
     durationMs: Long,
     modifier: Modifier = Modifier
 ) {
-    val shape = novoOr(NovoTokens.panelShape, RoundedCornerShape(16.dp))
+    val shape = novoOr(NovoTokens.playerPanelShape, RoundedCornerShape(16.dp))
     val line = Color.White.copy(alpha = 0.10f)
     Column(
         modifier = modifier
@@ -493,7 +497,7 @@ private fun Cell(focused: Boolean, modifier: Modifier, content: @Composable () -
         modifier = modifier
             .fillMaxHeight()
             .padding(horizontal = 8.dp, vertical = 5.dp)
-            .clip(novoOr(NovoTokens.smallShape, RoundedCornerShape(10.dp)))
+            .clip(novoOr(NovoTokens.playerSmallShape, RoundedCornerShape(10.dp)))
             .background(if (focused) Color.White else Color.Transparent),
         contentAlignment = Alignment.Center
     ) { content() }
@@ -508,7 +512,7 @@ private fun ActionPill(text: String, focused: Boolean) {
         fontWeight = FontWeight.SemiBold,
         maxLines = 1,
         modifier = Modifier
-            .clip(novoOr(NovoTokens.shape, RoundedCornerShape(15.dp)))
+            .clip(novoOr(NovoTokens.playerShape, RoundedCornerShape(15.dp)))
             .background(if (focused) Color.White else Color.White.copy(alpha = 0.14f))
             .padding(horizontal = 13.dp, vertical = 7.dp)
     )

@@ -1,5 +1,8 @@
 package com.nuvio.tv.ui.screens.detail
 
+import com.nuvio.tv.ui.theme.novoButtonShape
+import com.nuvio.tv.ui.theme.NovoTokens
+import com.nuvio.tv.ui.theme.novoOr
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -114,6 +117,7 @@ internal fun EpisodeShufflePreview(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Button(
+                    shape = novoButtonShape(),
                     onClick = { if (!starting) onBack() },
                     modifier = Modifier.focusRequester(backFocus).focusProperties { down = playFocus }
                 ) {
@@ -169,6 +173,7 @@ internal fun EpisodeShufflePreview(
                         )
                         if (canShuffleAgain) {
                             Button(
+                                shape = novoButtonShape(),
                                 onClick = { if (!starting) onShuffleAgain() },
                                 modifier = Modifier.focusProperties { up = backFocus; down = FocusRequester.Cancel }
                             ) {
@@ -219,7 +224,7 @@ private fun ShuffleEpisodeArtwork(episode: Video, isWatched: Boolean, hidden: Bo
     }
     Box(
         modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
-            .clip(RoundedCornerShape(16.dp)).background(NuvioTheme.colors.BackgroundCard),
+            .clip(novoOr(NovoTokens.shape, RoundedCornerShape(16.dp))).background(NuvioTheme.colors.BackgroundCard),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -234,7 +239,7 @@ private fun ShuffleEpisodeArtwork(episode: Video, isWatched: Boolean, hidden: Bo
             stringResource(if (isWatched) R.string.library_filter_watched else R.string.library_watched_filter_unwatched),
             style = MaterialTheme.typography.labelMedium, color = Color.White,
             modifier = Modifier.align(Alignment.BottomStart).padding(14.dp)
-                .background(Color.Black.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
+                .background(Color.Black.copy(alpha = 0.8f), novoOr(NovoTokens.shape, RoundedCornerShape(6.dp)))
                 .padding(horizontal = 10.dp, vertical = 5.dp)
         )
     }

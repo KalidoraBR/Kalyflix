@@ -165,7 +165,8 @@ private data class SourceStreamsRequest(
 )
 
 private fun PlayerRuntimeController.currentSourceStreamsRequest(): SourceStreamsRequest? =
-    if (contentType in listOf("series", "tv") && currentSeason != null && currentEpisode != null) {
+    liveChannel?.let { SourceStreamsRequest(type = it.type, videoId = it.id, season = null, episode = null) }
+        ?: if (contentType in listOf("series", "tv") && currentSeason != null && currentEpisode != null) {
         SourceStreamsRequest(
             type = contentType ?: return null,
             videoId = currentVideoId ?: contentId ?: return null,
@@ -994,7 +995,8 @@ internal fun PlayerRuntimeController.switchToSourceStream(
     nextEpisodeAutoPlayJob?.cancel()
     nextEpisodeAutoPlayJob = null
 
-    val resumePositionMs = currentPlaybackPositionMs()?.coerceAtLeast(0L) ?: 0L
+    // Um canal recomeca no ponto ao vivo da fonte nova.
+    val resumePositionMs = if (liveChannel != null) 0L else currentPlaybackPositionMs()?.coerceAtLeast(0L) ?: 0L
     flushPlaybackSnapshotForSwitchOrExit()
 
     val newHeaders = PlayerMediaSourceFactory.sanitizeHeaders(
@@ -2091,6 +2093,7 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
     if (activeAutoPlay != null &&
         (activeAutoPlay.searching || activeAutoPlay.countdownSec != null)
     ) {
+        if (userInitiated && novoNextEpisodeCard) nextEpisodePlayNow = true
         return
     }
 
@@ -2110,6 +2113,7 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
         )
     }
 
+    nextEpisodePlayNow = userInitiated && novoNextEpisodeCard
     nextEpisodeAutoPlayJob?.cancel()
     nextEpisodeAutoPlayJob = scope.launch {
         try {
@@ -2403,7 +2407,9 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
             val streamToPlay = resolveRun?.resolved
             if (streamToPlay != null) {
                 val sourceName = (streamToPlay.name?.takeIf { it.isNotBlank() } ?: streamToPlay.addonName).trim()
-                for (remaining in 3 downTo 1) {
+                val countdownFrom = if (novoNextEpisodeCard) NOVO_NEXT_EPISODE_COUNTDOWN_SECONDS else 3
+                for (remaining in countdownFrom downTo 1) {
+                    if (nextEpisodePlayNow) break
                     _uiState.update { current ->
                         val episodeForMode = current.nextEpisode ?: nextInfo
                         current.copy(
@@ -2415,7 +2421,10 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
                             ),
                         )
                     }
-                    delay(1000)
+                    for (slice in 1..10) {
+                        if (nextEpisodePlayNow) break
+                        delay(100)
+                    }
                 }
                 _uiState.update {
                     it.copy(

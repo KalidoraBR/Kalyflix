@@ -1241,7 +1241,14 @@ class TmdbMetadataService(
         // the default-region map), prefer the exact region match first, then same-language
         // with no region, then same-language from any other region (cross-region fallback
         // e.g. pt-PT for pt-BR), and only then fall back to English.
-        return images
+        // KALYFLIX: titulos mudam muito entre Brasil e Portugal ("Arquivo X" / "Ficheiros Secretos"):
+        // sem arte brasileira, a original serve melhor que a portuguesa.
+        val candidates = if (languageCode == "pt" && explicitRegion == "BR") {
+            images.filterNot { it.iso6391 == "pt" && it.iso31661 == "PT" }.ifEmpty { images }
+        } else {
+            images
+        }
+        return candidates
             .sortedWith(
                 compareByDescending<TmdbImage> { it.iso6391 == languageCode && it.iso31661 == regionCode }
                     .thenByDescending { it.iso6391 == languageCode && it.iso31661 == null }

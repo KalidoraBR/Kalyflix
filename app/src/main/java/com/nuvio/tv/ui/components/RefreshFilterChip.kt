@@ -1,5 +1,7 @@
 package com.nuvio.tv.ui.components
 
+import com.nuvio.tv.ui.theme.NovoTokens
+import com.nuvio.tv.ui.theme.novoOr
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -95,14 +97,14 @@ fun RefreshFilterChip(
         border = FilterChipDefaults.border(
             border = Border(
                 border = BorderStroke(NuvioTheme.spacing.hairline, NuvioTheme.colors.Border),
-                shape = RoundedCornerShape(20.dp)
+                shape = novoOr(NovoTokens.shape, RoundedCornerShape(20.dp))
             ),
             focusedBorder = Border(
                 border = BorderStroke(NuvioTheme.spacing.xxs, NuvioTheme.colors.FocusRing),
-                shape = RoundedCornerShape(20.dp)
+                shape = novoOr(NovoTokens.shape, RoundedCornerShape(20.dp))
             )
         ),
-        shape = FilterChipDefaults.shape(shape = RoundedCornerShape(20.dp))
+        shape = FilterChipDefaults.shape(shape = novoOr(NovoTokens.shape, RoundedCornerShape(20.dp)))
     ) {
         Icon(
             imageVector = Icons.Rounded.Refresh,

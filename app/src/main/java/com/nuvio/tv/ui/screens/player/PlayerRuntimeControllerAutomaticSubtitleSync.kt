@@ -490,6 +490,7 @@ private fun PlayerRuntimeController.runMpvAutomaticSubtitleSync(
                     replaceTrackId = previousTrackId,
                 ) ?: return@AutoSyncProgressiveSession false
                 activeMpvAutoSyncTrackId = newTrackId
+                mpvAutoSyncedSubtitle = withContext(Dispatchers.IO) { runCatching { File(path).readText() }.getOrNull() }?.let { chosen.url to it }
                 keepMpvPlayingIfNeeded(wasPlaying)
                 updateMpvAvailableTracks()
                 true

@@ -82,6 +82,30 @@ internal fun LayoutHomeLayoutSection(
         )
     }
 
+    if (uiState.pilotHomeEnabled) {
+        val sizes = uiState.novoLogoSizes
+        val options = remember { (80..150 step 10).map { PresetOption("$it%", it) } }
+        OptionRow(
+            title = stringResource(R.string.novo_logo_size_home),
+            selectedValue = sizes.home,
+            options = options,
+            onSelected = { onEvent(LayoutSettingsEvent.SetNovoLogoSizes(sizes.copy(home = it))) }
+        )
+        OptionRow(
+            title = stringResource(R.string.novo_logo_size_title),
+            selectedValue = sizes.title,
+            options = options,
+            onSelected = { onEvent(LayoutSettingsEvent.SetNovoLogoSizes(sizes.copy(title = it))) }
+        )
+        OptionRow(
+            title = stringResource(R.string.novo_logo_size_episodes),
+            selectedValue = sizes.episodes,
+            // Maior que 130% encostaria na lista de episodios.
+            options = options.filter { it.value <= 130 },
+            onSelected = { onEvent(LayoutSettingsEvent.SetNovoLogoSizes(sizes.copy(episodes = it))) }
+        )
+    }
+
     if (uiState.selectedLayout == HomeLayout.MODERN) {
         SettingsToggleRow(
             title = stringResource(R.string.layout_fullscreen_hero_backdrop),

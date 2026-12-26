@@ -274,11 +274,11 @@ internal fun StreamSourcesSidePanel(
     Box(
         modifier = modifier
             .fillMaxHeight()
-            .width(520.dp)
+            .width(novoOr(420.dp, 520.dp))
             .then(novoOr(Modifier.padding(NuvioTheme.spacing.md), Modifier))
             .clip(
                 novoOr(
-                    NovoTokens.panelShape,
+                    NovoTokens.playerPanelShape,
                     RoundedCornerShape(topStart = NuvioTheme.spacing.lg, bottomStart = NuvioTheme.spacing.lg)
                 )
             )

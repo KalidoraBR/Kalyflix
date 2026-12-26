@@ -144,8 +144,8 @@ android {
         targetSdk = 36
         // Kalyflix: versao propria (o atualizador compara com as Releases de KalidoraBR/Kalyflix).
         // 1.1.0 = base Nuvio TV 1.2.0-beta.9.
-        versionCode = 1088
-        versionName = "1.1.0"
+        versionCode = 1089
+        versionName = "1.2.0"
 
         buildConfigField("String", "PARENTAL_GUIDE_API_URL", "\"${localProperties.getProperty("PARENTAL_GUIDE_API_URL", "")}\"")
         buildConfigField("String", "INTRODB_API_URL", "\"${localProperties.getProperty("INTRODB_API_URL", "")}\"")

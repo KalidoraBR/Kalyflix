@@ -24,12 +24,13 @@ internal fun rememberPlayerBadges(viewModel: PlayerViewModel, uiState: PlayerUiS
     LaunchedEffect(
         filters,
         uiState.showControls,
+        uiState.showPauseOverlay,
         uiState.isBuffering,
         uiState.currentStreamUrl,
         uiState.internalPlayerEngine,
         selectedAudio?.index
     ) {
-        if (filters.isNotEmpty() && uiState.showControls && !uiState.isBuffering) {
+        if (filters.isNotEmpty() && (uiState.showControls || uiState.showPauseOverlay) && !uiState.isBuffering) {
             mediaInfo = viewModel.playerMediaInfo()
             streamFilename = viewModel.playerStreamFilename()
         }
@@ -55,13 +56,14 @@ internal fun rememberPlayerBadges(viewModel: PlayerViewModel, uiState: PlayerUiS
 @Composable
 internal fun PlayerBadges(
     badges: List<StreamBadge>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    monochrome: Boolean = false
 ) {
     Layout(
-        content = { badges.forEach { StreamImportedBadgeChip(badge = it) } },
+        content = { badges.forEach { StreamImportedBadgeChip(badge = it, monochrome = monochrome) } },
         modifier = modifier
     ) { measurables, constraints ->
-        val gap = 4.dp.roundToPx()
+        val gap = (if (monochrome) 8.dp else 4.dp).roundToPx()
         val placeables = measurables.map { it.measure(Constraints(maxWidth = constraints.maxWidth)) }
         var width = 0
         var visibleCount = 0

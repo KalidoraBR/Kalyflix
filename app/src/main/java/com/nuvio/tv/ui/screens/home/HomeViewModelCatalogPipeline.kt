@@ -20,6 +20,7 @@ import com.nuvio.tv.domain.model.WatchedItem
 import com.nuvio.tv.domain.model.isSeriesLikeType
 import com.nuvio.tv.domain.model.supportsExtra
 import com.nuvio.tv.domain.model.isHomeRequestEligible
+import com.nuvio.tv.domain.model.withoutLiveCatalogs
 import com.nuvio.tv.domain.model.requiredExtraDefaults
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -158,7 +159,8 @@ internal fun HomeViewModel.observeInstalledAddonsPipeline() {
             addonRepository.installedAddonsLoaded,
             serverCatalog.addons
         ) { installed, installedLoaded, servers ->
-            (installed.enabledAddons() + servers) to installedLoaded
+            // KALYFLIX: os canais moram na guia TV ao vivo.
+            (installed.enabledAddons().map { it.withoutLiveCatalogs() } + servers) to installedLoaded
         }
             .distinctUntilChanged()
             .collectLatest { (addons, installedLoaded) ->

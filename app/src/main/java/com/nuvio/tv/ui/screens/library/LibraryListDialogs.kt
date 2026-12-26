@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.library
 
+import com.nuvio.tv.ui.theme.novoButtonShape
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -116,6 +117,7 @@ internal fun ManageListsDialog(
                         items(personalTabs, key = { it.key }) { tab ->
                             val selected = tab.key == selectedKey
                             Button(
+                                shape = novoButtonShape(),
                                 onClick = { onSelect(tab.key) },
                                 enabled = !pending,
                                 modifier = (if (tab.key == personalTabs.firstOrNull()?.key) {
@@ -145,6 +147,7 @@ internal fun ManageListsDialog(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
+                        shape = novoButtonShape(),
                         onClick = onCreate,
                         modifier = if (personalTabs.isEmpty()) Modifier.focusRequester(firstFocusRequester) else Modifier,
                         enabled = !pending,
@@ -154,6 +157,7 @@ internal fun ManageListsDialog(
                         )
                     ) { Text(stringResource(R.string.library_list_create)) }
                     Button(
+                        shape = novoButtonShape(),
                         onClick = onEdit,
                         enabled = !pending && selectedKey != null,
                         colors = ButtonDefaults.colors(
@@ -163,6 +167,7 @@ internal fun ManageListsDialog(
                     ) { Text(stringResource(R.string.library_list_edit)) }
                     if (capabilities.supportsReordering) {
                         Button(
+                            shape = novoButtonShape(),
                             onClick = onMoveUp,
                             enabled = !pending && selectedKey != null,
                             colors = ButtonDefaults.colors(
@@ -171,6 +176,7 @@ internal fun ManageListsDialog(
                             )
                         ) { Text(stringResource(R.string.library_list_move_up)) }
                         Button(
+                            shape = novoButtonShape(),
                             onClick = onMoveDown,
                             enabled = !pending && selectedKey != null,
                             colors = ButtonDefaults.colors(
@@ -183,6 +189,7 @@ internal fun ManageListsDialog(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
+                        shape = novoButtonShape(),
                         onClick = onDelete,
                         enabled = !pending && selectedKey != null,
                         colors = ButtonDefaults.colors(
@@ -191,6 +198,7 @@ internal fun ManageListsDialog(
                         )
                     ) { Text(stringResource(R.string.library_list_delete)) }
                     Button(
+                        shape = novoButtonShape(),
                         onClick = onDismiss,
                         enabled = !pending,
                         colors = ButtonDefaults.colors(
@@ -338,6 +346,7 @@ internal fun ListEditorDialog(
             items(capabilities.privacyOptions, key = { it.name }) { privacy ->
                 val selected = privacy == state.privacy
                 Button(
+                    shape = novoButtonShape(),
                     onClick = { onPrivacyChanged(privacy) },
                     enabled = !pending,
                     modifier = Modifier.semantics {
@@ -357,6 +366,7 @@ internal fun ListEditorDialog(
         }
 
         Button(
+            shape = novoButtonShape(),
             onClick = onSave,
             enabled = !pending,
             modifier = Modifier.fillMaxWidth(),

@@ -1,5 +1,7 @@
 package com.nuvio.tv.ui.screens.detail
 
+import com.nuvio.tv.ui.theme.NovoTokens
+import com.nuvio.tv.ui.theme.novoOr
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 import androidx.compose.foundation.focusGroup
@@ -194,7 +196,7 @@ fun EpisodeRatingsSection(
                                     role = Role.Tab
                                     selected = isSelected
                                 },
-                            shape = CardDefaults.shape(shape = RoundedCornerShape(14.dp)),
+                            shape = CardDefaults.shape(shape = novoOr(NovoTokens.shape, RoundedCornerShape(14.dp))),
                             colors = CardDefaults.colors(
                                 containerColor = if (isSelected) {
                                     NuvioTheme.colors.FocusBackground
@@ -206,7 +208,7 @@ fun EpisodeRatingsSection(
                             border = CardDefaults.border(
                                 focusedBorder = Border(
                                     border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
-                                    shape = RoundedCornerShape(14.dp)
+                                    shape = novoOr(NovoTokens.shape, RoundedCornerShape(14.dp))
                                 )
                             ),
                             scale = CardDefaults.scale(focusedScale = 1f)
@@ -262,7 +264,7 @@ fun EpisodeRatingsSection(
                                 // empty onClick stays; clearAndSetSemantics replaces the chip's two
                                 // Texts with one name that carries both the episode and its rating.)
                                 .clearAndSetSemantics { contentDescription = ratingDescription },
-                            shape = CardDefaults.shape(shape = RoundedCornerShape(14.dp)),
+                            shape = CardDefaults.shape(shape = novoOr(NovoTokens.shape, RoundedCornerShape(14.dp))),
                             colors = CardDefaults.colors(
                                 containerColor = episodeRating.chipColor,
                                 focusedContainerColor = episodeRating.chipColor
@@ -270,7 +272,7 @@ fun EpisodeRatingsSection(
                             border = CardDefaults.border(
                                 focusedBorder = Border(
                                     border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
-                                    shape = RoundedCornerShape(14.dp)
+                                    shape = novoOr(NovoTokens.shape, RoundedCornerShape(14.dp))
                                 )
                             ),
                             scale = CardDefaults.scale(focusedScale = 1.03f)

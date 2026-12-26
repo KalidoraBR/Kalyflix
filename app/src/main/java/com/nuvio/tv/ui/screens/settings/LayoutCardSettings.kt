@@ -878,7 +878,7 @@ private fun CardDepthPreview(
 }
 
 @Composable
-private fun OptionRow(
+internal fun OptionRow(
     title: String,
     selectedValue: Int,
     options: List<PresetOption>,
@@ -931,7 +931,7 @@ private fun ValueChip(
     )
 }
 
-private data class PresetOption(
+internal data class PresetOption(
     val label: String,
     val value: Int
 )

@@ -1,5 +1,7 @@
 package com.nuvio.tv.ui.screens.detail
 
+import com.nuvio.tv.ui.theme.LocalNovoLayout
+import com.nuvio.tv.ui.theme.novoButtonShape
 import com.nuvio.tv.ui.util.towardEnd
 import com.nuvio.tv.ui.util.isRtlLayout
 import android.content.Context
@@ -99,6 +101,7 @@ private data class EpisodeOverlayAction(
     val label: String,
     val enabled: Boolean = true,
     val isRating: Boolean = false,
+    @androidx.annotation.RawRes val icon: Int = R.raw.novo_ic_list_video,
     val onClick: () -> Unit
 )
 
@@ -225,6 +228,7 @@ internal fun EpisodeOptionsOverlay(
                             else R.string.episodes_mark_rewatched
                         ),
                         enabled = !isPending,
+                        icon = R.raw.novo_ic_eye,
                         onClick = if (isRewatched) onUnmarkRewatched else onMarkRewatched
                     )
                 )
@@ -240,6 +244,7 @@ internal fun EpisodeOptionsOverlay(
                             stringResource(R.string.episodes_mark_watched)
                         },
                         enabled = !isPending,
+                        icon = if (isWatched) R.raw.novo_ic_eye_off else R.raw.novo_ic_eye,
                         onClick = onToggleWatched
                     )
                 )
@@ -258,7 +263,9 @@ internal fun EpisodeOptionsOverlay(
         if (showWatchedActions && hasPreviousEpisodes) {
             add(
                 EpisodeOverlayAction(
-                    label = stringResource(R.string.episodes_mark_previous_watched),
+                    label = stringResource(
+                        if (LocalNovoLayout.current) R.string.novo_detail_previous else R.string.episodes_mark_previous_watched
+                    ),
                     onClick = onMarkPreviousEpisodesWatched
                 )
             )
@@ -273,6 +280,7 @@ internal fun EpisodeOptionsOverlay(
                         stringResource(R.string.rating_rate_episode)
                     },
                     isRating = true,
+                    icon = R.raw.novo_ic_star,
                     onClick = {
                         ratingVisited = true
                         showRating = true
@@ -290,6 +298,7 @@ internal fun EpisodeOptionsOverlay(
                     }
                 ),
                 enabled = isPlayEnabled && !isCurrentlyPlaying,
+                icon = R.raw.novo_ic_play,
                 onClick = onPlay
             )
         )
@@ -297,6 +306,7 @@ internal fun EpisodeOptionsOverlay(
             add(
                 EpisodeOverlayAction(
                     label = stringResource(R.string.episodes_open_comments),
+                    icon = R.raw.novo_ic_file_text,
                     onClick = onOpenEpisodeComments
                 )
             )
@@ -305,6 +315,7 @@ internal fun EpisodeOptionsOverlay(
             add(
                 EpisodeOverlayAction(
                     label = stringResource(R.string.play_manually),
+                    icon = R.raw.novo_ic_layers,
                     onClick = onPlayManually
                 )
             )
@@ -313,10 +324,21 @@ internal fun EpisodeOptionsOverlay(
             add(
                 EpisodeOverlayAction(
                     label = stringResource(R.string.cw_action_start_from_beginning),
+                    icon = R.raw.novo_ic_rotate_ccw_clock,
                     onClick = onStartFromBeginning
                 )
             )
         }
+    }
+    // No player o painel de episodios continua com a tela dele.
+    if (LocalNovoLayout.current && showWatchedActions && !ratingPageVisible) {
+        NovoOptionsMenu(
+            title = listOfNotNull(episode.episode?.toString(), title).joinToString(". "),
+            subtitle = episode.season?.let { stringResource(R.string.episodes_season, it) },
+            actions = actions.map { NovoHeroAction(it.label, it.icon, it.onClick, enabled = it.enabled) },
+            onDismiss = onDismiss
+        )
+        return
     }
     val initialActionIndex = actions.indexOfFirst { it.enabled }.coerceAtLeast(0)
     var acceptsSelectKey by remember { mutableStateOf(false) }
@@ -575,6 +597,7 @@ internal fun EpisodeOptionsOverlay(
                         ) {
                             actions.forEachIndexed { index, action ->
                                 Button(
+                                    shape = novoButtonShape(),
                                     onClick = action.onClick,
                                     enabled = action.enabled,
                                     modifier = Modifier

@@ -24,6 +24,7 @@ object KfxArt {
     private var prefs: SharedPreferences? = null
     private val posters = ConcurrentHashMap<String, String>()
     private val logos = ConcurrentHashMap<String, String>()
+    private val backdrops = ConcurrentHashMap<String, String>()
     private val _version = MutableStateFlow(0)
     val version: StateFlow<Int> = _version.asStateFlow()
 
@@ -36,11 +37,12 @@ object KfxArt {
             when {
                 k.startsWith("p:") -> posters[k.substring(2)] = url
                 k.startsWith("l:") -> logos[k.substring(2)] = url
+                k.startsWith("b:") -> backdrops[k.substring(2)] = url
             }
         }
     }
 
-    fun hasAny(): Boolean = posters.isNotEmpty() || logos.isNotEmpty()
+    fun hasAny(): Boolean = posters.isNotEmpty() || logos.isNotEmpty() || backdrops.isNotEmpty()
 
     private fun keys(id: String?, imdbId: String?): List<String> =
         listOfNotNull(id, imdbId)
@@ -56,7 +58,13 @@ object KfxArt {
     fun logo(id: String?, imdbId: String? = null): String? =
         if (logos.isEmpty()) null else keys(id, imdbId).firstNotNullOfOrNull { logos[it] }
 
+    /** Banner de fundo. So a exibicao le daqui: a biblioteca e o progresso guardam sempre o original. */
+    fun backdrop(id: String?, imdbId: String? = null): String? =
+        if (backdrops.isEmpty()) null else keys(id, imdbId).firstNotNullOfOrNull { backdrops[it] }
+
     /** url null = volta ao original. */
+    fun setBackdrop(id: String, imdbId: String?, url: String?) = set("b:", backdrops, id, imdbId, url)
+
     fun setPoster(id: String, imdbId: String?, url: String?) = set("p:", posters, id, imdbId, url)
 
     fun setLogo(id: String, imdbId: String?, url: String?) = set("l:", logos, id, imdbId, url)
@@ -88,11 +96,13 @@ fun Meta.withKfxArt(): Meta {
     if (!KfxArt.hasAny()) return this
     val p = KfxArt.poster(id, imdbId)
     val l = KfxArt.logo(id, imdbId)
-    if (p == null && l == null) return this
+    val b = KfxArt.backdrop(id, imdbId)
+    if (p == null && l == null && b == null) return this
     return copy(
         poster = p ?: poster,
         rawPosterUrl = if (p != null) (rawPosterUrl ?: poster) else rawPosterUrl,
-        logo = l ?: logo
+        logo = l ?: logo,
+        background = b ?: background
     )
 }
 

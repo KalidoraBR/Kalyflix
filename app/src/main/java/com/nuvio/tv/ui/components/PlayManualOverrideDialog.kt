@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.components
 
+import com.nuvio.tv.ui.theme.novoButtonShape
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +40,7 @@ fun PlayManualOverrideDialog(
     ) {
         if (showPlayManually) {
             Button(
+                shape = novoButtonShape(),
                 onClick = onPlayManually,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -54,6 +56,7 @@ fun PlayManualOverrideDialog(
 
         if (showStartFromBeginning) {
             Button(
+                shape = novoButtonShape(),
                 onClick = onStartFromBeginning,
                 modifier = Modifier
                     .fillMaxWidth()

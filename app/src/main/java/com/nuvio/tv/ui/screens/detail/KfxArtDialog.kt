@@ -1,5 +1,8 @@
 package com.nuvio.tv.ui.screens.detail
 
+import com.nuvio.tv.ui.theme.novoButtonShape
+import com.nuvio.tv.ui.theme.NovoTokens
+import com.nuvio.tv.ui.theme.novoOr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,10 +13,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,15 +38,25 @@ import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import com.nuvio.tv.core.poster.KfxArt
+import com.nuvio.tv.core.tmdb.KfxArtChoices
 import com.nuvio.tv.domain.model.Meta
 import com.nuvio.tv.ui.components.NuvioDialog
 import com.nuvio.tv.ui.theme.NuvioTheme
 
-/** Kalyflix (18/12): opcoes de arte do TMDB para um titulo. */
-data class KfxArtChoices(val posters: List<String>, val logos: List<String>)
+/** "Português (Brasil)", "Inglês", "Sem texto". */
+private fun languageLabel(tag: String): String = when (tag) {
+    "" -> "Sem texto"
+    "cn" -> "Cantonês"
+    else -> {
+        val names = java.util.Locale.forLanguageTag("pt-BR")
+        java.util.Locale.forLanguageTag(tag).getDisplayName(names).ifBlank { tag }.replaceFirstChar { it.titlecase(names) }
+    }
+}
+
+private enum class KfxArtTab(val label: String) { POSTER("Pôster"), LOGO("Logo"), BACKDROP("Banner de fundo") }
 
 /**
- * "Trocar arte": escolhe o poster ou o logo do titulo entre os do TMDB
+ * "Trocar arte": escolhe o poster, o logo ou o banner de fundo do titulo entre os do TMDB
  * (portugues primeiro). Vale so nesta TV, em todas as telas (KfxArt).
  */
 @Composable
@@ -51,14 +67,39 @@ internal fun KfxArtDialog(
 ) {
     var choices by remember { mutableStateOf<KfxArtChoices?>(null) }
     var loaded by remember { mutableStateOf(false) }
-    var logoTab by remember { mutableStateOf(false) }
+    var tab by remember { mutableStateOf(KfxArtTab.POSTER) }
+    val artVersion by KfxArt.version.collectAsState()
     val firstFocus = remember { FocusRequester() }
     LaunchedEffect(meta.id) {
         choices = runCatching { loadChoices() }.getOrNull()
         loaded = true
     }
-    val current = if (logoTab) KfxArt.logo(meta.id, meta.imdbId) else KfxArt.poster(meta.id, meta.imdbId)
-    val list = (if (logoTab) choices?.logos else choices?.posters).orEmpty()
+    val current = remember(tab, artVersion, meta.id) {
+        when (tab) {
+            KfxArtTab.POSTER -> KfxArt.poster(meta.id, meta.imdbId)
+            KfxArtTab.LOGO -> KfxArt.logo(meta.id, meta.imdbId)
+            KfxArtTab.BACKDROP -> KfxArt.backdrop(meta.id, meta.imdbId)
+        }
+    }
+    // O idioma escolhido vale para as tres abas; null mostra todos, com o do app na frente.
+    var language by remember { mutableStateOf<String?>(null) }
+    val options = when (tab) {
+        KfxArtTab.POSTER -> choices?.posters
+        KfxArtTab.LOGO -> choices?.logos
+        KfxArtTab.BACKDROP -> choices?.backdrops
+    }.orEmpty()
+    val languages = remember(options) { options.map { it.language }.distinct() }
+    val chosenLanguage = language?.takeIf { it in languages }
+    val list = remember(options, chosenLanguage) {
+        options.filter { chosenLanguage == null || it.language == chosenLanguage }.map { it.url }
+    }
+    val listState = rememberLazyListState()
+    LaunchedEffect(tab, chosenLanguage) { listState.scrollToItem(0) }
+    fun choose(url: String?) = when (tab) {
+        KfxArtTab.POSTER -> KfxArt.setPoster(meta.id, meta.imdbId, url)
+        KfxArtTab.LOGO -> KfxArt.setLogo(meta.id, meta.imdbId, url)
+        KfxArtTab.BACKDROP -> KfxArt.setBackdrop(meta.id, meta.imdbId, url)
+    }
 
     NuvioDialog(
         onDismiss = onDismiss,
@@ -68,21 +109,20 @@ internal fun KfxArtDialog(
         usePlatformDefaultWidth = false
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            for (tab in listOf(false, true)) {
+            for (option in KfxArtTab.entries) {
                 Button(
-                    onClick = { logoTab = tab },
-                    modifier = if (!tab) Modifier.focusRequester(firstFocus) else Modifier,
+                    shape = novoButtonShape(),
+                    onClick = { tab = option },
+                    modifier = if (option == KfxArtTab.POSTER) Modifier.focusRequester(firstFocus) else Modifier,
                     colors = ButtonDefaults.colors(
-                        containerColor = if (logoTab == tab) Color.White else NuvioTheme.colors.BackgroundCard,
-                        contentColor = if (logoTab == tab) Color.Black else NuvioTheme.colors.TextPrimary
+                        containerColor = if (tab == option) Color.White else NuvioTheme.colors.BackgroundCard,
+                        contentColor = if (tab == option) Color.Black else NuvioTheme.colors.TextPrimary
                     )
-                ) { Text(if (tab) "Logo" else "Pôster") }
+                ) { Text(option.label) }
             }
             Button(
-                onClick = {
-                    if (logoTab) KfxArt.setLogo(meta.id, meta.imdbId, null)
-                    else KfxArt.setPoster(meta.id, meta.imdbId, null)
-                },
+                shape = novoButtonShape(),
+                onClick = { choose(null) },
                 enabled = current != null,
                 colors = ButtonDefaults.colors(
                     containerColor = NuvioTheme.colors.BackgroundCard,
@@ -91,13 +131,36 @@ internal fun KfxArtDialog(
             ) { Text("Voltar ao original") }
         }
         LaunchedEffect(Unit) { firstFocus.requestFocusAfterFrames() }
+        if (languages.size > 1) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)) {
+                items(listOf<String?>(null) + languages, key = { it ?: "todos" }) { option ->
+                    Button(
+                        shape = novoButtonShape(),
+                        onClick = { language = option },
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        colors = ButtonDefaults.colors(
+                            containerColor = if (chosenLanguage == option) Color.White else NuvioTheme.colors.BackgroundCard,
+                            contentColor = if (chosenLanguage == option) Color.Black else NuvioTheme.colors.TextPrimary
+                        )
+                    ) { Text(option?.let(::languageLabel) ?: "Todos os idiomas") }
+                }
+            }
+        }
         when {
             !loaded -> Text("Carregando artes do TMDB…")
-            list.isEmpty() -> Text(if (logoTab) "O TMDB não tem logos para este título." else "O TMDB não tem pôsteres para este título.")
+            list.isEmpty() -> Text(
+                when (tab) {
+                    KfxArtTab.POSTER -> "O TMDB não tem pôsteres para este título."
+                    KfxArtTab.LOGO -> "O TMDB não tem logos para este título."
+                    KfxArtTab.BACKDROP -> "O TMDB não tem banners para este título."
+                }
+            )
             else -> {
-                val h = if (logoTab) 140.dp else 300.dp
-                val w = if (logoTab) 300.dp else 200.dp
+                val logoTab = tab == KfxArtTab.LOGO
+                val h = when (tab) { KfxArtTab.POSTER -> 216.dp; KfxArtTab.LOGO -> 140.dp; KfxArtTab.BACKDROP -> 180.dp }
+                val w = when (tab) { KfxArtTab.POSTER -> 144.dp; KfxArtTab.LOGO -> 300.dp; KfxArtTab.BACKDROP -> 320.dp }
                 LazyRow(
+                    state = listState,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     contentPadding = PaddingValues(vertical = 12.dp, horizontal = 4.dp),
                     modifier = Modifier.fillMaxWidth().height(h + 40.dp)
@@ -105,12 +168,9 @@ internal fun KfxArtDialog(
                     itemsIndexed(list, key = { _, url -> url }) { _, url ->
                         val selected = url == current
                         Card(
-                            onClick = {
-                                if (logoTab) KfxArt.setLogo(meta.id, meta.imdbId, url)
-                                else KfxArt.setPoster(meta.id, meta.imdbId, url)
-                            },
+                            onClick = { choose(url) },
                             modifier = Modifier.width(w).height(h),
-                            shape = CardDefaults.shape(RoundedCornerShape(12.dp)),
+                            shape = CardDefaults.shape(novoOr(NovoTokens.shape, RoundedCornerShape(12.dp))),
                             colors = CardDefaults.colors(
                                 containerColor = if (logoTab) Color(0xFF2A2D33) else NuvioTheme.colors.BackgroundCard
                             ),
@@ -122,7 +182,8 @@ internal fun KfxArtDialog(
                         ) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 AsyncImage(
-                                    model = url,
+                                    // Na lista basta a versao pequena; a grande so baixa na escolhida.
+                                    model = url.replace("/t/p/w1280/", "/t/p/w500/"),
                                     contentDescription = null,
                                     contentScale = if (logoTab) ContentScale.Fit else ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize().padding(if (logoTab) 12.dp else 0.dp)

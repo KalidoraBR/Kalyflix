@@ -1,5 +1,8 @@
 package com.nuvio.tv.ui.components
 
+import com.nuvio.tv.ui.theme.NovoTokens
+import com.nuvio.tv.ui.theme.LocalNovoLayout
+import com.nuvio.tv.ui.theme.novoButtonShape
 import com.nuvio.tv.ui.screens.home.continueWatchingItemKey
 
 import android.view.KeyEvent as AndroidKeyEvent
@@ -643,8 +646,12 @@ fun ContinueWatchingCard(
     }
 
     val bgColor = NuvioTheme.colors.Background
-    val badgeBackground = remember(bgColor, nextUp) {
+    val novoLayout = LocalNovoLayout.current
+    val badgeBackground = remember(bgColor, nextUp, novoLayout) {
         when {
+            // Layout Novo: estreia, episodio e temporada novos sao o mesmo aviso vermelho.
+            novoLayout && nextUp != null &&
+                (nextUp.isPremiere || nextUp.isNewSeasonRelease || nextUp.isReleaseAlert) -> NovoTokens.accent
             nextUp?.isPremiere == true -> CwPremiereBadgeColor
             nextUp?.isNewSeasonRelease == true -> CwNewSeasonBadgeColor
             nextUp?.isReleaseAlert == true -> CwNewEpisodeBadgeColor
@@ -1184,6 +1191,7 @@ fun ContinueWatchingOptionsDialog(
         subtitle = stringResource(R.string.cw_dialog_subtitle)
     ) {
         Button(
+            shape = novoButtonShape(),
             onClick = onDetails,
             modifier = Modifier
                 .fillMaxWidth()
@@ -1198,6 +1206,7 @@ fun ContinueWatchingOptionsDialog(
 
         if (showPlayManually && isPlayEnabled) {
             Button(
+                shape = novoButtonShape(),
                 onClick = onPlayManually,
                 colors = ButtonDefaults.colors(
                     containerColor = NuvioTheme.colors.BackgroundCard,
@@ -1211,6 +1220,7 @@ fun ContinueWatchingOptionsDialog(
 
         if (item is ContinueWatchingItem.InProgress && isPlayEnabled) {
             Button(
+                shape = novoButtonShape(),
                 onClick = onStartFromBeginning,
                 colors = ButtonDefaults.colors(
                     containerColor = NuvioTheme.colors.BackgroundCard,
@@ -1224,6 +1234,7 @@ fun ContinueWatchingOptionsDialog(
 
         if (item.canMarkWatched()) {
             Button(
+                shape = novoButtonShape(),
                 onClick = onMarkWatched,
                 colors = ButtonDefaults.colors(
                     containerColor = NuvioTheme.colors.BackgroundCard,
@@ -1236,6 +1247,7 @@ fun ContinueWatchingOptionsDialog(
         }
 
         Button(
+            shape = novoButtonShape(),
             onClick = onRemove,
             colors = ButtonDefaults.colors(
                 containerColor = NuvioTheme.colors.BackgroundCard,

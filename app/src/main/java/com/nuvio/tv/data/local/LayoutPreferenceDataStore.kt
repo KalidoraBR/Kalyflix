@@ -1,5 +1,6 @@
 package com.nuvio.tv.data.local
 
+import com.nuvio.tv.ui.theme.NovoLogoSizes
 import android.util.Log
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -56,6 +57,7 @@ class LayoutPreferenceDataStore @Inject constructor(
     companion object {
         private const val TAG = "LayoutPreferenceDS"
         internal const val FEATURE = "layout_settings"
+        private const val PILOT_POSTER_CARD_CORNER_RADIUS_DP = 2
         internal val PILOT_HOME_ENABLED = booleanPreferencesKey("kalyflix_pilot_home_enabled")
         private const val DEFAULT_POSTER_CARD_WIDTH_DP = 126
         private const val DEFAULT_POSTER_CARD_HEIGHT_DP = 189
@@ -257,6 +259,26 @@ class LayoutPreferenceDataStore @Inject constructor(
         store().edit { prefs -> prefs[pilotHomeEnabledKey] = enabled }
     }
 
+    private val novoLogoHomeKey = intPreferencesKey("kalyflix_logo_size_home")
+    private val novoLogoTitleKey = intPreferencesKey("kalyflix_logo_size_title")
+    private val novoLogoEpisodesKey = intPreferencesKey("kalyflix_logo_size_episodes")
+
+    val novoLogoSizes: Flow<NovoLogoSizes> = profileFlow { prefs ->
+        NovoLogoSizes(
+            home = (prefs[novoLogoHomeKey] ?: 100).coerceIn(80, 150),
+            title = (prefs[novoLogoTitleKey] ?: 100).coerceIn(80, 150),
+            episodes = (prefs[novoLogoEpisodesKey] ?: 100).coerceIn(80, 130)
+        )
+    }
+
+    suspend fun setNovoLogoSizes(sizes: NovoLogoSizes) {
+        store().edit { prefs ->
+            prefs[novoLogoHomeKey] = sizes.home
+            prefs[novoLogoTitleKey] = sizes.title
+            prefs[novoLogoEpisodesKey] = sizes.episodes
+        }
+    }
+
     val modernSidebarEnabled: Flow<Boolean> = profileFlow { prefs ->
         prefs[modernSidebarEnabledKey] ?: prefs[legacyModernSidebarEnabledKey] ?: false
     }
@@ -352,7 +374,9 @@ class LayoutPreferenceDataStore @Inject constructor(
     }
 
     val posterCardCornerRadiusDp: Flow<Int> = profileFlow { prefs ->
-        prefs[posterCardCornerRadiusDpKey] ?: DEFAULT_POSTER_CARD_CORNER_RADIUS_DP
+        // KALYFLIX: no Piloto o canto e sempre pequeno; a escolha da pessoa fica guardada.
+        if (prefs[pilotHomeEnabledKey] == true) PILOT_POSTER_CARD_CORNER_RADIUS_DP
+        else prefs[posterCardCornerRadiusDpKey] ?: DEFAULT_POSTER_CARD_CORNER_RADIUS_DP
     }
 
     val cardDepthStyle: Flow<CardDepthStyle> = profileFlow { prefs ->

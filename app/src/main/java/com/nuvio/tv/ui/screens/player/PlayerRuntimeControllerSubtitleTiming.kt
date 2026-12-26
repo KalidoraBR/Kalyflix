@@ -2,6 +2,7 @@ package com.nuvio.tv.ui.screens.player
 
 import com.nuvio.tv.R
 import com.nuvio.tv.domain.model.Subtitle
+import com.nuvio.tv.ui.screens.player.autosync.AutoSyncLibassSubtitles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -51,9 +52,10 @@ internal val subtitleUnvalidatedTlsHttpClient: OkHttpClient by lazy {
 private const val SUBTITLE_DOWNLOAD_MAX_ATTEMPTS = 3
 private const val SUBTITLE_DOWNLOAD_RETRY_DELAY_MS = 350L
 
-private const val AUTO_SYNC_REACTION_COMPENSATION_MS = 300L
-
 internal fun PlayerRuntimeController.showSubtitleTimingDialog() {
+    // Daqui em diante quem manda e a pessoa: o automatico nao mexe mais nos tempos por baixo da lista.
+    invalidateAutomaticSubtitleSyncUserIntent()
+    val openedAt = subtitleClockMs() ?: 0L
     _uiState.update {
         it.copy(
             showSubtitleTimingDialog = true,
@@ -64,7 +66,7 @@ internal fun PlayerRuntimeController.showSubtitleTimingDialog() {
             showSpeedDialog = false,
             showAudioOverlay = false,
             showControls = false,
-            subtitleAutoSyncCapturedVideoMs = null,
+            subtitleAutoSyncCapturedVideoMs = openedAt,
             subtitleAutoSyncStatus = null
         )
     }
@@ -78,45 +80,56 @@ internal fun PlayerRuntimeController.dismissSubtitleTimingDialog() {
     scheduleHideControls()
 }
 
-internal fun PlayerRuntimeController.captureSubtitleAutoSyncTime() {
-    val capturePositionMs = currentPlaybackPositionMs()?.coerceAtLeast(0L) ?: 0L
-    _uiState.update {
-        it.copy(
-            subtitleAutoSyncCapturedVideoMs = capturePositionMs,
-            subtitleAutoSyncStatus = null,
-            subtitleAutoSyncError = null
-        )
-    }
+/** A posicao que a legenda desta trilha acompanha: na nossa lateral, o atraso do audio tambem conta. */
+private fun PlayerRuntimeController.subtitleClockMs(): Long? {
+    val position = currentPlaybackPositionMs()?.coerceAtLeast(0L) ?: return null
+    return if (isSidecarAddonSubtitleActive()) position + audioDelayUs.get() / 1000L else position
 }
 
-internal fun PlayerRuntimeController.applySubtitleAutoSyncCue(cueStartTimeMs: Long) {
-    val capturePositionMs =
-        _uiState.value.subtitleAutoSyncCapturedVideoMs ?: currentPlaybackPositionMs() ?: return
-    val newDelayMs = (capturePositionMs - cueStartTimeMs - AUTO_SYNC_REACTION_COMPENSATION_MS)
-        .toInt()
-        .coerceIn(SUBTITLE_DELAY_MIN_MS, SUBTITLE_DELAY_MAX_MS)
+internal fun PlayerRuntimeController.applySubtitleAutoSyncCue(cue: SubtitleSyncCue) {
+    val now = subtitleClockMs() ?: return
+    // O atraso que o proprio video ja traz e somado por fora em libass e mpv.
+    val streamDelayMs = if (isSidecarAddonSubtitleActive()) 0L else streamSubtitleDelayUs.get() / 1000L
+    val delayMs = (lineSyncDelayMs(now, cue) - streamDelayMs)
+        .coerceIn(SUBTITLE_DELAY_MIN_MS.toLong(), SUBTITLE_DELAY_MAX_MS.toLong()).toInt()
+    _uiState.update { it.copy(showSubtitleTimingDialog = false, showSubtitleOverlay = false, subtitleAutoSyncError = null) }
+    // O mesmo caminho do atraso manual: vale para os dois motores de video e fica guardado.
+    setSubtitleDelayMs(targetMs = delayMs, showOverlay = true)
+}
 
-    subtitleDelayUs.set(newDelayMs.toLong() * 1000L)
-    _exoPlayer?.getAssHandlerCompat()?.let {
-        it.subtitleDelayUs = newDelayMs.toLong() * 1000L + streamSubtitleDelayUs.get()
+/**
+ * As falas com os tempos que estao NA TELA. A sincronia automatica reescreve os tempos da legenda; contar a
+ * partir do arquivo original somaria o ajuste dela uma segunda vez.
+ */
+private suspend fun PlayerRuntimeController.displayedSubtitleCues(subtitle: Subtitle): List<SubtitleSyncCue>? {
+    if (activeSidecarSubtitleKey == subtitle.url) {
+        val timed = sidecarTimedCues
+        if (timed.isEmpty()) return null
+        return withContext(Dispatchers.Default) {
+            timed.mapNotNull { entry ->
+                val text = entry.cues.mapNotNull { it.text?.toString()?.takeIf(String::isNotBlank) }.distinct().joinToString("\n")
+                if (text.isEmpty()) return@mapNotNull null
+                val endUs = when {
+                    entry.endTimeUs != androidx.media3.common.C.TIME_UNSET -> entry.endTimeUs
+                    entry.durationUs != androidx.media3.common.C.TIME_UNSET -> entry.startTimeUs + entry.durationUs
+                    else -> entry.startTimeUs + 2_000_000L
+                }
+                SubtitleSyncCue(entry.startTimeUs / 1000L, endUs / 1000L, text)
+            }
+        }
     }
-    _uiState.update {
-        it.copy(
-            subtitleDelayMs = newDelayMs,
-            showSubtitleTimingDialog = false,
-            showSubtitleDelayOverlay = true,
-            showControls = false,
-            subtitleAutoSyncStatus = context.getString(
-                R.string.subtitle_auto_sync_applied,
-                formatAutoSyncDelay(newDelayMs)
-            ),
-            subtitleAutoSyncError = null
+    val retimed = if (isUsingMpvEngine()) {
+        mpvAutoSyncedSubtitle?.takeIf { activeMpvAutoSyncTrackId != null && it.first == subtitle.url }?.second
+    } else {
+        _exoPlayer?.getAssHandlerCompat()?.let { handler ->
+            activeLibassAutoSyncTrackId?.let { AutoSyncLibassSubtitles.retimedText(handler, it) }
+        }
+    } ?: return null
+    return withContext(Dispatchers.Default) {
+        PlayerSubtitleRtlFix.fixSyncCues(
+            PlayerSubtitleCueParser.parseFromText(rawText = retimed, sourceUrl = subtitle.url).filter { it.text.isNotBlank() }
         )
     }
-    // Remember the delay so it survives to the next session (issue #1063).
-    persistTrackPreference()
-    refreshActiveSubtitleTrackAfterTimingChange()
-    scheduleHideSubtitleDelayOverlay()
 }
 
 internal fun PlayerRuntimeController.reloadSubtitleAutoSyncCues() {
@@ -154,14 +167,6 @@ private fun PlayerRuntimeController.maybeLoadSubtitleAutoSyncCues(force: Boolean
     }
 
     val selectedTrackKey = selectedSubtitle.autoSyncTrackKey()
-    val state = _uiState.value
-    if (!force &&
-        state.subtitleAutoSyncLoadedTrackKey == selectedTrackKey &&
-        state.subtitleAutoSyncCues.isNotEmpty()
-    ) {
-        return
-    }
-
     subtitleAutoSyncLoadJob?.cancel()
     subtitleAutoSyncLoadJob = scope.launch {
         _uiState.update {
@@ -170,20 +175,14 @@ private fun PlayerRuntimeController.maybeLoadSubtitleAutoSyncCues(force: Boolean
                 subtitleAutoSyncError = null,
                 subtitleAutoSyncStatus = null,
                 subtitleAutoSyncCues = if (force) emptyList() else it.subtitleAutoSyncCues,
-                subtitleAutoSyncCapturedVideoMs = if (force) null else it.subtitleAutoSyncCapturedVideoMs,
                 subtitleAutoSyncLoadedTrackKey = selectedTrackKey
             )
         }
 
         try {
-            val rawSubtitleBody = downloadSubtitleBody(
-                selectedSubtitle.url,
-                selectedSubtitle.lang,
-                selectedSubtitle.headers
-            )
-            val parsedCues = PlayerSubtitleRtlFix.fixSyncCues(
+            val parsedCues = displayedSubtitleCues(selectedSubtitle) ?: PlayerSubtitleRtlFix.fixSyncCues(
                 PlayerSubtitleCueParser.parseFromText(
-                    rawText = rawSubtitleBody,
+                    rawText = downloadSubtitleBody(selectedSubtitle.url, selectedSubtitle.lang, selectedSubtitle.headers),
                     sourceUrl = selectedSubtitle.url
                 ).filter { cue -> cue.text.isNotBlank() }
             )

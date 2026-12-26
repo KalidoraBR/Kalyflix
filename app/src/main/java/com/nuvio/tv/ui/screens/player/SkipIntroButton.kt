@@ -2,6 +2,8 @@
 
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.ui.theme.LocalNovoLayout
+import com.nuvio.tv.ui.theme.playerRadii
 import com.nuvio.tv.ui.theme.NuvioPrimitives
 import com.nuvio.tv.ui.theme.NuvioTheme
 
@@ -48,6 +50,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Border
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Icon
@@ -165,6 +168,8 @@ fun SkipIntroButton(
             transitionSpec = { tween(if (targetState == EnterExitState.Visible) 300 else 200) },
             label = "skipIntroAlpha"
         ) { state -> if (state == EnterExitState.Visible) 1f else 0f }
+        val novo = LocalNovoLayout.current
+        val counting = !(controlsVisible || autoHidden || dismissed)
         Card(
             onClick = onSkip,
             modifier = Modifier
@@ -214,11 +219,23 @@ fun SkipIntroButton(
                     if (it.isFocused) onFocused?.invoke()
                 },
             colors = CardDefaults.colors(
-                containerColor = NuvioPrimitives.neutral875.copy(alpha = 0.85f),
-                focusedContainerColor = NuvioTheme.colors.Secondary
+                containerColor = if (novo) Color.Transparent else NuvioPrimitives.neutral875.copy(alpha = 0.85f),
+                focusedContainerColor = if (novo) Color.Transparent else NuvioTheme.colors.Secondary,
+                pressedContainerColor = if (novo) Color.Transparent else NuvioTheme.colors.Secondary
             ),
-            shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.md))
+            shape = CardDefaults.shape(shape = RoundedCornerShape(playerRadii.md)),
+            scale = if (novo) CardDefaults.scale(focusedScale = 1f) else CardDefaults.scale(),
+            border = if (novo) CardDefaults.border(focusedBorder = Border.None, pressedBorder = Border.None) else CardDefaults.border()
         ) {
+            if (novo) {
+                NovoPlayerPrompt(
+                    icon = R.raw.novo_ic_skip_forward,
+                    text = getSkipLabel(lastType, targetsPostCredits),
+                    focused = isFocused,
+                    progress = { if (counting) progress.value else 0f }
+                )
+                return@Card
+            }
             androidx.compose.foundation.layout.Column(
                 modifier = Modifier.width(IntrinsicSize.Max)
             ) {
@@ -239,7 +256,7 @@ fun SkipIntroButton(
                         modifier = Modifier.padding(start = NuvioTheme.spacing.sm)
                     )
                 }
-                val showProgressBar = !(controlsVisible || autoHidden || dismissed)
+                val showProgressBar = counting
                 val trackColor = Color.White.copy(alpha = 0.15f)
                 val fillColor = NuvioPrimitives.neutral875.copy(alpha = 0.85f)
                 Box(

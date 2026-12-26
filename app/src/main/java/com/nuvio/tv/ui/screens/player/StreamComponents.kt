@@ -5,6 +5,7 @@
 
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.ui.theme.playerRadii
 import com.nuvio.tv.ui.theme.novoOr
 import com.nuvio.tv.ui.theme.NovoTokens
 import com.nuvio.tv.ui.util.isRtlLayout
@@ -131,18 +132,18 @@ internal fun StreamItem(
             containerColor = novoOr(NovoTokens.sourceCard, NuvioTheme.colors.BackgroundElevated),
             focusedContainerColor = novoOr(NovoTokens.sourceCardFocused, NuvioTheme.colors.BackgroundElevated)
         ),
-        shape = CardDefaults.shape(shape = novoOr(NovoTokens.panelShape, RoundedCornerShape(NuvioTheme.radii.md))),
+        shape = CardDefaults.shape(shape = novoOr(NovoTokens.playerPanelShape, RoundedCornerShape(playerRadii.md))),
         border = CardDefaults.border(
             border = Border(
                 border = BorderStroke(
                     NuvioTheme.spacing.hairline,
                     if (isCurrentStream) NuvioTheme.colors.Primary.copy(alpha = 0.65f) else Color.Transparent
                 ),
-                shape = novoOr(NovoTokens.panelShape, RoundedCornerShape(NuvioTheme.radii.md))
+                shape = novoOr(NovoTokens.playerPanelShape, RoundedCornerShape(playerRadii.md))
             ),
             focusedBorder = Border(
                 border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
-                shape = novoOr(NovoTokens.panelShape, RoundedCornerShape(NuvioTheme.radii.md))
+                shape = novoOr(NovoTokens.playerPanelShape, RoundedCornerShape(playerRadii.md))
             )
         ),
         scale = CardDefaults.scale(focusedScale = novoOr(1f, 1.04f))
@@ -233,7 +234,7 @@ internal fun StreamItem(
                             contentDescription = null,
                             modifier = Modifier
                                 .size(NuvioTheme.spacing.xxl)
-                                .clip(RoundedCornerShape(NuvioTheme.radii.xs)),
+                                .clip(RoundedCornerShape(playerRadii.xs)),
                             contentScale = ContentScale.Fit
                         )
                     }

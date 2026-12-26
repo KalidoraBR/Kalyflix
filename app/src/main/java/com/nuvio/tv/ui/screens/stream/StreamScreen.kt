@@ -494,7 +494,7 @@ fun StreamScreen(
                     genres = uiState.genres,
                     year = uiState.year,
                     modifier = Modifier
-                        .weight(novoOr(0.36f, 0.4f))
+                        .weight(novoOr(0.46f, 0.4f))
                         .fillMaxHeight()
                 )
 
@@ -565,7 +565,7 @@ fun StreamScreen(
                     onExpandStreams = { viewModel.expandFilteredStreamsIfNeeded() },
                     hazeState = streamHazeState,
                     modifier = Modifier
-                        .weight(novoOr(0.64f, 0.6f))
+                        .weight(novoOr(0.54f, 0.6f))
                         .fillMaxHeight()
                 )
             }
@@ -990,9 +990,9 @@ private fun RightStreamSection(
                         modifier = Modifier
                             .padding(bottom = NuvioTheme.spacing.sm)
                             .height(36.dp)
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(novoOr(NovoTokens.shape, RoundedCornerShape(20.dp)))
                             .background(NuvioTheme.colors.BackgroundCard)
-                            .border(NuvioTheme.spacing.hairline, NuvioTheme.colors.Border, RoundedCornerShape(20.dp))
+                            .border(NuvioTheme.spacing.hairline, NuvioTheme.colors.Border, novoOr(NovoTokens.shape, RoundedCornerShape(20.dp)))
                             .padding(horizontal = NuvioTheme.spacing.lg),
                         contentAlignment = Alignment.Center
                     ) {
@@ -1454,7 +1454,7 @@ private fun StreamCard(
     val streamName = remember(stream, unknownStreamLabel) { stream.getDisplayNameOrNull() ?: unknownStreamLabel }
     val streamDescription = remember(stream) { stream.getDisplayDescription() }
     val hasBadges = stream.badges.isNotEmpty() || (showFileSizeBadges && stream.behaviorHints?.videoSize != null) || reserveBadgeSpace
-    val cardShape = novoOr(NovoTokens.panelShape, RoundedCornerShape(NuvioTheme.radii.md))
+    val cardShape = novoOr(NovoTokens.shape, RoundedCornerShape(NuvioTheme.radii.md))
 
     var isFocused by remember { mutableStateOf(false) }
 

@@ -203,6 +203,10 @@ internal object AutoSyncLibassSubtitles {
         retimedByHandler.remove(assHandler)
     }
 
+    /** O texto com os tempos que estao na tela, para "Sincronizar pela fala". */
+    fun retimedText(assHandler: AssHandler, trackId: String): String? =
+        retimedBody(assHandler, libassTrackId(trackId, trackIdsByHandler[assHandler].orEmpty()))?.toString(Charsets.UTF_8)
+
     internal fun retimedBody(assHandler: AssHandler, trackId: String): ByteArray? =
         synchronized(retimedByHandler) { retimedByHandler[assHandler]?.get(trackId) }
 }

@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.library
 
+import com.nuvio.tv.ui.theme.novoButtonShape
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -385,6 +386,7 @@ fun LibraryScreen(
                 trailing = if (viewMode == LibraryViewMode.Cloud) {
                     {
                         Button(
+                            shape = novoButtonShape(),
                             onClick = viewModel::refreshCloudLibrary,
                             enabled = !uiState.cloudLibrary.isRefreshing,
                             colors = ButtonDefaults.colors(
@@ -753,6 +755,7 @@ private fun LibraryViewModeRow(
             modes.forEach { mode ->
                 val selected = mode == selectedMode
                 Button(
+                    shape = novoButtonShape(),
                     onClick = { onSelected(mode) },
                     modifier = Modifier
                         .then(if (selected) Modifier.focusRequester(primaryFocusRequester) else Modifier)
@@ -956,6 +959,7 @@ private fun CloudLibrarySearchRow(
 
         if (query.isNotEmpty()) {
             Button(
+                shape = novoButtonShape(),
                 onClick = {
                     onQueryChange("")
                     editing = false
@@ -1522,6 +1526,7 @@ private fun LibraryActionsRow(
     ) {
         if (showManageLists) {
             Button(
+                shape = novoButtonShape(),
                 onClick = onManageLists,
                 enabled = !pending && !isSyncing,
                 colors = ButtonDefaults.colors(
@@ -1533,6 +1538,7 @@ private fun LibraryActionsRow(
             }
         }
         Button(
+            shape = novoButtonShape(),
             onClick = onRefresh,
             enabled = !pending && !isSyncing,
             colors = ButtonDefaults.colors(
@@ -1559,6 +1565,7 @@ private fun ConfirmDeleteDialog(
         width = 420.dp
     ) {
         Button(
+            shape = novoButtonShape(),
             onClick = onConfirm,
             enabled = !pending,
             modifier = Modifier.fillMaxWidth(),

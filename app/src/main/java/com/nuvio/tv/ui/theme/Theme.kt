@@ -1,5 +1,7 @@
 package com.nuvio.tv.ui.theme
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -43,6 +45,8 @@ val LocalNuvioTextStyles = staticCompositionLocalOf { NuvioTextStyles }
 
 val LocalAppTheme = staticCompositionLocalOf { AppTheme.WHITE }
 
+private val LocalAppFont = staticCompositionLocalOf { AppFont.INTER }
+
 val LocalThemePalette = staticCompositionLocalOf { ThemeColors.White }
 
 val LocalSettingsUiStyle = staticCompositionLocalOf { SettingsUiStyle.CLASSIC }
@@ -61,19 +65,68 @@ fun NuvioTheme(
     settingsUiStyle: SettingsUiStyle = SettingsUiStyle.CLASSIC,
     customThemeColors: CustomThemeColors = CustomThemeColors.Default,
     novoLayout: Boolean = false,
+    novoLogoSizes: NovoLogoSizes = NovoLogoSizes(),
     content: @Composable () -> Unit
 ) {
-    if (NuvioActiveDesign.novo != novoLayout) NuvioActiveDesign.novo = novoLayout
+    if (NuvioActiveDesign.layoutNovo != novoLayout) NuvioActiveDesign.layoutNovo = novoLayout
     val palette = androidx.compose.runtime.remember(appTheme, customThemeColors, novoLayout) {
         if (novoLayout) NovoTokens.palette else ThemeColors.getColorPalette(appTheme, customThemeColors)
     }
+    CompositionLocalProvider(
+        LocalAppTheme provides appTheme,
+        LocalAppFont provides appFont,
+        LocalSettingsUiStyle provides settingsUiStyle,
+        LocalNovoLogoSizes provides if (novoLayout) novoLogoSizes else NovoLogoSizes()
+    ) {
+        ProvideDesign(
+            palette = palette,
+            amoledMode = amoledMode && !novoLayout,
+            amoledSurfacesMode = amoledSurfacesMode && !novoLayout,
+            fontFamily = if (novoLayout) getNovoFontFamily(appFont) else getFontFamily(appFont),
+            novoLayout = novoLayout,
+            content = content
+        )
+    }
+}
+
+/** Os Ajustes no Piloto: a tela padrao do Nuvio, so com as cores do tema. Nos outros layouts nao muda nada. */
+@Composable
+fun NuvioSettingsTheme(content: @Composable () -> Unit) {
+    if (!LocalNovoLayout.current) {
+        content()
+        return
+    }
+    DisposableEffect(Unit) {
+        NuvioActiveDesign.settingsScreens++
+        onDispose { NuvioActiveDesign.settingsScreens-- }
+    }
+    ProvideDesign(
+        palette = NovoTokens.settingsPalette,
+        amoledMode = false,
+        amoledSurfacesMode = false,
+        fontFamily = getFontFamily(LocalAppFont.current),
+        novoLayout = false,
+        content = content
+    )
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun ProvideDesign(
+    palette: ThemeColorPalette,
+    amoledMode: Boolean,
+    amoledSurfacesMode: Boolean,
+    fontFamily: FontFamily,
+    novoLayout: Boolean,
+    content: @Composable () -> Unit
+) {
     val focusRingStyle = createFocusRingStyle(palette)
     val colorScheme = NuvioColorScheme(
         palette = palette,
-        amoledMode = amoledMode && !novoLayout,
-        amoledSurfacesMode = amoledSurfacesMode && !novoLayout
+        amoledMode = amoledMode,
+        amoledSurfacesMode = amoledSurfacesMode
     )
-    val typography = buildNuvioTypography(if (novoLayout) getNovoFontFamily(appFont) else getFontFamily(appFont))
+    val typography = buildNuvioTypography(fontFamily)
     val textStyles = buildNuvioTextStyles(typography)
 
     val materialColorScheme = darkColorScheme(
@@ -104,9 +157,7 @@ fun NuvioTheme(
         LocalNuvioColors provides colorScheme,
         LocalNuvioExtendedColors provides extendedColors,
         LocalNuvioTextStyles provides textStyles,
-        LocalAppTheme provides appTheme,
         LocalThemePalette provides palette,
-        LocalSettingsUiStyle provides settingsUiStyle,
         LocalNuvioFocusRingStyle provides focusRingStyle,
         LocalNovoLayout provides novoLayout
     ) {

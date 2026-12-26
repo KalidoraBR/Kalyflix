@@ -5,6 +5,8 @@
 
 package com.nuvio.tv.ui.screens.player
 
+import androidx.compose.ui.layout.onSizeChanged
+import com.nuvio.tv.ui.theme.playerRadii
 import com.nuvio.tv.data.timingbank.TimingMarks
 import com.nuvio.tv.data.timingbank.TimingBankUiState
 import androidx.compose.ui.graphics.SolidColor
@@ -90,6 +92,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.FloatState
@@ -227,7 +231,8 @@ fun PlayerScreen(
     onPlaybackEnded: ((nextVideoId: String?, nextSeason: Int?, nextEpisode: Int?, exitReason: PlayerExitReason?) -> Unit)? = null,
     onPlayRecommendation: (PostPlayRecommendation, manualSelection: Boolean) -> Unit = { _, _ -> },
     onOpenRecommendationDetails: (PostPlayRecommendation) -> Unit = {},
-    onOpenPartyMedia: (PartyMedia) -> Unit = {}
+    onOpenPartyMedia: (PartyMedia) -> Unit = {},
+    onOpenLiveChannel: (com.nuvio.tv.data.livetv.LiveOpenRequest) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val playerBadges = rememberPlayerBadges(viewModel, uiState)
@@ -237,6 +242,10 @@ fun PlayerScreen(
     val partyCanUse by viewModel.party.canUse.collectAsState()
     val partyProfile by viewModel.party.profile.collectAsState()
     var partyNotice by remember { mutableStateOf<PartyNotice?>(null) }
+    val novoLayout = LocalNovoLayout.current
+    SideEffect { viewModel.controller.novoNextEpisodeCard = novoLayout }
+    if (novoLayout) NovoPlayerIconsReady()
+    val controlsJustOpened = remember { booleanArrayOf(false) }
     LaunchedEffect(Unit) {
         viewModel.party.notices.collectLatest { next ->
             partyNotice = next
@@ -373,17 +382,26 @@ fun PlayerScreen(
     // KALYFLIX: Banco de Minutagens - o painel, o atalho ao pausar e os avisos.
     val timingBankState by viewModel.timingBank.uiState.collectAsState()
     val timingPanel = rememberTimingPanelController(viewModel)
-    var timingShortcutVisible by remember { mutableStateOf(false) }
+    var timingShortcutOn by remember { mutableStateOf(false) }
+    // O cartao do proximo episodio ocupa o mesmo canto e fica com o OK.
+    val timingShortcutVisible = timingShortcutOn && !(novoLayout && uiState.postPlayMode != null)
     var timingConsumeConfirmUp by remember { mutableStateOf(false) }
     TimingBankEffects(
         viewModel = viewModel,
         uiState = uiState,
         panel = timingPanel,
-        onShortcutVisibleChanged = { timingShortcutVisible = it }
+        onShortcutVisibleChanged = { timingShortcutOn = it }
     )
 
+    val lastBackPressAt = remember { longArrayOf(0L) }
     val handleBackPress = handleBackPress@{
         if (externalHandoffInProgress) return@handleBackPress
+        // O mesmo aperto pode chegar pela tecla e pelo BackHandler quando o foco muda no meio:
+        // sem isto ele fecharia o cartao e, em seguida, o player.
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastBackPressAt[0] < 150L) return@handleBackPress
+        lastBackPressAt[0] = now
+        if (viewModel.liveZap?.closeList() == true) return@handleBackPress
         if (postPlayRecommendationState.canReturnToPlayer && !uiState.playbackEnded) {
             returnToPlayerFromPostPlay()
             viewModel.hideControls()
@@ -428,7 +446,7 @@ fun PlayerScreen(
         } else if (uiState.showTimingPanel) {
             if (!timingPanel.onBack()) viewModel.onEvent(PlayerEvent.OnDismissTimingPanel)
         } else if (timingShortcutVisible) {
-            timingShortcutVisible = false
+            timingShortcutOn = false
         } else if (uiState.showChaptersPanel) {
             viewModel.onEvent(PlayerEvent.OnDismissChaptersPanel)
         } else if (uiState.showEpisodesPanel) {
@@ -635,13 +653,20 @@ fun PlayerScreen(
             !(uiState.showSpeedDialog || uiState.showDiscTitlesDialog)
         ) {
             // Wait for AnimatedVisibility animation to complete before focusing play/pause button
-            kotlinx.coroutines.delay(250)
+            if (novoLayout && !controlsJustOpened[0]) {
+                // KALYFLIX: abrindo do zero, a barra acende junto com os controles.
+                repeat(2) { withFrameNanos { } }
+            } else {
+                kotlinx.coroutines.delay(250)
+            }
+            controlsJustOpened[0] = true
             try {
                 playPauseFocusRequester.requestFocus()
             } catch (e: Exception) {
                 // Focus requester may not be ready yet
             }
         } else if (!uiState.showControls) {
+            controlsJustOpened[0] = false
             // When controls are hidden, let skip intro button take focus if visible
             val skipVisible = uiState.activeSkipInterval != null && !uiState.skipIntervalDismissed
             val nextEpisodeVisible = uiState.postPlayMode is PostPlayMode.AutoPlay
@@ -744,7 +769,7 @@ fun PlayerScreen(
                 }
                 if (timingShortcutVisible && !isBackKey && keyEvent.nativeKeyEvent.action == KeyEvent.ACTION_DOWN) {
                     // OK abre, BAIXO dispensa; qualquer outra tecla dispensa e segue o caminho de sempre.
-                    timingShortcutVisible = false
+                    timingShortcutOn = false
                     if (isTimingConfirmKey(keyEvent.nativeKeyEvent.keyCode)) {
                         timingConsumeConfirmUp = true
                         viewModel.onEvent(PlayerEvent.OnShowTimingPanel)
@@ -928,11 +953,16 @@ fun PlayerScreen(
                         uiState.showAudioOverlay || uiState.showSubtitleOverlay ||
                         uiState.showSubtitleStylePanel || (uiState.showSpeedDialog || uiState.showDiscTitlesDialog) ||
                         uiState.showSubtitleDelayOverlay || uiState.showSubtitleTimingDialog ||
-                        uiState.showMoreDialog ||
+                        uiState.showMoreDialog || viewModel.liveListOpen ||
                         shouldConfirmNextEpisodeOnEnd ||
                         uiState.postPlayMode is PostPlayMode.StillWatching ||
                         postPlayRecommendationState.isVisible ||
                         uiState.error != null
+                if ((!panelOrDialogOpen || uiState.error != null) &&
+                    viewModel.onLiveKey(keyEvent.nativeKeyEvent, uiState.showControls, uiState.error != null)
+                ) {
+                    return@onKeyEvent true
+                }
                 if (panelOrDialogOpen) return@onKeyEvent false
 
                 if (keyEvent.nativeKeyEvent.action == KeyEvent.ACTION_UP) {
@@ -1127,13 +1157,13 @@ fun PlayerScreen(
         val playerSurfaceShape = RoundedCornerShape(postPlayRecommendationPlayerCornerRadius)
         val playerSurfaceIsFullscreen = !postPlayRecommendationState.isVisible &&
             postPlayRecommendationPlayerWidth >= 0.999f
-        var subtitleControlsClearancePx by remember { mutableFloatStateOf(0f) }
-        var progressBarSubtitleClearancePx by remember { mutableFloatStateOf(0f) }
-        var controlsTitleRightPx by remember { mutableFloatStateOf(0f) }
+        val subtitleControlsClearancePx = remember { mutableFloatStateOf(0f) }
+        val progressBarSubtitleClearancePx = remember { mutableFloatStateOf(0f) }
+        val controlsTitleRightPx = remember { mutableFloatStateOf(0f) }
         var subtitleTextMetrics by remember { mutableStateOf<SubtitleTextMetrics?>(null) }
         val skipClearancePx = remember { mutableFloatStateOf(0f) }
-        var postPlayClearancePx by remember { mutableFloatStateOf(0f) }
-        var seekClearancePx by remember { mutableFloatStateOf(0f) }
+        val postPlayClearancePx = remember { mutableFloatStateOf(0f) }
+        val seekClearancePx = remember { mutableFloatStateOf(0f) }
         val subtitleClearanceGapPx = with(LocalDensity.current) { SUBTITLE_CONTROLS_GAP.toPx() }
         val postPlayOverlayMode = uiState.postPlayMode.takeIf {
             uiState.error == null &&
@@ -1175,9 +1205,9 @@ fun PlayerScreen(
         val latestPlayerControlsVisible by rememberUpdatedState(playerControlsVisible)
         LaunchedEffect(playerControlsVisible) {
             if (!playerControlsVisible) {
-                subtitleControlsClearancePx = 0f
-                progressBarSubtitleClearancePx = 0f
-                controlsTitleRightPx = 0f
+                subtitleControlsClearancePx.floatValue = 0f
+                progressBarSubtitleClearancePx.floatValue = 0f
+                controlsTitleRightPx.floatValue = 0f
             }
         }
         val fallbackSubtitleLiftPx = with(LocalDensity.current) { SUBTITLE_CONTROLS_LIFT.toPx() }
@@ -1186,10 +1216,14 @@ fun PlayerScreen(
             .padding(end = postPlayRecommendationPlayerPadding, top = postPlayRecommendationPlayerPadding)
             .fillMaxWidth(postPlayRecommendationPlayerWidth)
             .aspectRatio(16f / 9f)
-            .clip(playerSurfaceShape)
-            .border(
-                BorderStroke(1.dp, Color.White.copy(alpha = postPlayRecommendationPlayerBorderAlpha)),
-                playerSurfaceShape
+            .then(
+                // Em tela cheia nao ha canto nem borda: nada a recortar por cima do video.
+                if (playerSurfaceIsFullscreen) Modifier else Modifier
+                    .clip(playerSurfaceShape)
+                    .border(
+                        BorderStroke(1.dp, Color.White.copy(alpha = postPlayRecommendationPlayerBorderAlpha)),
+                        playerSurfaceShape
+                    )
             )
             .then(
                 if (transparentLetterbox && playerSurfaceIsFullscreen) Modifier
@@ -1218,6 +1252,7 @@ fun PlayerScreen(
             }
 
             Box(modifier = playerSurfaceModifier) {
+                RecomposeAlone {
                 val renderedSubtitleStyle = uiState.effectiveSubtitleStyle
                 val subtitleTrackKey = remember(
                     uiState.selectedSubtitleTrackIndex,
@@ -1295,6 +1330,7 @@ fun PlayerScreen(
                         liftPx = subtitleLiftPx,
                         modifier = Modifier.fillMaxSize()
                     )
+                }
                 }
 
                 if (postPlayRecommendationState.canReturnToPlayer) {
@@ -1406,6 +1442,11 @@ fun PlayerScreen(
             description = uiState.description,
             cast = uiState.castMembers,
             showClock = !uiState.isLive,
+            technicalRow = if (LocalNovoLayout.current && !uiState.isLive) {
+                { NovoTechnicalRow(playerBadges, uiState) }
+            } else {
+                null
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .zIndex(2.5f)
@@ -1483,6 +1524,8 @@ fun PlayerScreen(
             )
         }
 
+        // Partes separadas de proposito (ver RecomposeAlone).
+        RecomposeAlone {
         val endPromptEpisode = nextEpisodeForEndPrompt.takeIf { shouldConfirmNextEpisodeOnEnd }
         if (endPromptEpisode != null) {
             NextEpisodeEndPromptOverlay(
@@ -1497,7 +1540,8 @@ fun PlayerScreen(
         val novoControls = LocalNovoLayout.current && !uiState.isLive
         val skipButtonBottomPaddingState = animateDpAsState(
             targetValue = when {
-                novoControls && uiState.showControls -> NovoPlayerSkipBottom
+                novoControls && (uiState.showControls || seekOverlayVisible) -> NovoPlayerSkipBottom
+                novoControls -> NovoNextCardBottom
                 uiState.showControls -> 122.dp
                 else -> 30.dp
             },
@@ -1505,12 +1549,14 @@ fun PlayerScreen(
             label = "skipButtonBottomPadding"
         )
 
+        val skipPromptWidth = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+
         // Skip Intro button (bottom-left, lifted when controls are visible)
         val skipIntroCanFocus = isSkipIntroCanFocus(
             subtitleOverlayVisible = uiState.showSubtitleOverlay,
         )
         SkipIntroButton(
-            interval = if (uiState.showPauseOverlay || uiState.showLoadingOverlay || postPlayRecommendationState.isVisible ||
+            interval = if (viewModel.liveZap != null || (novoControls && postPlayOverlayMode != null) || uiState.showPauseOverlay || uiState.showLoadingOverlay || postPlayRecommendationState.isVisible ||
                 // Aqui o "Pular" fica a direita e apareceria por cima do menu de audio.
                 (novoControls && (uiState.showAudioOverlay || uiState.showSubtitleOverlay))
             ) {
@@ -1562,8 +1608,48 @@ fun PlayerScreen(
                 .zIndex(2.1f)
                 .then(playerControlsDim)
                 .reportSubtitleClearance(subtitleClearanceGapPx) { skipClearancePx.floatValue = it }
+                .onSizeChanged { skipPromptWidth.intValue = it.width }
         )
-        PostPlayOverlay(
+        if (novoControls) {
+            val cardBottom = animateDpAsState(
+                targetValue = if (uiState.showControls || seekOverlayVisible) NovoPlayerSkipBottom else NovoNextCardBottom,
+                animationSpec = tween(durationMillis = NuvioMotion.tokens.durations.fast),
+                label = "novoNextCardBottom"
+            )
+            NovoNextEpisodeShade(
+                visible = postPlayOverlayMode != null && !uiState.showControls,
+                modifier = Modifier.align(Alignment.BottomCenter).then(playerControlsDim)
+            )
+            NovoNextEpisodeCard(
+                mode = postPlayOverlayMode,
+                controlsVisible = uiState.showControls,
+                blurUnwatchedEpisodes = uiState.blurUnwatchedEpisodes,
+                firstFocusRequester = nextEpisodeFocusRequester,
+                progressBarFocusRequester = progressBarFocusRequester,
+                onPlayNext = { viewModel.onEvent(PlayerEvent.OnPlayNextEpisode) },
+                onStay = {
+                    viewModel.onEvent(PlayerEvent.OnDismissNextEpisodeCard)
+                    runCatching {
+                        if (uiState.showControls) progressBarFocusRequester.requestFocus()
+                        else containerFocusRequester.requestFocus()
+                    }
+                },
+                onDown = {
+                    viewModel.onEvent(PlayerEvent.OnDismissNextEpisodeCard)
+                    runCatching { containerFocusRequester.requestFocus() }
+                    viewModel.onEvent(PlayerEvent.OnToggleControls)
+                },
+                onContinueStillWatching = { viewModel.onEvent(PlayerEvent.OnStillWatchingContinue) },
+                onDismissStillWatching = { viewModel.onEvent(PlayerEvent.OnDismissStillWatchingPrompt) },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = NovoPlayerMarginEnd)
+                    .offset { IntOffset(0, -cardBottom.value.roundToPx()) }
+                    .zIndex(2.1f)
+                    .then(playerControlsDim)
+                    .reportSubtitleClearance(subtitleClearanceGapPx) { postPlayClearancePx.floatValue = it }
+            )
+        } else PostPlayOverlay(
             mode = postPlayOverlayMode,
             controlsVisible = uiState.showControls,
             blurUnwatchedEpisodes = uiState.blurUnwatchedEpisodes,
@@ -1576,17 +1662,12 @@ fun PlayerScreen(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(
-                    end = if (novoControls) NovoPlayerMarginEnd else 26.dp,
-                    bottom = when {
-                        !novoControls -> if (uiState.showControls) 122.dp else 30.dp
-                        // O "Pular" ocupa a ponta de baixo: o cartao do proximo sobe.
-                        else -> (if (uiState.showControls) NovoPlayerSkipBottom else 30.dp) +
-                            if (skipButtonActuallyVisible) 56.dp else 0.dp
-                    }
+                    end = 26.dp,
+                    bottom = if (uiState.showControls) 122.dp else 30.dp
                 )
                 .zIndex(2.1f)
                 .then(playerControlsDim)
-                .reportSubtitleClearance(subtitleClearanceGapPx) { postPlayClearancePx = it },
+                .reportSubtitleClearance(subtitleClearanceGapPx) { postPlayClearancePx.floatValue = it },
         )
 
         // Parental guide overlay (shows when video first starts playing)
@@ -1647,10 +1728,10 @@ fun PlayerScreen(
         }
 
         // Controls overlay
-        AnimatedVisibility(
+        PlayerFade(
+            novo = novoControls,
             visible = playerControlsVisible,
-            enter = fadeIn(animationSpec = tween(PLAYER_CONTROLS_FADE_DURATION_MS)),
-            exit = fadeOut(animationSpec = tween(PLAYER_CONTROLS_FADE_DURATION_MS)),
+            durationMs = PLAYER_CONTROLS_FADE_DURATION_MS,
             modifier = playerControlsDim
         ) {
             val context = LocalContext.current
@@ -1660,12 +1741,12 @@ fun PlayerScreen(
                 viewModel = viewModel,
                 subtitleReportingActive = playerControlsVisible,
                 onSubtitleClearanceChanged = {
-                    if (latestPlayerControlsVisible) subtitleControlsClearancePx = it
+                    if (latestPlayerControlsVisible) subtitleControlsClearancePx.floatValue = it
                 },
                 onSubtitleTitleBoundsChanged = { progressBarClearance, titleRight ->
                     if (latestPlayerControlsVisible) {
-                        progressBarSubtitleClearancePx = progressBarClearance
-                        controlsTitleRightPx = titleRight
+                        progressBarSubtitleClearancePx.floatValue = progressBarClearance
+                        controlsTitleRightPx.floatValue = titleRight
                     }
                 },
                 playPauseFocusRequester = playPauseFocusRequester,
@@ -1754,6 +1835,17 @@ fun PlayerScreen(
             )
         }
 
+        LiveChannelLayer(
+            viewModel = viewModel,
+            error = uiState.error,
+            loading = uiState.showLoadingOverlay,
+            waiting = uiState.showLoadingOverlay || uiState.isBuffering,
+            onAir = uiState.isPlaying,
+            controlsVisible = playerControlsVisible || uiState.showSourcesPanel || uiState.showAudioOverlay ||
+                uiState.showSubtitleOverlay,
+            onOpen = onOpenLiveChannel
+        )
+
         TimingBankOverlays(
             viewModel = viewModel,
             panel = timingPanel,
@@ -1762,9 +1854,14 @@ fun PlayerScreen(
             shortcutModifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(
-                    end = NovoPlayerMarginEnd + if (novoControls && skipButtonActuallyVisible) 160.dp else 0.dp,
+                    end = NovoPlayerMarginEnd,
                     bottom = if (novoControls) NovoPlayerSkipBottom else 122.dp
-                ),
+                )
+                // Ao lado do "Pular", quando os dois aparecem juntos.
+                .offset {
+                    val skip = skipPromptWidth.intValue.takeIf { novoControls && skipButtonActuallyVisible && it > 0 }
+                    IntOffset(if (skip != null) -(skip + NovoPromptGap.roundToPx()) else 0, 0)
+                },
             panelModifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 36.dp),
             noticeModifier = Modifier.align(Alignment.TopCenter).padding(top = 72.dp),
             modifier = Modifier.zIndex(2.4f).then(playerControlsDim)
@@ -1891,22 +1988,35 @@ fun PlayerScreen(
             modifier = Modifier.fillMaxSize()
         )
 
-        AnimatedVisibility(
-            visible = seekOverlayVisible,
-            enter = fadeIn(animationSpec = tween(150)),
-            exit = fadeOut(animationSpec = tween(150)),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .reportSubtitleClearance(subtitleClearanceGapPx) { seekClearancePx = it }
-                .then(playerControlsDim)
+        NovoFade(
+            visible = seekOverlayVisible && novoControls,
+            durationMs = 150,
+            modifier = Modifier.align(Alignment.BottomCenter).then(playerControlsDim)
         ) {
-            SeekOverlayHost(
-                viewModel = viewModel,
-                chapters = uiState.chapters,
-                showChapterTitle = uiState.showChapterTitle
-            )
+            NovoSeekShade()
         }
 
+        PlayerFade(
+            novo = novoControls,
+            visible = seekOverlayVisible,
+            durationMs = 150,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .reportSubtitleClearance(subtitleClearanceGapPx) { seekClearancePx.floatValue = it }
+                .then(playerControlsDim)
+        ) {
+            if (novoControls) {
+                NovoSeekOverlay(viewModel, uiState, timingBankState.marks)
+            } else {
+                SeekOverlayHost(
+                    viewModel = viewModel,
+                    chapters = uiState.chapters,
+                    showChapterTitle = uiState.showChapterTitle
+                )
+            }
+        }
+
+        RecomposeAlone {
         // Chapters side panel (slides in from right, over a scrim)
         AnimatedVisibility(
             visible = uiState.showChaptersPanel && uiState.chapters.isNotEmpty() && uiState.error == null,
@@ -2257,22 +2367,17 @@ fun PlayerScreen(
                 .zIndex(2.35f)
                 .then(playerControlsDim),
             captureKeys = false,
-            contentPadding = PaddingValues(top = 44.dp)
+            contentPadding = PaddingValues(top = 28.dp)
         ) {
-            SubtitleTimingDialogHost(
-                viewModel = viewModel,
+            SubtitleTimingDialog(
                 modifier = Modifier.align(Alignment.TopCenter),
                 subtitleDelayMs = uiState.subtitleDelayMs,
                 selectedAddonSubtitle = uiState.selectedAddonSubtitle,
                 cues = uiState.subtitleAutoSyncCues,
-                capturedVideoMs = uiState.subtitleAutoSyncCapturedVideoMs,
-                statusMessage = uiState.subtitleAutoSyncStatus,
+                openedAtMs = uiState.subtitleAutoSyncCapturedVideoMs ?: 0L,
                 errorMessage = uiState.subtitleAutoSyncError,
                 isLoadingCues = uiState.subtitleAutoSyncLoading,
-                onCaptureNow = { viewModel.onEvent(PlayerEvent.OnCaptureSubtitleAutoSyncTime) },
-                onCueSelected = { cue ->
-                    viewModel.onEvent(PlayerEvent.OnApplySubtitleAutoSyncCue(cue.startTimeMs))
-                }
+                onCueSelected = { cue -> viewModel.onEvent(PlayerEvent.OnApplySubtitleAutoSyncCue(cue)) }
             )
         }
 
@@ -2292,6 +2397,8 @@ fun PlayerScreen(
                 onDismiss = { viewModel.onEvent(PlayerEvent.OnDismissTransientOverlay) },
                 brightness = uiState.playerControlsBrightness
             )
+        }
+        }
         }
     }
 }
@@ -2659,6 +2766,38 @@ private val SUBTITLE_CONTROLS_GAP = 8.dp
 private val SUBTITLE_TITLE_MARGIN = 16.dp
 private const val EXO_SUBTITLE_INNER_PADDING_RATIO = 0.125f
 
+/** Os icones dos controles originais, que o layout Novo nao desenha: la nem sao pedidos. */
+@Composable
+private fun legacyPainter(novo: Boolean, icon: Int): androidx.compose.ui.graphics.painter.Painter =
+    if (novo) androidx.compose.ui.graphics.painter.ColorPainter(Color.Transparent) else rememberRawSvgPainter(icon)
+
+@Composable
+private fun PlayerFade(
+    novo: Boolean,
+    visible: Boolean,
+    durationMs: Int,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    if (novo) {
+        NovoFade(visible = visible, durationMs = durationMs, modifier = modifier, content = content)
+    } else {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(animationSpec = tween(durationMs)),
+            exit = fadeOut(animationSpec = tween(durationMs)),
+            modifier = modifier
+        ) { content() }
+    }
+}
+
+/**
+ * O que muda la dentro refaz so o conteudo, e nao a tela inteira. Tambem quebra a funcao: o Android
+ * nunca compila um metodo com mais de 10.000 instrucoes, e um assim roda interpretado para sempre.
+ */
+@Composable
+internal fun RecomposeAlone(content: @Composable () -> Unit) = content()
+
 @Composable
 private fun SubtitleLiftEffect(
     viewModel: PlayerViewModel,
@@ -2669,16 +2808,16 @@ private fun SubtitleLiftEffect(
     previewConfiguredSubtitlePosition: Boolean,
     playerControlsVisible: Boolean,
     isPlaying: Boolean,
-    subtitleControlsClearancePx: Float,
-    progressBarSubtitleClearancePx: Float,
-    controlsTitleRightPx: Float,
+    subtitleControlsClearancePx: FloatState,
+    progressBarSubtitleClearancePx: FloatState,
+    controlsTitleRightPx: FloatState,
     fallbackSubtitleLiftPx: Float,
     skipButtonActuallyVisible: Boolean,
     skipClearancePx: FloatState,
     postPlayVisible: Boolean,
-    postPlayClearancePx: Float,
+    postPlayClearancePx: FloatState,
     seekOverlayVisible: Boolean,
-    seekClearancePx: Float,
+    seekClearancePx: FloatState,
     onSubtitleLiftChanged: (Float) -> Unit
 ) {
     val latestOnSubtitleLiftChanged by rememberUpdatedState(onSubtitleLiftChanged)
@@ -2718,15 +2857,15 @@ private fun SubtitleLiftEffect(
     }
     val subtitleTitleMarginPx = with(LocalDensity.current) { SUBTITLE_TITLE_MARGIN.toPx() }
     val subtitleClearsControlsTitle = measuredSubtitleTextMetrics?.let {
-        subtitleClearsTitle(widestSubtitleBlockPx, it.centerXPx, controlsTitleRightPx, subtitleTitleMarginPx)
+        subtitleClearsTitle(widestSubtitleBlockPx, it.centerXPx, controlsTitleRightPx.floatValue, subtitleTitleMarginPx)
     } == true
     val effectiveControlsClearancePx = effectiveSubtitleControlsClearancePx(
-        fullClearancePx = subtitleControlsClearancePx,
-        progressBarClearancePx = progressBarSubtitleClearancePx,
+        fullClearancePx = subtitleControlsClearancePx.floatValue,
+        progressBarClearancePx = progressBarSubtitleClearancePx.floatValue,
         clearsTitle = subtitleClearsControlsTitle
     )
     var heldControlsClearancePx by remember { mutableFloatStateOf(0f) }
-    val controlsClearanceMeasured = playerControlsVisible && subtitleControlsClearancePx > 0f
+    val controlsClearanceMeasured = playerControlsVisible && subtitleControlsClearancePx.floatValue > 0f
     LaunchedEffect(controlsClearanceMeasured, effectiveControlsClearancePx) {
         heldControlsClearancePx = if (controlsClearanceMeasured) {
             maxOf(heldControlsClearancePx, effectiveControlsClearancePx)
@@ -2742,9 +2881,9 @@ private fun SubtitleLiftEffect(
         skipVisible = skipButtonActuallyVisible,
         skipClearancePx = skipClearancePx.floatValue,
         postPlayVisible = postPlayVisible,
-        postPlayClearancePx = postPlayClearancePx,
+        postPlayClearancePx = postPlayClearancePx.floatValue,
         seekVisible = seekOverlayVisible,
-        seekClearancePx = seekClearancePx
+        seekClearancePx = seekClearancePx.floatValue
     )
     var subtitleLiftPx by remember { mutableFloatStateOf(0f) }
     var pendingDropCueVersion by remember { mutableStateOf<Long?>(null) }
@@ -3074,13 +3213,15 @@ private fun PlayerControlsOverlay(
     LaunchedEffect(subtitleReportingActive, progressBarClearancePx, titleRightPx) {
         if (subtitleReportingActive) latestTitleBoundsCallback(progressBarClearancePx, titleRightPx)
     }
-    val customPlayPainter = rememberRawSvgPainter(R.raw.ic_player_play)
-    val customPausePainter = rememberRawSvgPainter(R.raw.ic_player_pause)
-    val customSubtitlePainter = rememberRawSvgPainter(R.raw.ic_player_subtitles)
-    val customAudioPainter = rememberRawSvgPainter(R.raw.ic_player_audio_filled)
-    val customSourcePainter = rememberRawSvgPainter(R.raw.ic_player_source)
-    val customAspectPainter = rememberRawSvgPainter(R.raw.ic_player_aspect_ratio)
-    val customEpisodesPainter = rememberRawSvgPainter(R.raw.ic_player_episodes)
+    val novoLive = LocalNovoLayout.current && (uiState.isLive || viewModel.liveZap != null)
+    val novo = LocalNovoLayout.current && !novoLive
+    val customPlayPainter = legacyPainter(novo, R.raw.ic_player_play)
+    val customPausePainter = legacyPainter(novo, R.raw.ic_player_pause)
+    val customSubtitlePainter = legacyPainter(novo, R.raw.ic_player_subtitles)
+    val customAudioPainter = legacyPainter(novo, R.raw.ic_player_audio_filled)
+    val customSourcePainter = legacyPainter(novo, R.raw.ic_player_source)
+    val customAspectPainter = legacyPainter(novo, R.raw.ic_player_aspect_ratio)
+    val customEpisodesPainter = legacyPainter(novo, R.raw.ic_player_episodes)
     var showEngineSwitchConfirm by remember { mutableStateOf(false) }
     val isLivePlayback = uiState.isLive
     val progressUpTarget = if (isLivePlayback) {
@@ -3105,11 +3246,9 @@ private fun PlayerControlsOverlay(
         )
     }
 
-    val novo = LocalNovoLayout.current && !isLivePlayback
     if (novo) {
         NovoPlayerControls(
             uiState = uiState,
-            playerBadges = playerBadges,
             viewModel = viewModel,
             timingBankState = timingBankState,
             // O play mora na barra: os dois pedidos de foco caem nela.
@@ -3145,7 +3284,23 @@ private fun PlayerControlsOverlay(
         )
     }
 
-    if (!novo) Box(modifier = Modifier.fillMaxSize()) {
+    if (novoLive) {
+        NovoLiveControls(
+            uiState = uiState,
+            viewModel = viewModel,
+            firstFocusRequester = playPauseFocusRequester,
+            onPlayPause = onPlayPause,
+            onShowAudioDialog = onShowAudioDialog,
+            onShowSubtitleDialog = onShowSubtitleDialog,
+            onToggleSubtitles = onToggleSubtitles,
+            onShowSourcesPanel = onShowSourcesPanel,
+            onToggleAspectRatio = onToggleAspectRatio,
+            onResetHideTimer = onResetHideTimer,
+            onControlsClearanceChanged = { controlsClearancePx = it; progressBarClearancePx = it }
+        )
+    }
+
+    if (!novo && !novoLive) Box(modifier = Modifier.fillMaxSize()) {
         // Top gradient
         Box(
             modifier = Modifier
@@ -4083,37 +4238,6 @@ private fun PlayerClockOverlayHost(viewModel: PlayerViewModel, playbackSpeed: Fl
 }
 
 @Composable
-private fun SubtitleTimingDialogHost(
-    viewModel: PlayerViewModel,
-    modifier: Modifier = Modifier,
-    subtitleDelayMs: Int,
-    selectedAddonSubtitle: Subtitle?,
-    cues: List<SubtitleSyncCue>,
-    capturedVideoMs: Long?,
-    statusMessage: String?,
-    errorMessage: String?,
-    isLoadingCues: Boolean,
-    onCaptureNow: () -> Unit,
-    onCueSelected: (SubtitleSyncCue) -> Unit
-) {
-    val playbackTimeline by viewModel.playbackTimeline.collectAsState()
-
-    SubtitleTimingDialog(
-        modifier = modifier,
-        currentPositionMs = playbackTimeline.currentPosition,
-        subtitleDelayMs = subtitleDelayMs,
-        selectedAddonSubtitle = selectedAddonSubtitle,
-        cues = cues,
-        capturedVideoMs = capturedVideoMs,
-        statusMessage = statusMessage,
-        errorMessage = errorMessage,
-        isLoadingCues = isLoadingCues,
-        onCaptureNow = onCaptureNow,
-        onCueSelected = onCueSelected
-    )
-}
-
-@Composable
 private fun AspectRatioIndicator(text: String) {
     val customAspectPainter = rememberRawSvgPainter(R.raw.ic_player_aspect_ratio)
 
@@ -4282,7 +4406,7 @@ private fun SubtitleDelayOverlay(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(NuvioTheme.spacing.xs)
-                    .clip(RoundedCornerShape(NuvioTheme.radii.xxs))
+                    .clip(RoundedCornerShape(playerRadii.xxs))
                     .align(AbsoluteAlignment.CenterLeft)
                     .background(Color.White.copy(alpha = 0.15f))
             )
@@ -4309,7 +4433,7 @@ private fun SubtitleDelayOverlay(
                     .align(AbsoluteAlignment.CenterLeft)
                     .width(thumbWidth)
                     .height(NuvioTheme.spacing.sm)
-                    .clip(RoundedCornerShape(NuvioTheme.radii.sm))
+                    .clip(RoundedCornerShape(playerRadii.sm))
                     .background(sliderAccent.copy(alpha = 0.95f))
             )
         }
@@ -4339,7 +4463,7 @@ private fun SubtitleDelayOverlay(
                     },
                     focusedContainerColor = Color.White.copy(alpha = 0.22f)
                 ),
-                shape = CardDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md))
+                shape = CardDefaults.shape(RoundedCornerShape(playerRadii.md))
             ) {
                 Box(
                     modifier = Modifier
@@ -4375,7 +4499,7 @@ private fun SubtitleDelayOverlay(
                     },
                     focusedContainerColor = Color.White.copy(alpha = 0.22f)
                 ),
-                shape = CardDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md))
+                shape = CardDefaults.shape(RoundedCornerShape(playerRadii.md))
             ) {
                 Box(
                     modifier = Modifier
@@ -4412,7 +4536,7 @@ private fun LoadingIssueReportAction(
     }
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(NuvioTheme.radii.lg))
+            .clip(RoundedCornerShape(playerRadii.lg))
             .background(Color.Black.copy(alpha = 0.72f))
             .padding(horizontal = NuvioTheme.spacing.lg, vertical = NuvioTheme.spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -4714,7 +4838,7 @@ private fun SpeedSelectionDialog(
             modifier = Modifier
                 .playerControlsBrightness(brightness)
                 .width(300.dp)
-                .clip(RoundedCornerShape(NuvioTheme.radii.xl))
+                .clip(RoundedCornerShape(playerRadii.xl))
                 .background(NuvioTheme.colors.BackgroundElevated)
         ) {
             Column(
@@ -4767,7 +4891,7 @@ private fun DiscTitlesDialog(
         Box(
             modifier = Modifier
                 .width(460.dp)
-                .clip(RoundedCornerShape(NuvioTheme.radii.xl))
+                .clip(RoundedCornerShape(playerRadii.xl))
                 .background(NuvioTheme.colors.BackgroundElevated)
         ) {
             Column(
@@ -4816,7 +4940,7 @@ private fun DiscTitleItem(
             containerColor = if (isSelected) NuvioTheme.colors.Secondary.copy(alpha = 0.2f) else NuvioTheme.colors.BackgroundCard,
             focusedContainerColor = NuvioTheme.colors.FocusBackground
         ),
-        shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.sm))
+        shape = CardDefaults.shape(shape = RoundedCornerShape(playerRadii.sm))
     ) {
         Row(
             modifier = Modifier
@@ -4877,7 +5001,7 @@ private fun MoreActionsDialog(
         Box(
             modifier = Modifier
                 .width(360.dp)
-                .clip(RoundedCornerShape(NuvioTheme.radii.xl))
+                .clip(RoundedCornerShape(playerRadii.xl))
                 .background(NuvioTheme.colors.BackgroundElevated)
         ) {
             Column(
@@ -4953,7 +5077,7 @@ private fun SpeedItem(
             containerColor = if (isSelected) NuvioTheme.colors.Secondary.copy(alpha = 0.2f) else NuvioTheme.colors.BackgroundCard,
             focusedContainerColor = NuvioTheme.colors.FocusBackground
         ),
-        shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.sm))
+        shape = CardDefaults.shape(shape = RoundedCornerShape(playerRadii.sm))
     ) {
         Row(
             modifier = Modifier
@@ -5005,10 +5129,10 @@ internal fun DialogButton(
                 } else {
                     NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs)
                 },
-                shape = RoundedCornerShape(NuvioTheme.radii.md)
+                shape = RoundedCornerShape(playerRadii.md)
             )
         ),
-        shape = ButtonDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md)),
+        shape = ButtonDefaults.shape(RoundedCornerShape(playerRadii.md)),
         scale = ButtonDefaults.scale(focusedScale = 1f)
     ) {
         Text(
@@ -5089,7 +5213,7 @@ private fun PlayerBufferingIndicator(
                             .height(3.dp)
                             .background(
                                 color = Color.White.copy(alpha = 0.2f),
-                                shape = RoundedCornerShape(NuvioTheme.radii.xxs)
+                                shape = RoundedCornerShape(playerRadii.xxs)
                             )
                     ) {
                         Box(
@@ -5098,7 +5222,7 @@ private fun PlayerBufferingIndicator(
                                 .height(3.dp)
                                 .background(
                                     color = Color.White.copy(alpha = 0.85f),
-                                    shape = RoundedCornerShape(NuvioTheme.radii.xxs)
+                                    shape = RoundedCornerShape(playerRadii.xxs)
                                 )
                         )
                     }

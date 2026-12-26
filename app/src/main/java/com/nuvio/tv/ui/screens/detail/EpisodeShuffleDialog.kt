@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.detail
 
+import com.nuvio.tv.ui.theme.novoButtonShape
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -113,6 +114,7 @@ internal fun EpisodeShuffleDialog(
             else -> {
                 for (include in listOf(false, true)) {
                     Button(
+                        shape = novoButtonShape(),
                         onClick = {
                             includeWatched = include
                             selectedEpisode = readyPicker.pick(include)

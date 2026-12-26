@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Kalyflix</string>
     <string name="tv_channel_continue_watching">Continuă vizionarea</string>
     <string name="type_movie">Film</string>
     <string name="type_movies">Filme</string>
@@ -99,7 +99,7 @@
 
     <string name="home_no_addons">Niciun addon instalat. Adaugă unul pentru a începe.</string>
     <string name="home_no_catalog_addons">Niciun addon de catalog instalat. Instalează un addon de catalog pentru a vedea conținut.</string>
-    <string name="auth_notice_nuvio_logged_out">Ai fost deconectat de la Nuvio. Conectează-te din nou.</string>
+    <string name="auth_notice_nuvio_logged_out">Ai fost deconectat de la Kalyflix. Conectează-te din nou.</string>
     <string name="auth_notice_trakt_logged_out">Ai fost deconectat de la Trakt. Reconectează-te.</string>
     <string name="error_generic">A apărut o eroare</string>
 
@@ -379,7 +379,7 @@
     <string name="appearance_settings_style">Stil setări</string>
     <string name="appearance_settings_style_subtitle">Alege cum sunt afișate ecranele de setări</string>
     <string name="appearance_launcher_artwork">Grafică launcher</string>
-    <string name="appearance_launcher_artwork_subtitle">Alege cum apare Nuvio pe ecranul principal al TV-ului</string>
+    <string name="appearance_launcher_artwork_subtitle">Alege cum apare Kalyflix pe ecranul principal al TV-ului</string>
     <string name="ambient_mode_title">Mod ambiental</string>
     <string name="ambient_mode_subtitle">Afișează imagini din cataloagele tale când TV-ul este inactiv</string>
     <string name="ambient_mode_enabled_subtitle">Umple ecranul cu fundaluri după o perioadă fără activitate pe telecomandă</string>
@@ -400,7 +400,7 @@
     <string name="appearance_app_icon_picker_title">Alege pictograma &amp; bannerul</string>
     <string name="appearance_app_icon_picker_subtitle">Fiecare stil include o pictogramă pătrată și un banner TV potrivite</string>
     <string name="appearance_app_icon_confirmation_title">Schimbi pictograma aplicației?</string>
-    <string name="appearance_app_icon_confirmation_message">Schimbarea la %1$s va închide Nuvio. Bannerul TV poate necesita repornirea dispozitivului pentru a se actualiza. Selectează OK pentru a continua.</string>
+    <string name="appearance_app_icon_confirmation_message">Schimbarea la %1$s va închide Kalyflix. Bannerul TV poate necesita repornirea dispozitivului pentru a se actualiza. Selectează OK pentru a continua.</string>
     <string name="appearance_app_icon_change_failed">Pictograma și bannerul nu au putut fi schimbate. Încearcă din nou.</string>
     <string name="appearance_app_icon_original">Original</string>
     <string name="appearance_app_icon_arctic_blue">Albastru arctic</string>
@@ -495,7 +495,7 @@
     <string name="tracking_accounts_title">Conturi</string>
     <string name="tracking_accounts_subtitle">Conectează și gestionează serviciile de urmărire</string>
     <string name="tracking_sources_title">Surse</string>
-    <string name="tracking_sources_subtitle">Alege de unde citește Nuvio biblioteca și progresul de vizionare. Redarea trimite scrobble către toate serviciile conectate.</string>
+    <string name="tracking_sources_subtitle">Alege de unde citește Kalyflix biblioteca și progresul de vizionare. Redarea trimite scrobble către toate serviciile conectate.</string>
     <string name="tracking_trakt_features_title">Funcții Trakt</string>
     <string name="tracking_trakt_features_subtitle">Istoric, recenzii și recomandări specifice Trakt</string>
     <string name="tracking_simkl_features_title">Funcții Simkl</string>
@@ -533,8 +533,8 @@
     <string name="tracking_status_connecting">Se conectează</string>
     <string name="tracking_finish_connection">Finalizează aprobarea conexiunii</string>
     <string name="tracking_connecting_provider">Se pornește conexiunea %1$s…</string>
-    <string name="tracking_watch_progress_dialog_subtitle">Alege serviciul din care citește Nuvio progresul și Continuă vizionarea. Scrobbling-ul rămâne activ pentru toate serviciile conectate.</string>
-    <string name="tracking_library_source_dialog_subtitle">Alege serviciul din care citește Nuvio Biblioteca ta. Redarea trimite scrobble către toate serviciile conectate.</string>
+    <string name="tracking_watch_progress_dialog_subtitle">Alege serviciul din care citește Kalyflix progresul și Continuă vizionarea. Scrobbling-ul rămâne activ pentru toate serviciile conectate.</string>
+    <string name="tracking_library_source_dialog_subtitle">Alege serviciul din care citește Kalyflix Biblioteca ta. Redarea trimite scrobble către toate serviciile conectate.</string>
     <string name="tracking_trakt_progress_required">Disponibil când Trakt este sursa pentru progresul de vizionare</string>
     <string name="trakt_name">Trakt</string>
     <string name="simkl_name">Simkl</string>
@@ -544,7 +544,7 @@
     <string name="settings_advanced_subtitle">Performanță, navigare, cache și diagnosticare</string>
     <string name="experience_mode_essential">Esențial</string>
     <string name="experience_mode_advanced">Avansat</string>
-    <string name="experience_mode_choose_title">Alege experiența Nuvio</string>
+    <string name="experience_mode_choose_title">Alege experiența Kalyflix</string>
     <string name="experience_mode_choose_subtitle">Începe simplu sau deblochează toate personalizările. Poți schimba oricând.</string>
     <string name="experience_mode_essential_card_subtitle">Configurare rapidă, addon-uri, setări de bază pentru redare, Trakt și cont.</string>
     <string name="experience_mode_advanced_card_subtitle">Setări complete, controale de aranjament, ordinea cataloagelor, colecții, plugin-uri și diagnosticare.</string>
@@ -653,8 +653,8 @@
     <string name="buffer_safe_status">Sigur: în limita recomandată pentru dispozitivul tău.</string>
     <string name="buffer_unsafe_warning">Atenție: depășește limita sigură recomandată (%1$d MB) pentru dispozitivul tău %2$s. Poate provoca blocarea aplicației.</string>
     <string name="buffer_auto_limit_active">Limită sigură ajustată automat: %d MB</string>
-    <string name="advanced_nuvio_focus_scroll">Derulare focus Nuvio</string>
-    <string name="advanced_nuvio_focus_scroll_subtitle">Folosește animația și poziționarea personalizată Nuvio pentru derularea focusului.</string>
+    <string name="advanced_nuvio_focus_scroll">Derulare focus Kalyflix</string>
+    <string name="advanced_nuvio_focus_scroll_subtitle">Folosește animația și poziționarea personalizată Kalyflix pentru derularea focusului.</string>
     <string name="advanced_rgb565">Decodare imagini RGB565</string>
     <string name="advanced_rgb565_subtitle">Folosește culori pe 16 biți cu consum redus de memorie pentru imaginile opace eligibile. Modificarea repornește aplicația.</string>
     <string name="advanced_hardware_bitmaps">Decodare hardware a imaginilor</string>
@@ -822,7 +822,7 @@
     <string name="autoplay_fallback_next_source_blocked_by_engine_switch">Oprește schimbarea automată a motorului la eroare de pornire pentru a folosi această opțiune.</string>
     <string name="player_error_source_startup_timeout">Sursa nu a pornit în %1$d secunde.</string>
     <string name="playback_release_decoder_on_background">Eliberează decodorul în fundal</string>
-    <string name="playback_release_decoder_on_background_sub">Eliberează decodorul video când Nuvio trece în fundal. Activează dacă redarea dă eroare de decodor la revenirea în aplicație. Playerul se reîncarcă la revenire, inclusiv după screensaver.</string>
+    <string name="playback_release_decoder_on_background_sub">Eliberează decodorul video când Kalyflix trece în fundal. Activează dacă redarea dă eroare de decodor la revenirea în aplicație. Playerul se reîncarcă la revenire, inclusiv după screensaver.</string>
     <string name="playback_external_forward_subtitles">Trimite subtitrările către playerul extern</string>
     <string name="playback_external_forward_subtitles_sub">Descarcă subtitrările în limba ta preferată din addon-uri și le trimite către playerul extern.</string>
     <string name="playback_external_send_skip_segments">Trimite marcajele de intro și outro</string>
@@ -849,8 +849,8 @@
     <string name="playback_player_ask_desc">Alege playerul de fiecare dată</string>
     <string name="playback_player_auto">Automat (optim pentru conținut)</string>
     <string name="playback_player_auto_desc">ExoPlayer pentru Filme și Seriale · MPV pentru Anime</string>
-    <string name="playback_engine_exoplayer_desc">Cea mai bună compatibilitate cu funcțiile actuale Nuvio.</string>
-    <string name="playback_engine_mvplayer_desc">Folosește libmpv cu controalele OSD Nuvio. Experimental.</string>
+    <string name="playback_engine_exoplayer_desc">Cea mai bună compatibilitate cu funcțiile actuale Kalyflix.</string>
+    <string name="playback_engine_mvplayer_desc">Folosește libmpv cu controalele OSD Kalyflix. Experimental.</string>
 
     <string name="video_section">Video</string>
     <string name="playback_true_black_letterbox">Bare negre reale</string>
@@ -1613,13 +1613,13 @@
     <string name="trakt_watch_progress_source_trakt">Trakt</string>
     <string name="trakt_watch_progress_source_nuvio">Nuvio Sync</string>
     <string name="trakt_library_source_title">Sursă Bibliotecă</string>
-    <string name="trakt_library_source_subtitle">Alege ce sursă citește Nuvio pentru Biblioteca ta</string>
+    <string name="trakt_library_source_subtitle">Alege ce sursă citește Kalyflix pentru Biblioteca ta</string>
     <string name="trakt_library_source_dialog_title">Sursă Bibliotecă</string>
     <string name="trakt_library_source_dialog_subtitle">Alege unde să salvezi și să gestionezi elementele din bibliotecă</string>
     <string name="trakt_library_source_trakt">Trakt</string>
-    <string name="trakt_library_source_nuvio">Biblioteca Nuvio</string>
+    <string name="trakt_library_source_nuvio">Biblioteca Kalyflix</string>
     <string name="trakt_library_source_trakt_selected">Biblioteca Trakt selectată</string>
-    <string name="trakt_library_source_nuvio_selected">Biblioteca Nuvio selectată</string>
+    <string name="trakt_library_source_nuvio_selected">Biblioteca Kalyflix selectată</string>
     <string name="trakt_setting_on">Pornit</string>
     <string name="trakt_setting_off">Oprit</string>
     <string name="trakt_watch_progress_trakt_selected">Sursa de progres a fost setată la Trakt</string>
@@ -1652,7 +1652,7 @@
     <string name="trakt_stat_watched_hours">Ore vizionate</string>
     <string name="trakt_disconnect">Deconectează</string>
     <string name="trakt_disconnect_title">Deconectezi Trakt?</string>
-    <string name="trakt_disconnect_subtitle">Aceasta va deconecta contul tău Trakt de la Nuvio.</string>
+    <string name="trakt_disconnect_subtitle">Aceasta va deconecta contul tău Trakt de la Kalyflix.</string>
     <string name="trakt_login">Conectare</string>
     <string name="trakt_retry">Reîncearcă</string>
     <string name="trakt_back">Înapoi</string>
@@ -1822,7 +1822,7 @@
     <string name="addon_install_btn">Instalează</string>
     <string name="addon_install_success">%1$s a fost instalat</string>
     <string name="addon_tracking_consent_title">Addon de urmărire</string>
-    <string name="addon_tracking_consent_body">%1$s este un addon de urmărire. Nuvio îi va trimite activitatea ta: ce redai, pui pe pauză și oprești împreună cu poziția de redare, ce adaugi sau elimini din Bibliotecă și ce marchezi ca vizionat sau nevizionat. Aceste date părăsesc Nuvio și sunt gestionate de dezvoltatorul addon-ului și de serviciul la care se conectează.</string>
+    <string name="addon_tracking_consent_body">%1$s este un addon de urmărire. Kalyflix îi va trimite activitatea ta: ce redai, pui pe pauză și oprești împreună cu poziția de redare, ce adaugi sau elimini din Bibliotecă și ce marchezi ca vizionat sau nevizionat. Aceste date părăsesc Kalyflix și sunt gestionate de dezvoltatorul addon-ului și de serviciul la care se conectează.</string>
     <string name="addon_tracking_consent_checkbox">Sunt de acord să partajez activitatea de vizionare și Biblioteca cu acest addon</string>
     <string name="addon_tracking_consent_checked">Bifat</string>
     <string name="addon_tracking_consent_unchecked">Nebifat</string>
@@ -1894,7 +1894,7 @@
     <string name="stream_type_torrent">Torrent</string>
     <string name="stream_type_youtube">YouTube</string>
     <string name="p2p_consent_title">Streaming P2P</string>
-    <string name="p2p_consent_body">Acest stream folosește tehnologie peer-to-peer (P2P). Activând P2P, confirmi și ești de acord că:\n\n\u2022 Adresa ta IP va fi vizibilă pentru ceilalți utilizatori din rețea\n\u2022 Ești singurul responsabil pentru conținutul pe care îl accesezi\n\u2022 Confirmi că ai dreptul legal de a reda acest conținut în jurisdicția ta\n\u2022 Nuvio nu găzduiește, nu distribuie și nu controlează conținut P2P\n\u2022 Nuvio nu își asumă nicio răspundere pentru consecințele legale rezultate din folosirea streaming-ului P2P\n\nFolosești această funcție pe propriul risc. P2P poate fi dezactivat oricând din Setări.</string>
+    <string name="p2p_consent_body">Acest stream folosește tehnologie peer-to-peer (P2P). Activând P2P, confirmi și ești de acord că:\n\n\u2022 Adresa ta IP va fi vizibilă pentru ceilalți utilizatori din rețea\n\u2022 Ești singurul responsabil pentru conținutul pe care îl accesezi\n\u2022 Confirmi că ai dreptul legal de a reda acest conținut în jurisdicția ta\n\u2022 Kalyflix nu găzduiește, nu distribuie și nu controlează conținut P2P\n\u2022 Kalyflix nu își asumă nicio răspundere pentru consecințele legale rezultate din folosirea streaming-ului P2P\n\nFolosești această funcție pe propriul risc. P2P poate fi dezactivat oricând din Setări.</string>
     <string name="p2p_consent_enable">Activează P2P</string>
     <string name="p2p_consent_cancel">Anulează</string>
     <string name="settings_p2p_title">Streaming P2P</string>
@@ -2251,7 +2251,7 @@
     <string name="library_delete_subtitle">Aceasta elimină lista și toate elementele din ea de pe Trakt.</string>
     <string name="library_delete_confirm">Șterge</string>
     <string name="library_source_local">LOCAL</string>
-    <string name="library_source_nuvio">NUVIO</string>
+    <string name="library_source_nuvio">KALYFLIX</string>
     <string name="library_source_trakt">TRAKT</string>
     <string name="library_source_saved">Salvate</string>
     <string name="library_source_cloud">Cloud</string>
@@ -2491,7 +2491,7 @@
     <string name="catalog_see_all_empty_title">Nu există elemente disponibile</string>
     <string name="catalog_see_all_empty_subtitle">Încearcă un alt catalog sau revino mai târziu</string>
 
-    <string name="layout_selection_welcome">Bun venit în Nuvio</string>
+    <string name="layout_selection_welcome">Bun venit în Kalyflix</string>
     <string name="layout_selection_subtitle">Alege aranjamentul ecranului Acasă</string>
     <string name="layout_selection_continue">Continuă</string>
 
@@ -2693,7 +2693,7 @@
     <string name="cd_trailer_controls">Controale trailer</string>
     <string name="cd_seek_bar">Bară de derulare</string>
     <string name="cd_unlink">Dezasociază</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Kalyflix</string>
     <string name="cd_trakt_logo">Logo Trakt</string>
     <string name="cd_trakt_qr">QR activare Trakt</string>
     <string name="cd_imdb">IMDb</string>
@@ -2705,7 +2705,7 @@
     <string name="cd_expand">Extinde %1$s</string>
     <string name="cd_collapse">Restrânge %1$s</string>
     <string name="cd_qr_login">Cod QR de conectare</string>
-    <string name="cd_nuvio">Nuvio</string>
+    <string name="cd_nuvio">Kalyflix</string>
 
     <string name="debug_signin_success">Conectare reușită</string>
     <string name="debug_generate_description">Element %1$s generat pentru debug #%2$d</string>
@@ -2859,7 +2859,7 @@
     <string name="collections_editor_tmdb_list_helper">Exemplu: https://www.themoviedb.org/list/8504994 sau 8504994.</string>
     <string name="collections_editor_tmdb_person_id">ID persoană</string>
     <string name="collections_editor_tmdb_person_helper">Exemplu: https://www.themoviedb.org/person/31-tom-hanks sau 31.</string>
-    <string name="collections_editor_tmdb_title_helper">Afișat ca nume al rândului/filei. Dacă e gol, Nuvio generează unul din sursă.</string>
+    <string name="collections_editor_tmdb_title_helper">Afișat ca nume al rândului/filei. Dacă e gol, Kalyflix generează unul din sursă.</string>
     <string name="collections_editor_tmdb_quick_genres">Genuri rapide</string>
     <string name="collections_editor_tmdb_quick_languages">Limbi rapide</string>
     <string name="collections_editor_tmdb_quick_countries">Țări rapide</string>
@@ -3041,7 +3041,7 @@
     <string name="autoplay_regex_preset_no_remux_hdr">Fără REMUX/HDR</string>
 
     <!-- Playback settings sections -->
-    <string name="playback_player_internal_desc">Folosește playerul integrat al NuvioTV</string>
+    <string name="playback_player_internal_desc">Folosește playerul integrat al Kalyflix</string>
 
     <!-- Player runtime: torrent overlay + tracks -->
     <string name="player_torrent_peer_info">%1$d seeds · %2$d peers</string>
@@ -3146,9 +3146,9 @@
     <string name="simkl_visit">Vizitează Simkl</string>
     <string name="simkl_sync_info_action">Cum funcționează sincronizarea</string>
     <string name="simkl_sync_info_title">Cum funcționează sincronizarea Simkl</string>
-    <string name="simkl_sync_info_description">Nuvio verifică automat Simkl cel mult o dată la %1$d minute. Modificările făcute dintr-o altă aplicație sau de pe site-ul Simkl pot dura atât până apar.</string>
+    <string name="simkl_sync_info_description">Kalyflix verifică automat Simkl cel mult o dată la %1$d minute. Modificările făcute dintr-o altă aplicație sau de pe site-ul Simkl pot dura atât până apar.</string>
     <string name="simkl_sync_info_activity">La fiecare actualizare, aplicația verifică mai întâi dacă Simkl raportează modificări și descarcă doar actualizările. Acest lucru respectă regulile API Simkl, reduce traficul inutil și ajută la stabilitatea serviciului.</string>
-    <string name="simkl_sync_info_manual">Modificările făcute în Nuvio sunt trimise imediat către Simkl. Folosește Sincronizează acum ori de câte ori vrei ca Nuvio să verifice mai devreme modificările din cont.</string>
+    <string name="simkl_sync_info_manual">Modificările făcute în Kalyflix sunt trimise imediat către Simkl. Folosește Sincronizează acum ori de câte ori vrei ca Kalyflix să verifice mai devreme modificările din cont.</string>
     <string name="simkl_sync_info_library_statuses">Serialele aflate în listele On Hold sau Dropped din Simkl sunt ascunse din Continuă vizionarea. Rămân ascunse cât timp se află în oricare dintre aceste liste.</string>
     <string name="simkl_sync_info_docs">Citește ghidul de sincronizare Simkl</string>
     <string name="error_open_browser_failed">Nu s-a putut deschide browserul</string>

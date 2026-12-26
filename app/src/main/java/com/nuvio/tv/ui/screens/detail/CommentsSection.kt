@@ -1,5 +1,8 @@
 package com.nuvio.tv.ui.screens.detail
 
+import com.nuvio.tv.ui.theme.novoButtonShape
+import com.nuvio.tv.ui.theme.NovoTokens
+import com.nuvio.tv.ui.theme.novoOr
 import com.nuvio.tv.ui.util.isRtlLayout
 import com.nuvio.tv.ui.theme.NuvioTheme
 
@@ -367,6 +370,7 @@ fun CommentsSection(
                         color = NuvioTheme.colors.TextSecondary
                     )
                     Button(
+                        shape = novoButtonShape(),
                         onClick = onRetry,
                         modifier = Modifier
                             .focusRequester(firstItemFocusRequester)
@@ -492,6 +496,7 @@ private fun CommentModeButton(
     onClick: () -> Unit
 ) {
     Button(
+        shape = novoButtonShape(),
         onClick = onClick,
         modifier = Modifier
             .focusRequester(focusRequester)
@@ -611,7 +616,7 @@ private fun CommentCard(
 
 @Composable
 private fun CommentChip(text: String) {
-    val shape = RoundedCornerShape(999.dp)
+    val shape = novoOr(NovoTokens.shape, RoundedCornerShape(999.dp))
     Box(
         modifier = Modifier
             .background(
@@ -695,6 +700,7 @@ private fun EpisodeCommentPickerDialog(
                             Modifier
                         }
                         Button(
+                            shape = novoButtonShape(),
                             onClick = { onSeasonSelected(seasonNumber) },
                             modifier = seasonModifier.semantics {
                                 role = Role.Tab
@@ -743,6 +749,7 @@ private fun EpisodeCommentPickerDialog(
                         else -> Modifier.fillMaxWidth()
                     }
                     Button(
+                        shape = novoButtonShape(),
                         onClick = { onEpisodeSelected(episode) },
                         modifier = episodeModifier,
                         colors = ButtonDefaults.colors(

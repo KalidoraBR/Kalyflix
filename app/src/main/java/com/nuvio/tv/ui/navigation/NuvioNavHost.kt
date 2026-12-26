@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.navigation
 
+import com.nuvio.tv.ui.theme.NuvioSettingsTheme
 import com.nuvio.tv.ui.theme.NuvioMotion
 import com.nuvio.tv.ui.components.PlaybackAvailabilityProvider
 import com.nuvio.tv.ui.components.LocalPlaybackAvailability
@@ -28,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import com.nuvio.tv.ui.theme.LocalNovoLayout
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavHostController
@@ -114,6 +116,33 @@ private fun NavGraphBuilder.rootComposable(
     }
 }
 
+// KALYFLIX: um canal abre direto no player. Sem contentId ele nao entra no historico nem no Continuar assistindo.
+private fun liveChannelRoute(request: com.nuvio.tv.data.livetv.LiveOpenRequest): String {
+    val channel = request.channel
+    val stream = request.stream
+    return Screen.Player.createRoute(
+        streamUrl = stream.getStreamUrl().orEmpty(),
+        title = channel.name,
+        streamName = stream.name ?: stream.addonName,
+        headers = stream.behaviorHints?.proxyHeaders?.request,
+        contentType = com.nuvio.tv.domain.model.LIVE_PLAYBACK_TYPE,
+        contentName = channel.name,
+        logo = channel.logo,
+        videoId = channel.id,
+        filename = stream.behaviorHints?.filename,
+        addonName = stream.addonName,
+        addonLogo = stream.addonLogo,
+        streamDescription = stream.description,
+        clearKeys = stream.behaviorHints?.clearKeys,
+        streamType = stream.declaredType
+    )
+}
+
+// Telas de ajuste: no Piloto ficam com o visual padrao do Nuvio.
+private fun NavGraphBuilder.settingsComposable(route: String, content: @Composable () -> Unit) {
+    composable(route) { NuvioSettingsTheme(content) }
+}
+
 @Composable
 private fun PlaybackNavHost(
     navController: NavHostController,
@@ -130,6 +159,10 @@ private fun PlaybackNavHost(
             controller.isRenderingFor(HOME_HERO_TRAILER_OWNER) &&
             !controller.isPinned(HOME_HERO_TRAILER_OWNER)
     }
+
+    // Layout Novo: o que comecou no Continuar assistindo termina no Inicio, sem passar pelos episodios.
+    val novoLayout = LocalNovoLayout.current
+    fun backToHome(): Boolean = navController.popBackStack(Screen.Home.route, inclusive = false)
 
     fun isStreamToPlayer(from: String, to: String): Boolean {
         return from.startsWith("stream/") && to.startsWith("player/")
@@ -309,7 +342,8 @@ private fun PlaybackNavHost(
                             itemId = item.contentId(),
                             itemType = item.contentType(),
                             heroBackdropUrl = HeroBackdropState.consumeAndClear(),
-                            entryEpisodeFocus = episode?.let { DetailEntryEpisodeFocus(it.videoId, it.season, it.episode) }
+                            // Layout Novo: "Ver detalhes" abre a pagina do titulo, nao a tela de episodios.
+                            entryEpisodeFocus = episode?.takeIf { !novoLayout }?.let { DetailEntryEpisodeFocus(it.videoId, it.season, it.episode) }
                         )
                     )
                 },
@@ -669,7 +703,8 @@ private fun PlaybackNavHost(
                 onSourceSelectionRestoreHandled = {
                     streamSavedState[SOURCE_SELECTION_RESTORE_STATE_KEY] = false
                 },
-                onBackPress = {
+                onBackPress = onStreamBackPress@{
+                    if (novoLayout && returnToHomeOnBack && backToHome()) return@onStreamBackPress
                     val streamContentType = streamArgs?.getString("contentType").orEmpty()
                     val streamContentId = streamArgs?.getString("contentId").orEmpty()
                     val season = streamArgs?.getString("season")?.toIntOrNull()
@@ -1032,6 +1067,7 @@ private fun PlaybackNavHost(
                     val focusSeason = currentSeason ?: initialSeason
                     val focusEpisode = currentEpisode ?: initialEpisode
                     fun returnToDetail() {
+                        if (novoLayout && returnToHomeOnBack && backToHome()) return
                         val detailEntry = navController.currentBackStack.value
                             .lastOrNull {
                                 val itemId = it.arguments?.getString("itemId").orEmpty()
@@ -1164,7 +1200,7 @@ private fun PlaybackNavHost(
                         navController.navigate(route) {
                             popUpTo(Screen.Player.route) { inclusive = true }
                         }
-                    } else {
+                    } else if (!(novoLayout && returnToHomeOnBack && backToHome())) {
                         if (exitReason == PlayerExitReason.StillWatchingPrompt) {
                             val detailEntry = navController.currentBackStack.value
                                 .lastOrNull { it.destination.route?.startsWith("detail/") == true }
@@ -1260,8 +1296,15 @@ private fun PlaybackNavHost(
                     )
                 },
                 onOpenPartyMedia = ::openPartyMedia,
+                onOpenLiveChannel = { request ->
+                    navController.navigate(liveChannelRoute(request)) {
+                        popUpTo(Screen.Player.route) { inclusive = true }
+                    }
+                },
                 onPlaybackErrorBack = {
-                    val returnedToStream = popBackToStream()
+                    // Um canal volta para a guia: ele nao tem tela de fontes nem de titulo.
+                    val fromGuide = navController.previousBackStackEntry?.destination?.route == Screen.LiveTv.route
+                    val returnedToStream = if (fromGuide) navController.popBackStack() else popBackToStream()
                     if (!returnedToStream) {
                         val args = backStackEntry.arguments
                         val videoId = args?.getString("videoId").orEmpty()
@@ -1361,6 +1404,12 @@ private fun PlaybackNavHost(
             )
         }
 
+        rootComposable(Screen.LiveTv.route) {
+            com.nuvio.tv.ui.screens.livetv.LiveTvScreen(
+                onOpen = { request -> navController.navigate(liveChannelRoute(request)) }
+            )
+        }
+
         rootComposable(Screen.Library.route) {
             LibraryScreen(
                 showBuiltInHeader = !hideBuiltInHeaders,
@@ -1395,22 +1444,24 @@ private fun PlaybackNavHost(
         }
 
         rootComposable(Screen.Settings.route) {
-            SettingsScreen(
-                showBuiltInHeader = !hideBuiltInHeaders,
-                onNavigateToAddons = { navController.navigate(Screen.AddonManager.route) },
-                onNavigateToPlugins = { navController.navigate(Screen.Plugins.route) },
-                onNavigateToCatalogOrder = { navController.navigate(Screen.CatalogOrder.route) },
-                onNavigateToCollections = { navController.navigate(Screen.Collections.route) },
-                onNavigateToAuthQrSignIn = { navController.navigate(Screen.AuthQrSignIn.route) },
-                onNavigateToManageProfiles = { navController.navigate(Screen.ManageProfiles.route) },
-                onNavigateToSupportersContributors = {
-                    navController.navigate(Screen.SupportersContributors.route)
-                },
-                onNavigateToLicensesAttributions = {
-                    navController.navigate(Screen.LicensesAttributions.route)
-                },
-                onNavigateToWatchParty = { navController.navigate(Screen.WatchParty.createRoute()) }
-            )
+            NuvioSettingsTheme {
+                SettingsScreen(
+                    showBuiltInHeader = !hideBuiltInHeaders,
+                    onNavigateToAddons = { navController.navigate(Screen.AddonManager.route) },
+                    onNavigateToPlugins = { navController.navigate(Screen.Plugins.route) },
+                    onNavigateToCatalogOrder = { navController.navigate(Screen.CatalogOrder.route) },
+                    onNavigateToCollections = { navController.navigate(Screen.Collections.route) },
+                    onNavigateToAuthQrSignIn = { navController.navigate(Screen.AuthQrSignIn.route) },
+                    onNavigateToManageProfiles = { navController.navigate(Screen.ManageProfiles.route) },
+                    onNavigateToSupportersContributors = {
+                        navController.navigate(Screen.SupportersContributors.route)
+                    },
+                    onNavigateToLicensesAttributions = {
+                        navController.navigate(Screen.LicensesAttributions.route)
+                    },
+                    onNavigateToWatchParty = { navController.navigate(Screen.WatchParty.createRoute()) }
+                )
+            }
         }
 
         composable(
@@ -1437,31 +1488,31 @@ private fun PlaybackNavHost(
             )
         }
 
-        composable(Screen.Tracking.route) {
+        settingsComposable(Screen.Tracking.route) {
             TrackingSettingsScreen(
                 onBackPress = { navController.popBackStack() }
             )
         }
 
-        composable(Screen.TmdbSettings.route) {
+        settingsComposable(Screen.TmdbSettings.route) {
             TmdbSettingsScreen(
                 onBackPress = { navController.popBackStack() }
             )
         }
 
-        composable(Screen.ThemeSettings.route) {
+        settingsComposable(Screen.ThemeSettings.route) {
             ThemeSettingsScreen(
                 onBackPress = { navController.popBackStack() }
             )
         }
 
-        composable(Screen.PlaybackSettings.route) {
+        settingsComposable(Screen.PlaybackSettings.route) {
             PlaybackSettingsScreen(
                 onBackPress = { navController.popBackStack() }
             )
         }
 
-        composable(Screen.About.route) {
+        settingsComposable(Screen.About.route) {
             AboutScreen(
                 onBackPress = { navController.popBackStack() },
                 onNavigateToSupportersContributors = {
@@ -1474,33 +1525,33 @@ private fun PlaybackNavHost(
         }
 
         if (AppFeaturePolicy.supportNuvioEnabled) {
-            composable(Screen.SupportersContributors.route) {
+            settingsComposable(Screen.SupportersContributors.route) {
                 SupportersContributorsScreen(
                     onBackPress = { navController.popBackStack() }
                 )
             }
         }
 
-        composable(Screen.LicensesAttributions.route) {
+        settingsComposable(Screen.LicensesAttributions.route) {
             LicensesAttributionsScreen(
                 onBackPress = { navController.popBackStack() }
             )
         }
 
-        composable(Screen.AddonManager.route) {
+        settingsComposable(Screen.AddonManager.route) {
             AddonManagerScreen(
                 showBuiltInHeader = !hideBuiltInHeaders,
                 onBackPress = { navController.popBackStack() }
             )
         }
 
-        composable(Screen.CatalogOrder.route) {
+        settingsComposable(Screen.CatalogOrder.route) {
             CatalogOrderScreen(
                 onBackPress = { navController.popBackStack() }
             )
         }
 
-        composable(Screen.Collections.route) {
+        settingsComposable(Screen.Collections.route) {
             com.nuvio.tv.ui.screens.collection.CollectionManagementScreen(
                 onNavigateToEditor = { collectionId ->
                     navController.navigate(Screen.CollectionEditor.createRoute(collectionId))
@@ -1541,7 +1592,7 @@ private fun PlaybackNavHost(
         }
 
         if (AppFeaturePolicy.pluginsEnabled) {
-            composable(Screen.Plugins.route) {
+            settingsComposable(Screen.Plugins.route) {
                 PluginScreen(
                     onBackPress = { navController.popBackStack() }
                 )
@@ -1566,7 +1617,7 @@ private fun PlaybackNavHost(
             )
         }
 
-        composable(Screen.LayoutSettings.route) {
+        settingsComposable(Screen.LayoutSettings.route) {
             LayoutSettingsScreen(
                 onBackPress = { navController.popBackStack() }
             )

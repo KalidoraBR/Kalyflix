@@ -1,5 +1,9 @@
 package com.nuvio.tv.ui.screens.detail
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import com.nuvio.tv.ui.theme.LocalNovoLayout
 import com.nuvio.tv.core.util.formatRuntimeMinutes
 import com.nuvio.tv.ui.theme.NuvioMotion
@@ -146,8 +150,13 @@ fun HeroContentSection(
     onPlayFocusRestored: () -> Unit = {},
     onShowFullDescription: () -> Unit = {},
     onTruncationChanged: (Boolean) -> Unit = {},
-    /** So no layout Novo: a linha "Episodios" e "Assistir do comeco". */
+    /** So no layout Novo: as linhas "Episodios", "Fontes" e "Assistir do comeco". */
+    onShowSources: (() -> Unit)? = null,
     onShowEpisodes: (() -> Unit)? = null,
+    episodesButtonFocusRequester: FocusRequester? = null,
+    onShowInfo: (() -> Unit)? = null,
+    moreButtonFocusRequester: FocusRequester? = null,
+    seasonCount: Int = 0,
     onStartFromBeginning: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -157,86 +166,119 @@ fun HeroContentSection(
         }
         val progress = nextToWatch?.watchProgress?.takeIf { nextToWatch.isResume && it.isInProgress() }
         val canMarkWatched = meta.isWatchedAsOneItem() || meta.isSeriesWithWatchableEpisodes()
+        val season = nextToWatch?.nextSeason
+        val episode = nextToWatch?.nextEpisode
+        val playText = when {
+            !isPlayEnabled -> stringResource(R.string.playback_unavailable)
+            nextToWatch == null -> stringResource(R.string.hero_play)
+            season == null || episode == null || episodeShuffle.enabled -> nextToWatch.displayText
+            else -> stringResource(if (nextToWatch.isResume) R.string.detail_btn_resume else R.string.hero_play) +
+                " \u00B7 " + stringResource(R.string.novo_detail_code, season, episode)
+        }
         val actions = buildList {
             add(
                 NovoHeroAction(
-                    text = if (isPlayEnabled) nextToWatch?.displayText ?: stringResource(R.string.hero_play)
-                    else stringResource(R.string.playback_unavailable),
+                    text = playText,
+                    icon = R.raw.novo_ic_play,
                     onClick = onPlayClick,
                     onLongPress = onPlayLongPress,
                     enabled = isPlayEnabled,
                     progress = progress?.progressPercentage,
-                    trailing = progress?.takeIf { it.duration > 0L }?.let {
-                        "-" + com.nuvio.tv.ui.screens.player.formatTime((it.duration - it.position).coerceAtLeast(0L))
-                    },
+                    trailing = progress?.let(::remainingRuntime),
                     focusRequester = playButtonFocusRequester
                 )
             )
             if (onShowEpisodes != null) {
-                add(NovoHeroAction(stringResource(R.string.episodes_panel_title), onShowEpisodes))
+                add(
+                    NovoHeroAction(
+                        stringResource(R.string.episodes_panel_title), R.raw.novo_ic_list_video, onShowEpisodes,
+                        focusRequester = episodesButtonFocusRequester
+                    )
+                )
+            }
+            if (onShowSources != null) {
+                add(NovoHeroAction(stringResource(R.string.novo_detail_sources), R.raw.novo_ic_layers, onShowSources))
             }
             if (progress != null && onStartFromBeginning != null) {
                 add(
                     NovoHeroAction(
-                        stringResource(R.string.cw_action_start_from_beginning), onStartFromBeginning,
-                        enabled = isPlayEnabled
+                        stringResource(R.string.cw_action_start_from_beginning), R.raw.novo_ic_rotate_ccw_clock,
+                        onStartFromBeginning, enabled = isPlayEnabled
                     )
                 )
             }
-            if (trailerAvailable) add(NovoHeroAction(stringResource(R.string.hero_play_trailer), onTrailerClick))
+            if (trailerAvailable) {
+                add(NovoHeroAction(stringResource(R.string.novo_detail_trailer), R.raw.novo_ic_clapperboard, onTrailerClick))
+            }
             add(
                 NovoHeroAction(
-                    text = stringResource(
-                        if (isInLibrary) R.string.hero_remove_from_library else R.string.hero_add_to_library
-                    ),
+                    text = stringResource(if (isInLibrary) R.string.novo_detail_list_in else R.string.novo_detail_list_add),
+                    icon = if (isInLibrary) R.raw.novo_ic_check else R.raw.novo_ic_plus,
                     onClick = onToggleLibrary,
                     onLongPress = onLibraryLongPress
                 )
             )
+            if (ratingState.isAvailable) {
+                add(NovoHeroAction(stringResource(R.string.novo_detail_rate), R.raw.novo_ic_star, onRateClick))
+            }
+        }
+        val moreActions = buildList {
+            if (onShowInfo != null) {
+                add(NovoHeroAction(stringResource(R.string.novo_detail_info), R.raw.novo_ic_users, onShowInfo))
+            }
             if (canMarkWatched) {
                 add(
                     NovoHeroAction(
                         text = stringResource(
                             if (isMovieWatched) R.string.hero_mark_unwatched else R.string.hero_mark_watched
                         ),
+                        icon = if (isMovieWatched) R.raw.novo_ic_eye_off else R.raw.novo_ic_eye,
                         onClick = onToggleMovieWatched,
                         enabled = !isMovieWatchedPending
                     )
                 )
             }
-            if (ratingState.isAvailable) {
-                add(NovoHeroAction(stringResource(R.string.novo_detail_rate), onRateClick))
+            if (onChangeArtClick != null) {
+                add(NovoHeroAction(stringResource(R.string.novo_detail_change_art), R.raw.novo_ic_image, onChangeArtClick))
+            }
+            if (!meta.description.isNullOrBlank()) {
+                add(NovoHeroAction(stringResource(R.string.novo_detail_synopsis), R.raw.novo_ic_file_text, onShowFullDescription))
             }
             if (showRandomEpisodeButton) {
                 add(
                     NovoHeroAction(
                         text = stringResource(
-                            if (episodeShuffle.enabled) R.string.shuffle_stop else R.string.random_episode_title
+                            if (episodeShuffle.enabled) R.string.shuffle_stop else R.string.novo_detail_random
                         ),
-                        onClick = { if (!shuffleActionPending) onRandomEpisodeClick() },
-                        focusRequester = randomEpisodeFocusRequester
+                        icon = R.raw.novo_ic_shuffle,
+                        onClick = { if (!shuffleActionPending) onRandomEpisodeClick() }
                     )
                 )
             }
-            if (onChangeArtClick != null) {
-                add(NovoHeroAction(stringResource(R.string.novo_detail_change_art), onChangeArtClick))
-            }
         }
-        val info = listOfNotNull(
-            formatYearRange(meta.releaseInfo),
-            meta.ageRating?.trim()?.takeIf { it.isNotEmpty() },
-            meta.runtime?.let { formatRuntime(it) },
-            meta.imdbRating?.takeUnless { hideMetaInfoImdb }?.let { "IMDb " + String.format(Locale.US, "%.1f", it) },
-            tmdbRating?.let { "TMDB " + (it * 10).toInt() + "%" }
-        )
+        val density = LocalDensity.current
         NovoHero(
             meta = meta,
-            infoItems = info,
+            year = formatYearRange(meta.releaseInfo)?.trimEnd(' ', '-', '\u2013'),
+            detail = if (seasonCount > 0) pluralStringResource(R.plurals.novo_detail_seasons, seasonCount, seasonCount)
+            else meta.runtime?.let { formatRuntime(it) },
+            imdbRating = meta.imdbRating?.takeUnless { hideMetaInfoImdb }
+                ?.let { String.format(Locale.getDefault(), "%.1f", it) },
+            ratings = mdbListRatings?.takeUnless { it.isEmpty() }?.let { ratings ->
+                {
+                    // A fileira de notas do app, no tamanho da linha de dados.
+                    CompositionLocalProvider(
+                        LocalDensity provides Density(density.density * 0.62f, density.fontScale)
+                    ) {
+                        MDBListRatingsRow(ratings = ratings, order = mdbListRatingOrder)
+                    }
+                }
+            },
             actions = actions,
+            moreActions = moreActions,
+            moreFocusRequester = moreButtonFocusRequester,
             onFocused = onHeroActionFocused,
-            onShowFullDescription = onShowFullDescription,
-            onLeaveDown = onShowEpisodes,
-            modifier = Modifier.height(maxOf(540.dp, LocalConfiguration.current.screenHeightDp.dp))
+            height = maxOf(540.dp, LocalConfiguration.current.screenHeightDp.dp)
         )
         return
     }

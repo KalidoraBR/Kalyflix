@@ -22,15 +22,53 @@ class NightModeAudioProcessorTest {
     private val levels = listOf(NightMode.LIGHT, NightMode.MEDIUM, NightMode.STRONG)
 
     @Test
-    fun `full scale is never lifted`() {
+    fun `full scale is held down by the preset cut`() {
+        assertEquals(-2f, NightModeAudioProcessor.liftDb(NightMode.LIGHT, 1f), 0.01f)
+        assertEquals(-4f, NightModeAudioProcessor.liftDb(NightMode.MEDIUM, 1f), 0.01f)
+        assertEquals(-6f, NightModeAudioProcessor.liftDb(NightMode.STRONG, 1f), 0.01f)
+    }
+
+    @Test
+    fun `only loud passages end up below their mixed level`() {
         levels.forEach { mode ->
-            assertEquals("$mode", 0f, NightModeAudioProcessor.liftDb(mode, 1f), 0.01f)
+            var db = -80f
+            while (db <= -8f) {
+                val lift = NightModeAudioProcessor.liftDb(mode, dbToLevel(db))
+                assertTrue("$mode at $db dB: $lift", lift >= -0.0001f)
+                db += 0.25f
+            }
+        }
+    }
+
+    @Test
+    fun `louder input still comes out at least as loud`() {
+        levels.forEach { mode ->
+            var previous = -Float.MAX_VALUE
+            var db = -80f
+            while (db <= 0f) {
+                val out = db + NightModeAudioProcessor.liftDb(mode, dbToLevel(db))
+                assertTrue("$mode at $db dB", out >= previous - 0.0001f)
+                previous = out
+                db += 0.25f
+            }
+        }
+    }
+
+    @Test
+    fun `processed loud tone settles at the preset cut`() {
+        val cuts = mapOf(NightMode.LIGHT to -2f, NightMode.MEDIUM to -4f, NightMode.STRONG to -6f)
+        cuts.forEach { (mode, cut) ->
+            val input = sine(peakDb = 0f, seconds = 2f)
+            val output = process(activeProcessor(mode), input)
+            val second = SAMPLE_RATE * CHANNELS
+            val change = rmsDb(output.copyOfRange(second, 2 * second)) - rmsDb(input.copyOfRange(second, 2 * second))
+            assertEquals("$mode", cut, change, 0.5f)
         }
     }
 
     @Test
     fun `quiet passages get the full lift`() {
-        val quiet = dbToLevel(-30f)
+        val quiet = dbToLevel(-35f)
         assertEquals(6f, NightModeAudioProcessor.liftDb(NightMode.LIGHT, quiet), 0.01f)
         assertEquals(10f, NightModeAudioProcessor.liftDb(NightMode.MEDIUM, quiet), 0.01f)
         assertEquals(15f, NightModeAudioProcessor.liftDb(NightMode.STRONG, quiet), 0.01f)
@@ -40,7 +78,7 @@ class NightModeAudioProcessorTest {
     fun `lift fades out near silence`() {
         levels.forEach { mode ->
             assertEquals("$mode", 0f, NightModeAudioProcessor.liftDb(mode, dbToLevel(-70f)), 0.01f)
-            val full = NightModeAudioProcessor.liftDb(mode, dbToLevel(-30f))
+            val full = NightModeAudioProcessor.liftDb(mode, dbToLevel(-35f))
             val halfway = NightModeAudioProcessor.liftDb(mode, dbToLevel(-57.5f))
             assertEquals("$mode", full / 2f, halfway, 0.01f)
         }
@@ -95,7 +133,7 @@ class NightModeAudioProcessorTest {
     fun `mpv gets the same curve and nothing when off`() {
         assertEquals("", mpvDialogueBoostFilter(NightMode.OFF))
         val medium = mpvDialogueBoostFilter(NightMode.MEDIUM)
-        assertTrue(medium, "threshold=0.1778:ratio=3" in medium && "makeup=3.1623" in medium)
+        assertTrue(medium, "threshold=0.0891:ratio=3" in medium && "makeup=3.1623" in medium)
         assertTrue(medium, "alimiter=limit=0.891" in medium)
     }
 

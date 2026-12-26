@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.ui.theme.playerRadii
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 import androidx.compose.foundation.layout.Arrangement
@@ -71,7 +72,8 @@ fun PauseOverlay(
     description: String?,
     cast: List<MetaCastMember>,
     modifier: Modifier = Modifier,
-    showClock: Boolean = true
+    showClock: Boolean = true,
+    technicalRow: (@Composable () -> Unit)? = null
 ) {
     var selectedCastMember by remember { mutableStateOf<MetaCastMember?>(null) }
 
@@ -85,7 +87,8 @@ fun PauseOverlay(
             start = NuvioTheme.spacing.huge,
             end = NuvioTheme.spacing.huge,
             top = 40.dp,
-            bottom = 120.dp
+            // As insignias ocupam o rodape, embaixo do elenco.
+            bottom = if (technicalRow != null) 48.dp else 120.dp
         ),
         topEndContent = {
             if (showClock) {
@@ -113,6 +116,7 @@ fun PauseOverlay(
                     type = type,
                     description = description,
                     cast = cast,
+                    technicalRow = technicalRow,
                     onCastSelected = { selectedCastMember = it }
                 )
             }
@@ -157,6 +161,7 @@ private fun PauseMetadataView(
     type: String?,
     description: String?,
     cast: List<MetaCastMember>,
+    technicalRow: (@Composable () -> Unit)?,
     onCastSelected: (MetaCastMember) -> Unit
 ) {
     Column(
@@ -275,6 +280,10 @@ private fun PauseMetadataView(
                     }
                 )
             }
+
+            if (technicalRow != null) {
+                Box(modifier = Modifier.padding(top = 30.dp)) { technicalRow() }
+            }
         }
     }
 }
@@ -290,7 +299,7 @@ private fun CastChip(
             containerColor = Color.White.copy(alpha = 0.1f),
             focusedContainerColor = Color.White.copy(alpha = 0.18f)
         ),
-        shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.md))
+        shape = CardDefaults.shape(shape = RoundedCornerShape(playerRadii.md))
     ) {
         Text(
             text = member.name,
@@ -350,7 +359,7 @@ private fun CastDetailView(
                     contentDescription = member.name,
                     modifier = Modifier
                         .size(width = 160.dp, height = 240.dp)
-                        .clip(RoundedCornerShape(NuvioTheme.radii.xl)),
+                        .clip(RoundedCornerShape(playerRadii.xl)),
                     contentScale = ContentScale.Crop
                 )
 

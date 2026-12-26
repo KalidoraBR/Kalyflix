@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Kalyflix</string>
     <string name="tv_channel_continue_watching">Continuar Assistindo</string>
     <string name="type_movie">Filme</string>
     <string name="type_movies">Filmes</string>
@@ -98,7 +98,7 @@
 
     <string name="home_no_addons">Nenhum addon instalado. Adicione um para começar.</string>
     <string name="home_no_catalog_addons">Nenhum addon de catálogo instalado. Instale um para ver conteúdos.</string>
-    <string name="auth_notice_nuvio_logged_out">Você foi desconectado do Nuvio. Faça login novamente.</string>
+    <string name="auth_notice_nuvio_logged_out">Você foi desconectado do Kalyflix. Faça login novamente.</string>
     <string name="auth_notice_trakt_logged_out">Você foi desconectado do Trakt. Reconecte-se.</string>
     <string name="error_generic">Ocorreu um erro</string>
 
@@ -386,7 +386,7 @@
     <string name="appearance_settings_style">Estilo das Configurações</string>
     <string name="appearance_settings_style_subtitle">Escolha como deseja visualizar as telas de configuração</string>
     <string name="appearance_launcher_artwork">Arte do App</string>
-    <string name="appearance_launcher_artwork_subtitle">Escolha como o Nuvio aparece na tela inicial da sua TV</string>
+    <string name="appearance_launcher_artwork_subtitle">Escolha como o Kalyflix aparece na tela inicial da sua TV</string>
     <string name="ambient_mode_title">Modo Ambiente</string>
     <string name="ambient_mode_subtitle">Exiba artes dos seus catálogos enquanto a TV estiver em espera</string>
     <string name="ambient_mode_enabled_subtitle">Preencha a tela com planos de fundo após um período sem usar o controle remoto</string>
@@ -406,7 +406,7 @@
     <string name="appearance_app_icon_picker_title">Escolher Ícone e Banner</string>
     <string name="appearance_app_icon_picker_subtitle">Cada estilo vem com um ícone quadrado e um banner para TV combinando</string>
     <string name="appearance_app_icon_confirmation_title">Trocar Ícone do App?</string>
-    <string name="appearance_app_icon_confirmation_message">Ao mudar para %1$s o Nuvio será fechado. O banner da TV pode precisar que você reinicie o aparelho para atualizar. Selecione OK para continuar.</string>
+    <string name="appearance_app_icon_confirmation_message">Ao mudar para %1$s o Kalyflix será fechado. O banner da TV pode precisar que você reinicie o aparelho para atualizar. Selecione OK para continuar.</string>
     <string name="appearance_app_icon_change_failed">Não foi possível trocar o ícone e o banner. Tente novamente.</string>
     <string name="appearance_app_icon_original">Original</string>
     <string name="appearance_app_icon_arctic_blue">Azul Ártico</string>
@@ -504,7 +504,7 @@
     <string name="tracking_accounts_title">Contas</string>
     <string name="tracking_accounts_subtitle">Conectar e gerenciar serviços de rastreamento</string>
     <string name="tracking_sources_title">Fontes</string>
-    <string name="tracking_sources_subtitle">Escolha de onde o Nuvio lê sua biblioteca e progresso de reprodução. O scrobbling é enviado para todos os serviços conectados.</string>
+    <string name="tracking_sources_subtitle">Escolha de onde o Kalyflix lê sua biblioteca e progresso de reprodução. O scrobbling é enviado para todos os serviços conectados.</string>
     <string name="tracking_trakt_features_title">Recursos do Trakt</string>
     <string name="tracking_trakt_features_subtitle">Histórico, avaliações e recomendações específicas do Trakt</string>
     <string name="tracking_simkl_features_title">Recursos do Simkl</string>
@@ -542,8 +542,8 @@
     <string name="tracking_status_connecting">Conectando</string>
     <string name="tracking_finish_connection">Finalizar aprovação da conexão</string>
     <string name="tracking_connecting_provider">Iniciando conexão com %1$s…</string>
-    <string name="tracking_watch_progress_dialog_subtitle">Escolha o serviço que o Nuvio usa para retomar e Continuar Assistindo. O scrobbling permanece ativo para todos os serviços conectados.</string>
-    <string name="tracking_library_source_dialog_subtitle">Escolha o serviço que o Nuvio usa para sua Biblioteca. O scrobbling de reprodução é enviado para todos os serviços conectados.</string>
+    <string name="tracking_watch_progress_dialog_subtitle">Escolha o serviço que o Kalyflix usa para retomar e Continuar Assistindo. O scrobbling permanece ativo para todos os serviços conectados.</string>
+    <string name="tracking_library_source_dialog_subtitle">Escolha o serviço que o Kalyflix usa para sua Biblioteca. O scrobbling de reprodução é enviado para todos os serviços conectados.</string>
     <string name="tracking_trakt_progress_required">Disponível quando o Trakt é a fonte de Progresso de Assistidos</string>
     <string name="trakt_name">Trakt</string>
     <string name="simkl_name">Simkl</string>
@@ -553,7 +553,7 @@
     <string name="settings_advanced_subtitle">Desempenho, navegação, cache e diagnósticos</string>
     <string name="experience_mode_essential">Essencial</string>
     <string name="experience_mode_advanced">Avançado</string>
-    <string name="experience_mode_choose_title">Escolha sua experiência Nuvio</string>
+    <string name="experience_mode_choose_title">Escolha sua experiência Kalyflix</string>
     <string name="experience_mode_choose_subtitle">Simples ou completo, mude a qualquer hora</string>
     <string name="experience_mode_essential_card_subtitle">Configurações básicas, addons e Trakt</string>
     <string name="experience_mode_advanced_card_subtitle">Configurações, layout, catálogo e diagnósticos</string>
@@ -663,8 +663,8 @@
     <string name="buffer_safe_status">Seguro: Dentro do limite recomendado para o seu dispositivo.</string>
     <string name="buffer_unsafe_warning">Aviso: Excede o limite seguro recomendado (%1$d MB) para seu dispositivo %2$s. Pode causar travamentos no aplicativo.</string>
     <string name="buffer_auto_limit_active">Limite seguro autoajustado: %d MB</string>
-    <string name="advanced_nuvio_focus_scroll">Rolagem de foco Nuvio</string>
-    <string name="advanced_nuvio_focus_scroll_subtitle">Usa animação de foco personalizada do Nuvio</string>
+    <string name="advanced_nuvio_focus_scroll">Rolagem de foco Kalyflix</string>
+    <string name="advanced_nuvio_focus_scroll_subtitle">Usa animação de foco personalizada do Kalyflix</string>
     <string name="advanced_rgb565">Decodificação de imagem RGB565</string>
     <string name="advanced_rgb565_subtitle">Usa cores de 16 bits que ocupam menos memória em imagens opacas compatíveis. Ao mudar essa opção, o app será reiniciado.</string>
     <string name="advanced_hardware_bitmaps">Decodificação de imagens por hardware</string>
@@ -832,7 +832,7 @@
     <string name="autoplay_fallback_next_source_blocked_by_engine_switch">Desative a troca automática de mecanismo em erro de inicialização para usar isto.</string>
     <string name="player_error_source_startup_timeout">A fonte não iniciou em %1$d segundos.</string>
     <string name="playback_release_decoder_on_background">Liberar o decodificador em segundo plano</string>
-    <string name="playback_release_decoder_on_background_sub">Libera o decodificador de vídeo quando o Nuvio vai para segundo plano. Ative se a reprodução falhar com um erro de decodificador ao voltar para o app. O player é recarregado ao voltar, também depois do protetor de tela</string>
+    <string name="playback_release_decoder_on_background_sub">Libera o decodificador de vídeo quando o Kalyflix vai para segundo plano. Ative se a reprodução falhar com um erro de decodificador ao voltar para o app. O player é recarregado ao voltar, também depois do protetor de tela</string>
     <string name="playback_external_forward_subtitles">Enviar legendas ao player externo</string>
     <string name="playback_external_forward_subtitles_sub">Carrega automaticamente as legendas no seu idioma quando você escolhe assistir usando outro aplicativo de vídeo.</string>
     <string name="playback_external_send_skip_segments">Enviar marcadores de tempo de introdução e créditos</string>
@@ -859,8 +859,8 @@
     <string name="playback_player_ask_desc">Escolher player sempre</string>
     <string name="playback_player_auto">Automático (conforme o conteúdo)</string>
     <string name="playback_player_auto_desc">Usa ExoPlayer para filmes e séries e MPV para animes</string>
-    <string name="playback_engine_exoplayer_desc">Compatível com recursos atuais do Nuvio</string>
-    <string name="playback_engine_mvplayer_desc">Usa libmpv com OSD do Nuvio (Experimental)</string>
+    <string name="playback_engine_exoplayer_desc">Compatível com recursos atuais do Kalyflix</string>
+    <string name="playback_engine_mvplayer_desc">Usa libmpv com OSD do Kalyflix (Experimental)</string>
 
     <string name="video_section">Vídeo</string>
     <string name="playback_true_black_letterbox">Barras pretas reais</string>
@@ -1654,13 +1654,13 @@
     <string name="trakt_watch_progress_source_trakt">Trakt</string>
     <string name="trakt_watch_progress_source_nuvio">Nuvio Sync</string>
     <string name="trakt_library_source_title">Fonte para Biblioteca</string>
-    <string name="trakt_library_source_subtitle">Escolha qual fonte o Nuvio usa para sua Biblioteca</string>
+    <string name="trakt_library_source_subtitle">Escolha qual fonte o Kalyflix usa para sua Biblioteca</string>
     <string name="trakt_library_source_dialog_title">Fonte para Biblioteca</string>
     <string name="trakt_library_source_dialog_subtitle">Escolha onde salvar e gerenciar os itens da sua biblioteca</string>
     <string name="trakt_library_source_trakt">Trakt</string>
-    <string name="trakt_library_source_nuvio">Nuvio</string>
+    <string name="trakt_library_source_nuvio">Kalyflix</string>
     <string name="trakt_library_source_trakt_selected">Biblioteca Trakt selecionada</string>
-    <string name="trakt_library_source_nuvio_selected">Biblioteca Nuvio selecionada</string>
+    <string name="trakt_library_source_nuvio_selected">Biblioteca Kalyflix selecionada</string>
     <string name="trakt_setting_on">Ativado</string>
     <string name="trakt_setting_off">Desativado</string>
     <string name="trakt_watch_progress_trakt_selected">Fonte de progresso definida para Trakt</string>
@@ -1693,7 +1693,7 @@
     <string name="trakt_stat_watched_hours">Horas assistidas</string>
     <string name="trakt_disconnect">Desconectar</string>
     <string name="trakt_disconnect_title">Desconectar Trakt?</string>
-    <string name="trakt_disconnect_subtitle">Isso removerá sua conta Trakt do Nuvio.</string>
+    <string name="trakt_disconnect_subtitle">Isso removerá sua conta Trakt do Kalyflix.</string>
     <string name="trakt_login">Login</string>
     <string name="trakt_retry">Tentar novamente</string>
     <string name="trakt_back">Voltar</string>
@@ -1863,7 +1863,7 @@
     <string name="addon_install_btn">Instalar</string>
     <string name="addon_install_success">%1$s instalado com sucesso!</string>
     <string name="addon_tracking_consent_title">Addon de rastreamento</string>
-    <string name="addon_tracking_consent_body">%1$s é um addon de rastreamento. O Nuvio enviará a ele sua atividade: o que você reproduz, pausa e para, com a posição de reprodução, o que você adiciona ou remove da sua biblioteca e o que você marca como assistido ou não assistido. Esses dados saem do Nuvio e são tratados pelo desenvolvedor do addon e pelo serviço ao qual ele se conecta.</string>
+    <string name="addon_tracking_consent_body">%1$s é um addon de rastreamento. O Kalyflix enviará a ele sua atividade: o que você reproduz, pausa e para, com a posição de reprodução, o que você adiciona ou remove da sua biblioteca e o que você marca como assistido ou não assistido. Esses dados saem do Kalyflix e são tratados pelo desenvolvedor do addon e pelo serviço ao qual ele se conecta.</string>
     <string name="addon_tracking_consent_checkbox">Concordo em compartilhar minha atividade e minha biblioteca com este addon</string>
     <string name="addon_tracking_consent_checked">Marcado</string>
     <string name="addon_tracking_consent_unchecked">Não marcado</string>
@@ -1935,7 +1935,7 @@
     <string name="stream_type_torrent">Torrent</string>
     <string name="stream_type_youtube">YouTube</string>
     <string name="p2p_consent_title">Fontes P2P</string>
-    <string name="p2p_consent_body">Esta fonte usa tecnologia peer-to-peer (P2P). Ao habilitar o P2P, você reconhece e concorda que:\n\n\u2022 Seu endereço IP ficará visível para outros peers na rede\n\u2022 Você é o único responsável pelo conteúdo que acessa\n\u2022 Você confirma que possui o direito legal de transmitir este conteúdo em sua jurisdição\n\u2022 O Nuvio não hospeda, distribui ou controla nenhum conteúdo P2P\n\u2022 O Nuvio não se responsabiliza por quaisquer consequências legais decorrentes do uso de streaming P2P\n\nVocê usa este recurso inteiramente por sua conta e risco. O P2P pode ser desativado a qualquer momento nas Configurações.</string>
+    <string name="p2p_consent_body">Esta fonte usa tecnologia peer-to-peer (P2P). Ao habilitar o P2P, você reconhece e concorda que:\n\n\u2022 Seu endereço IP ficará visível para outros peers na rede\n\u2022 Você é o único responsável pelo conteúdo que acessa\n\u2022 Você confirma que possui o direito legal de transmitir este conteúdo em sua jurisdição\n\u2022 O Kalyflix não hospeda, distribui ou controla nenhum conteúdo P2P\n\u2022 O Kalyflix não se responsabiliza por quaisquer consequências legais decorrentes do uso de streaming P2P\n\nVocê usa este recurso inteiramente por sua conta e risco. O P2P pode ser desativado a qualquer momento nas Configurações.</string>
     <string name="p2p_consent_enable">Ativar P2P</string>
     <string name="p2p_consent_cancel">Cancelar</string>
     <string name="settings_p2p_title">Fonte P2P</string>
@@ -1994,10 +1994,12 @@
     <string name="playback_show_loading_status">Exibir status de carregamento</string>
     <string name="playback_show_loading_status_sub">Mostrar progresso passo a passo ao iniciar o player</string>
     <string name="player_sync_line">Sincronizar legenda com a fala</string>
+    <string name="subtitle_line_sync_title">Sincronizar pela fala</string>
+    <string name="subtitle_line_sync_hint">Aperte OK na fala, na hora em que você a ouvir</string>
     <string name="subtitle_timing_press_sync">Pressione Sincronizar ao ouvir a fala.</string>
     <string name="subtitle_timing_sync_button">Sincronizar</string>
     <string name="subtitle_timing_select_addon_first">Primeiro, selecione uma legenda de um addon.</string>
-    <string name="subtitle_auto_sync_select_addon_track">Selecione uma legenda de um addon para usar a sincronização automática.</string>
+    <string name="subtitle_auto_sync_select_addon_track">Escolha uma legenda de um addon para sincronizar pela fala.</string>
     <string name="subtitle_auto_sync_applied">Sincronia aplicada: %1$s</string>
     <string name="subtitle_timing_loading">Carregando falas da legenda…</string>
     <string name="subtitle_timing_no_lines_found">Nenhuma fala encontrada neste momento.</string>
@@ -2192,9 +2194,9 @@
     <string name="still_watching_setting_sub">Aviso após episódios auto-reproduzidos seguidos</string>
     <string name="still_watching_threshold_title">Limite de episódios</string>
     <string name="still_watching_threshold_sub">Número de episódios auto-reproduzidos antes do aviso</string>
-    <string name="skip_intro">Pular Abertura</string>
-    <string name="skip_ending">Pular Créditos</string>
-    <string name="skip_recap">Pular Resumo</string>
+    <string name="skip_intro">Pular abertura</string>
+    <string name="skip_ending">Pular créditos</string>
+    <string name="skip_recap">Pular resumo</string>
     <string name="skip_generic">Pular</string>
     <string name="display_mode_refresh">Taxa de atualização</string>
     <string name="display_mode_resolution">Resolução</string>
@@ -2315,7 +2317,7 @@
     <string name="library_delete_subtitle">Isso removerá a lista e todos os seus itens do Trakt.</string>
     <string name="library_delete_confirm">Excluir</string>
     <string name="library_source_local">LOCAL</string>
-    <string name="library_source_nuvio">NUVIO</string>
+    <string name="library_source_nuvio">KALYFLIX</string>
     <string name="library_source_trakt">TRAKT</string>
     <string name="library_source_saved">Salvos</string>
     <string name="library_source_cloud">Nuvem</string>
@@ -2556,7 +2558,7 @@
     <string name="catalog_see_all_empty_title">Nada por aqui</string>
     <string name="catalog_see_all_empty_subtitle">Tente outro catálogo ou volte mais tarde</string>
 
-    <string name="layout_selection_welcome">Bem-vindo ao Nuvio</string>
+    <string name="layout_selection_welcome">Bem-vindo ao Kalyflix</string>
     <string name="layout_selection_subtitle">Escolha o layout da sua tela inicial</string>
     <string name="layout_selection_continue">Continuar</string>
 
@@ -2765,7 +2767,7 @@
     <string name="cd_trailer_controls">Controles do trailer</string>
     <string name="cd_seek_bar">Barra de reprodução</string>
     <string name="cd_unlink">Desvincular</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Kalyflix</string>
     <string name="cd_trakt_logo">Logo Trakt</string>
     <string name="cd_trakt_qr">QR de ativação Trakt</string>
     <string name="cd_imdb">IMDb</string>
@@ -2777,7 +2779,7 @@
     <string name="cd_expand">Expandir %1$s</string>
     <string name="cd_collapse">Recolher %1$s</string>
     <string name="cd_qr_login">Código QR de login</string>
-    <string name="cd_nuvio">Nuvio</string>
+    <string name="cd_nuvio">Kalyflix</string>
 
     <string name="debug_signin_success">Login realizado com sucesso</string>
     <string name="debug_generate_description">Item %1$s gerado em debug #%2$d</string>
@@ -2931,7 +2933,7 @@
     <string name="collections_editor_tmdb_list_helper">Exemplo: https://www.themoviedb.org/list/8504994 ou 8504994.</string>
     <string name="collections_editor_tmdb_person_id">ID da pessoa</string>
     <string name="collections_editor_tmdb_person_helper">Exemplo: https://www.themoviedb.org/person/31-tom-hanks ou 31.</string>
-    <string name="collections_editor_tmdb_title_helper">Exibido como o nome da fileira/aba. Se estiver em branco, o Nuvio criará um baseado na fonte.</string>
+    <string name="collections_editor_tmdb_title_helper">Exibido como o nome da fileira/aba. Se estiver em branco, o Kalyflix criará um baseado na fonte.</string>
     <string name="collections_editor_tmdb_quick_genres">Gêneros rápidos</string>
     <string name="collections_editor_tmdb_quick_languages">Idiomas rápidos</string>
     <string name="collections_editor_tmdb_quick_countries">Países rápidos</string>
@@ -3113,7 +3115,7 @@
     <string name="autoplay_regex_preset_no_remux_hdr">Sem REMUX/HDR</string>
 
     <!-- Playback settings sections -->
-    <string name="playback_player_internal_desc">Usar player interno do NuvioTV</string>
+    <string name="playback_player_internal_desc">Usar player interno do Kalyflix</string>
 
     <!-- Player runtime: torrent overlay + tracks -->
     <string name="player_torrent_peer_info">%1$d seeds · %2$d peers</string>
@@ -3218,9 +3220,9 @@
     <string name="simkl_visit">Visitar Simkl</string>
     <string name="simkl_sync_info_action">Como funciona a sincronização</string>
     <string name="simkl_sync_info_title">Como funciona a sincronização do Simkl</string>
-    <string name="simkl_sync_info_description">O Nuvio verifica automaticamente o Simkl no máximo uma vez a cada %1$d minutos. Alterações feitas em outro app ou no site do Simkl podem levar esse tempo para aparecer.</string>
+    <string name="simkl_sync_info_description">O Kalyflix verifica automaticamente o Simkl no máximo uma vez a cada %1$d minutos. Alterações feitas em outro app ou no site do Simkl podem levar esse tempo para aparecer.</string>
     <string name="simkl_sync_info_activity">Cada atualização verifica primeiro se o Simkl reporta alguma mudança e baixa apenas as atualizações. Isso segue as regras da API do Simkl, reduz o uso desnecessário de dados e ajuda a manter o serviço estável.</string>
-    <string name="simkl_sync_info_manual">Alterações feitas no Nuvio são enviadas ao Simkl imediatamente. Use “Sincronizar agora” sempre que quiser que o Nuvio verifique mudanças remotas mais cedo.</string>
+    <string name="simkl_sync_info_manual">Alterações feitas no Kalyflix são enviadas ao Simkl imediatamente. Use “Sincronizar agora” sempre que quiser que o Kalyflix verifique mudanças remotas mais cedo.</string>
     <string name="simkl_sync_info_library_statuses">Séries colocadas nas listas “Em espera” ou “Abandonadas” do Simkl ficam ocultas em Continuar assistindo. Elas permanecem ocultas enquanto estiverem em uma dessas listas.</string>
     <string name="simkl_sync_info_docs">Leia o guia de sincronização do Simkl</string>
     <string name="error_open_browser_failed">Falha ao abrir o navegador</string>
@@ -3708,12 +3710,39 @@
     <string name="novo_player_restart">Do começo</string>
     <string name="novo_player_next">Próximo</string>
     <string name="novo_player_more">Mais</string>
+    <string name="novo_next_up">A seguir</string>
+    <string name="novo_stay_in_credits">Ficar nos créditos</string>
+    <string name="novo_watch_now">Assistir agora</string>
+    <string name="novo_logo_size_home">Tamanho do logo no Início</string>
+    <string name="novo_logo_size_title">Tamanho do logo na página do título</string>
+    <string name="novo_logo_size_episodes">Tamanho do logo na lista de episódios</string>
     <string name="novo_player_audio">Áudio: %1$s</string>
     <string name="novo_player_subtitles">Legendas: %1$s</string>
     <string name="novo_player_subtitles_off">Desativadas</string>
     <string name="novo_player_unknown">Padrão</string>
     <string name="novo_detail_rate">Avaliar</string>
+    <string name="novo_detail_sources">Fontes</string>
     <string name="novo_detail_change_art">Trocar arte</string>
     <string name="dialogue_boost_hint_on">Ligado: Dolby/DTS/Atmos não vai puro para o receiver.</string>
     <string name="dialogue_boost_hint_direct">O som está indo direto para o receiver (Dolby/DTS). Se você ligar, o app passa a tratar o som.</string>
+    <string name="novo_detail_more">Mais opções</string>
+    <string name="novo_detail_synopsis">Ler sinopse</string>
+    <string name="novo_detail_trailer">Trailer</string>
+    <string name="novo_detail_list_add">Adicionar à minha lista</string>
+    <string name="novo_detail_list_in">Na minha lista</string>
+    <string name="novo_detail_random">Episódio aleatório</string>
+    <string name="novo_detail_left">Faltam %1$s</string>
+    <string name="novo_detail_code">T%1$d · E%2$d</string>
+    <plurals name="novo_detail_seasons">
+        <item quantity="one">%d temporada</item>
+        <item quantity="many">%d temporadas</item>
+        <item quantity="other">%d temporadas</item>
+    </plurals>
+    <plurals name="novo_detail_episodes">
+        <item quantity="one">%d episódio</item>
+        <item quantity="many">%d episódios</item>
+        <item quantity="other">%d episódios</item>
+    </plurals>
+    <string name="novo_detail_info">Avaliações e elenco</string>
+    <string name="novo_detail_previous">Marcar anteriores como assistidos</string>
 </resources>

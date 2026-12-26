@@ -2,6 +2,7 @@
 
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.ui.theme.playerRadii
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.util.keepLtr
 
@@ -346,7 +347,7 @@ internal fun SubtitleStyleSidePanel(
                             containerColor = Color.White.copy(alpha = 0.1f),
                             focusedContainerColor = Color.White.copy(alpha = 0.2f)
                         ),
-                        shape = CardDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md))
+                        shape = CardDefaults.shape(RoundedCornerShape(playerRadii.md))
                     ) {
                         Text(
                             text = stringResource(R.string.subtitle_style_reset),

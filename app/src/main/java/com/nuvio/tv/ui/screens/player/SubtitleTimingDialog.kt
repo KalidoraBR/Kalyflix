@@ -2,10 +2,7 @@
 
 package com.nuvio.tv.ui.screens.player
 
-import com.nuvio.tv.ui.theme.NuvioTheme
-
 import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,11 +36,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Card
-import androidx.tv.material3.Border
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
@@ -51,347 +46,157 @@ import androidx.tv.material3.Text
 import com.nuvio.tv.R
 import com.nuvio.tv.domain.model.Subtitle
 import com.nuvio.tv.ui.components.LoadingIndicator
+import com.nuvio.tv.ui.theme.NuvioTheme
+import com.nuvio.tv.ui.theme.playerRadii
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
-private enum class SyncStage {
-    WAIT_FOR_SYNC,
-    PICK_LINE
-}
-
-private const val VISIBLE_CUE_ROWS = 6
-private val CUE_ROW_HEIGHT = NuvioTheme.spacing.huge
-private val CUE_ROW_SPACING = NuvioTheme.spacing.sm
+private const val VISIBLE_CUE_ROWS = 5
+private const val ROWS_ABOVE_CURRENT = 1
+private val CUE_ROW_HEIGHT = 44.dp
+private val CUE_ROW_SPACING = 6.dp
 private val ASS_OVERRIDE_TAG_REGEX = Regex("""\{\\[^{}]*\}""")
 
+/**
+ * KALYFLIX: "Sincronizar pela fala" como no Legacy, num passo so. O video segue tocando, a lista abre na
+ * fala deste instante, e o OK na fala que se ouve poe o comeco dela no momento do OK.
+ */
 @Composable
 internal fun SubtitleTimingDialog(
     modifier: Modifier = Modifier,
-    currentPositionMs: Long,
     subtitleDelayMs: Int,
     selectedAddonSubtitle: Subtitle?,
     cues: List<SubtitleSyncCue>,
-    capturedVideoMs: Long?,
-    statusMessage: String?,
+    openedAtMs: Long,
     errorMessage: String?,
     isLoadingCues: Boolean,
-    onCaptureNow: () -> Unit,
     onCueSelected: (SubtitleSyncCue) -> Unit
 ) {
-    val syncButtonFocusRequester = remember { FocusRequester() }
-    val rawAnchorMs = capturedVideoMs ?: currentPositionMs
-    val anchorMs = (rawAnchorMs - subtitleDelayMs).coerceAtLeast(0L)
-    val visibleCues = remember(cues, anchorMs) {
-        selectAutoSyncVisibleCues(
-            cues = cues,
-            anchorTimeMs = anchorMs
-        )
-    }
-    var stage by remember(capturedVideoMs) {
-        mutableStateOf(if (capturedVideoMs != null) SyncStage.PICK_LINE else SyncStage.WAIT_FOR_SYNC)
-    }
+    // Uma foto do momento em que abriu: a lista nao anda sozinha enquanto a pessoa escolhe.
+    val anchorMs = remember(openedAtMs) { (openedAtMs - subtitleDelayMs).coerceAtLeast(0L) }
+    val visibleCues = remember(cues, anchorMs) { selectAutoSyncVisibleCues(cues = cues, anchorTimeMs = anchorMs) }
 
-    LaunchedEffect(capturedVideoMs) {
-        stage = if (capturedVideoMs != null) SyncStage.PICK_LINE else SyncStage.WAIT_FOR_SYNC
-    }
-
-    LaunchedEffect(stage) {
-        if (stage == SyncStage.WAIT_FOR_SYNC) {
-            delay(120)
-            try {
-                syncButtonFocusRequester.requestFocus()
-            } catch (_: Exception) {
-                // Focus target may not be attached yet.
-            }
-        }
-    }
-
-    Box(
+    Column(
         modifier = modifier
-            .fillMaxWidth(if (stage == SyncStage.PICK_LINE) 0.94f else 0.6f)
-            .clip(RoundedCornerShape(NuvioTheme.spacing.xl))
-            .background(
-                if (stage == SyncStage.PICK_LINE) {
-                    Color(0x2E090909)
-                } else {
-                    Color(0x47090909)
-                }
-            )
-            .padding(
-                horizontal = if (stage == SyncStage.PICK_LINE) 26.dp else 34.dp,
-                vertical = if (stage == SyncStage.PICK_LINE) 20.dp else 30.dp
-            )
-    ) {
-        when (stage) {
-            SyncStage.WAIT_FOR_SYNC -> {
-                SyncPromptPanel(
-                    onCaptureNow = {
-                        stage = SyncStage.PICK_LINE
-                        onCaptureNow()
-                    },
-                    focusRequester = syncButtonFocusRequester
-                )
-            }
-
-            SyncStage.PICK_LINE -> {
-                CueSelectionPanel(
-                    anchorMs = anchorMs,
-                    selectedAddonSubtitle = selectedAddonSubtitle,
-                    cues = visibleCues,
-                    capturedVideoMs = capturedVideoMs,
-                    statusMessage = statusMessage,
-                    errorMessage = errorMessage,
-                    isLoadingCues = isLoadingCues,
-                    onCueSelected = onCueSelected
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SyncPromptPanel(
-    onCaptureNow: () -> Unit,
-    focusRequester: FocusRequester
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(20.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.subtitle_timing_press_sync),
-            style = MaterialTheme.typography.headlineSmall,
-            color = Color.White
-        )
-
-        Card(
-            onClick = onCaptureNow,
-            modifier = Modifier
-                .focusRequester(focusRequester),
-            colors = CardDefaults.colors(
-                containerColor = Color.White.copy(alpha = 0.14f),
-                focusedContainerColor = Color.White.copy(alpha = 0.26f)
-            ),
-            shape = CardDefaults.shape(RoundedCornerShape(14.dp))
-        ) {
-            Text(
-                text = stringResource(R.string.subtitle_timing_sync_button),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = Color.White,
-                modifier = Modifier.padding(horizontal = 28.dp, vertical = NuvioTheme.spacing.md)
-            )
-        }
-    }
-}
-
-@Composable
-private fun CueSelectionPanel(
-    anchorMs: Long,
-    selectedAddonSubtitle: Subtitle?,
-    cues: List<SubtitleSyncCue>,
-    capturedVideoMs: Long?,
-    statusMessage: String?,
-    errorMessage: String?,
-    isLoadingCues: Boolean,
-    onCueSelected: (SubtitleSyncCue) -> Unit
-) {
-    val nearestCueIndex = remember(cues, anchorMs) {
-        cues.indices.minByOrNull { index -> abs(cues[index].startTimeMs - anchorMs) } ?: 0
-    }
-    val cueListState = rememberLazyListState()
-    val nearestCueFocusRequester = remember(capturedVideoMs, nearestCueIndex, cues.size) { FocusRequester() }
-
-    LaunchedEffect(capturedVideoMs, nearestCueIndex, cues.size) {
-        if (capturedVideoMs != null && cues.isNotEmpty()) {
-            cueListState.scrollToItem(nearestCueIndex.coerceIn(0, cues.lastIndex))
-            delay(50)
-            try {
-                nearestCueFocusRequester.requestFocus()
-            } catch (_: Exception) {
-                // Focus target may not be attached yet.
-            }
-        }
-    }
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
+            .fillMaxWidth(0.66f)
+            .clip(RoundedCornerShape(playerRadii.lg))
+            .background(Color(0xD9101010))
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Bottom
         ) {
-            Text(
-                text = if (capturedVideoMs != null) {
-                    stringResource(R.string.subtitle_timing_captured_at, formatAutoSyncTimestamp(capturedVideoMs))
-                } else {
-                    stringResource(R.string.subtitle_timing_capturing)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.9f)
-            )
-
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.subtitle_line_sync_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = Color.White
+                )
+                Text(
+                    text = stringResource(R.string.subtitle_line_sync_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.7f)
+                )
+            }
             if (selectedAddonSubtitle != null) {
                 Text(
                     text = Subtitle.languageCodeToName(selectedAddonSubtitle.lang),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.68f)
+                    color = Color.White.copy(alpha = 0.6f)
                 )
             }
         }
-
-        if (!statusMessage.isNullOrBlank()) {
-            Text(
-                text = statusMessage,
-                style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFF9BE2AF)
-            )
-        }
-
-        if (!errorMessage.isNullOrBlank()) {
-            Text(
-                text = errorMessage,
-                style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFFFFB37A)
-            )
-            return
-        }
-
-        if (selectedAddonSubtitle == null) {
-            Text(
-                text = stringResource(R.string.subtitle_timing_select_addon_first),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFFFFB37A)
-            )
-            return
-        }
-
-        if (isLoadingCues) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(360.dp),
-                contentAlignment = Alignment.Center
+        when {
+            !errorMessage.isNullOrBlank() -> Notice(errorMessage)
+            selectedAddonSubtitle == null -> Notice(stringResource(R.string.subtitle_timing_select_addon_first))
+            isLoadingCues -> Row(
+                modifier = Modifier.padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    LoadingIndicator(modifier = Modifier.size(NuvioTheme.spacing.xl))
-                    Text(
-                        text = stringResource(R.string.subtitle_timing_loading),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.7f)
-                    )
-                }
-            }
-            return
-        }
-
-        if (cues.isEmpty()) {
-            Text(
-                text = stringResource(R.string.subtitle_timing_no_lines_found),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.72f)
-            )
-            return
-        }
-
-        LazyColumn(
-            modifier = Modifier.height(
-                (CUE_ROW_HEIGHT * VISIBLE_CUE_ROWS) +
-                    (CUE_ROW_SPACING * (VISIBLE_CUE_ROWS - 1)) +
-                    NuvioTheme.spacing.sm
-            ),
-            state = cueListState,
-            contentPadding = PaddingValues(horizontal = NuvioTheme.spacing.sm, vertical = NuvioTheme.spacing.xs),
-            verticalArrangement = Arrangement.spacedBy(CUE_ROW_SPACING)
-        ) {
-            itemsIndexed(
-                items = cues,
-                key = { index, cue -> subtitleCueListItemKey(index, cue) }
-            ) { index, cue ->
-                CueRow(
-                    cue = cue,
-                    rowHeight = CUE_ROW_HEIGHT,
-                    focusRequester = if (index == nearestCueIndex) nearestCueFocusRequester else null,
-                    onClick = { onCueSelected(cue) }
+                LoadingIndicator(modifier = Modifier.size(NuvioTheme.spacing.xl))
+                Text(
+                    text = stringResource(R.string.subtitle_timing_loading),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.7f)
                 )
             }
+            visibleCues.isEmpty() -> Notice(stringResource(R.string.subtitle_timing_no_lines_found))
+            else -> CueList(visibleCues, currentCueIndex(visibleCues, anchorMs), onCueSelected)
         }
-
-        Text(
-            text = stringResource(R.string.subtitle_timing_press_back_cancel),
-            style = MaterialTheme.typography.bodySmall,
-            color = Color.White.copy(alpha = 0.55f)
-        )
     }
 }
 
 @Composable
-private fun CueRow(
-    cue: SubtitleSyncCue,
-    rowHeight: Dp,
-    focusRequester: FocusRequester?,
-    onClick: () -> Unit
-) {
-    var isFocused by remember { mutableStateOf(false) }
-    val focusedContainer = MaterialTheme.colorScheme.secondary.copy(alpha = 0.9f)
-    val focusedTextColor = MaterialTheme.colorScheme.onSecondary
+private fun Notice(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = Color(0xFFFFB37A),
+        modifier = Modifier.padding(6.dp)
+    )
+}
 
+@Composable
+private fun CueList(cues: List<SubtitleSyncCue>, current: Int, onCueSelected: (SubtitleSyncCue) -> Unit) {
+    val listState = rememberLazyListState((current - ROWS_ABOVE_CURRENT).coerceAtLeast(0))
+    val currentFocus = remember { FocusRequester() }
+    LaunchedEffect(cues) {
+        listState.scrollToItem((current - ROWS_ABOVE_CURRENT).coerceAtLeast(0))
+        repeat(5) {
+            delay(40)
+            if (runCatching { currentFocus.requestFocus() }.isSuccess) return@LaunchedEffect
+        }
+    }
+    LazyColumn(
+        modifier = Modifier.height(CUE_ROW_HEIGHT * VISIBLE_CUE_ROWS + CUE_ROW_SPACING * (VISIBLE_CUE_ROWS - 1) + 4.dp),
+        state = listState,
+        contentPadding = PaddingValues(vertical = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(CUE_ROW_SPACING)
+    ) {
+        itemsIndexed(items = cues, key = { index, cue -> subtitleCueListItemKey(index, cue) }) { index, cue ->
+            CueRow(cue, if (index == current) Modifier.focusRequester(currentFocus) else Modifier) { onCueSelected(cue) }
+        }
+    }
+}
+
+@Composable
+private fun CueRow(cue: SubtitleSyncCue, modifier: Modifier, onClick: () -> Unit) {
+    var isFocused by remember { mutableStateOf(false) }
     Card(
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-            .onFocusChanged { isFocused = it.isFocused },
+        modifier = modifier.fillMaxWidth().onFocusChanged { isFocused = it.isFocused },
         colors = CardDefaults.colors(
-            containerColor = if (isFocused) {
-                focusedContainer
-            } else {
-                Color.White.copy(alpha = 0.07f)
-            },
-            focusedContainerColor = focusedContainer
+            containerColor = Color.White.copy(alpha = 0.07f),
+            focusedContainerColor = Color.White
         ),
-        shape = CardDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md)),
-        border = CardDefaults.border(
-            border = Border(
-                border = BorderStroke(NuvioTheme.spacing.hairline, Color.Transparent),
-                shape = RoundedCornerShape(NuvioTheme.radii.md)
-            ),
-            focusedBorder = Border(
-                border = BorderStroke(NuvioTheme.spacing.hairline, Color.Transparent),
-                shape = RoundedCornerShape(NuvioTheme.radii.md)
-            )
-        ),
-        scale = CardDefaults.scale(focusedScale = 1.015f, pressedScale = 1f)
+        shape = CardDefaults.shape(RoundedCornerShape(playerRadii.md)),
+        scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(rowHeight)
-                .padding(horizontal = NuvioTheme.spacing.lg, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg),
-            verticalAlignment = Alignment.Top
+            modifier = Modifier.fillMaxWidth().height(CUE_ROW_HEIGHT).padding(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = formatAutoSyncTimestamp(cue.startTimeMs),
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = if (isFocused) focusedTextColor.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.78f),
-                modifier = Modifier.width(72.dp)
+                style = MaterialTheme.typography.labelLarge,
+                color = if (isFocused) Color.Black.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.6f),
+                modifier = Modifier.width(64.dp)
             )
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Text(
-                    text = sanitizeCuePreviewText(cue.text),
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        textDirection = TextDirection.ContentOrLtr
-                    ),
-                    color = if (isFocused) focusedTextColor else Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Box(Modifier.weight(1f)) {
+                    Text(
+                        text = sanitizeCuePreviewText(cue.text),
+                        style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.ContentOrLtr),
+                        color = if (isFocused) Color.Black else Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
@@ -400,9 +205,9 @@ private fun CueRow(
 private fun sanitizeCuePreviewText(text: String): String {
     val cleaned = text
         .replace(ASS_OVERRIDE_TAG_REGEX, "")
-        .replace("\\N", " ")
-        .replace("\\n", " ")
-        .replace("\n", " ")
+        .replace("\\N", " / ")
+        .replace("\\n", " / ")
+        .replace(Regex("""\s*[\r\n]+\s*"""), " / ")
         .replace(Regex("""\s+"""), " ")
         .trim()
     return if (cleaned.isNotBlank()) cleaned else text.trim()
@@ -411,6 +216,17 @@ private fun sanitizeCuePreviewText(text: String): String {
 internal fun subtitleCueListItemKey(index: Int, cue: SubtitleSyncCue): String {
     return "$index:${cue.startTimeMs}:${cue.endTimeMs}:${cue.text.hashCode()}"
 }
+
+/** A fala que esta na tela; entre duas falas, a que acabou de passar. */
+internal fun currentCueIndex(cues: List<SubtitleSyncCue>, anchorTimeMs: Long): Int =
+    cues.indexOfLast { it.startTimeMs <= anchorTimeMs }.coerceAtLeast(0)
+
+/** O tempo de ouvir a fala e apertar OK; numa fala curta, no maximo metade dela. Igual ao Legacy. */
+private const val LINE_SYNC_REACTION_MS = 600L
+
+/** O atraso que poe [cue] no instante [nowMs]. */
+internal fun lineSyncDelayMs(nowMs: Long, cue: SubtitleSyncCue): Long =
+    nowMs - cue.startTimeMs - ((cue.endTimeMs - cue.startTimeMs) / 2).coerceIn(0L, LINE_SYNC_REACTION_MS)
 
 internal fun selectAutoSyncVisibleCues(
     cues: List<SubtitleSyncCue>,

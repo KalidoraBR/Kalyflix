@@ -155,3 +155,8 @@
 # Audio Sync speech recognition uses JNI to read configuration fields by name.
 -keep class com.k2fsa.sherpa.onnx.** { *; }
 -keep interface com.k2fsa.sherpa.onnx.** { *; }
+
+# Kalyflix: onEvent foi dividido para caber no limite de compilacao do Android; sem isto o R8 junta de novo.
+-keepclassmembers,allowobfuscation class com.nuvio.tv.ui.screens.player.PlayerRuntimeControllerPlaybackEventsKt {
+    *** onEventMore(...);
+}

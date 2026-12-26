@@ -5,6 +5,7 @@
 
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.ui.theme.playerRadii
 import com.nuvio.tv.ui.theme.novoOr
 import com.nuvio.tv.ui.theme.NovoTokens
 import com.nuvio.tv.ui.util.isRtlLayout
@@ -128,11 +129,11 @@ internal fun EpisodesSidePanel(
     Box(
         modifier = modifier
             .fillMaxHeight()
-            .width(520.dp)
+            .width(novoOr(if (uiState.showEpisodeStreams) 420.dp else 520.dp, 520.dp))
             .then(novoOr(Modifier.padding(NuvioTheme.spacing.md), Modifier))
             .clip(
                 novoOr(
-                    NovoTokens.panelShape,
+                    NovoTokens.playerPanelShape,
                     RoundedCornerShape(topStart = NuvioTheme.spacing.lg, bottomStart = NuvioTheme.spacing.lg)
                 )
             )
@@ -871,11 +872,11 @@ private fun EpisodeItem(
         border = CardDefaults.border(
             focusedBorder = Border(
                 border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
-                shape = RoundedCornerShape(NuvioTheme.radii.xl)
+                shape = RoundedCornerShape(playerRadii.xl)
             )
         ),
         scale = CardDefaults.scale(focusedScale = 1.01f),
-        shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.xl))
+        shape = CardDefaults.shape(shape = RoundedCornerShape(playerRadii.xl))
     ) {
         Row(
             modifier = Modifier
@@ -901,7 +902,7 @@ private fun EpisodeItem(
                 modifier = Modifier
                     .width(130.dp)
                     .height(90.dp)
-                    .clip(RoundedCornerShape(NuvioTheme.radii.md))
+                    .clip(RoundedCornerShape(playerRadii.md))
                     .background(NuvioTheme.colors.SurfaceVariant)
             ) {
                 AsyncImage(

@@ -247,42 +247,51 @@ class TmdbService @Inject constructor(
     }
     
     /**
-     * Normalize media type to consistent format
-     */
-    /**
-     * Kalyflix (18/12, "Trocar arte"): posteres e logos do TMDB do titulo, o
-     * idioma do app primeiro, depois ingles e sem idioma.
+     * Kalyflix (18/12, "Trocar arte"): posteres, logos e banners do TMDB do titulo, em todos os
+     * idiomas: o do app primeiro, depois ingles, sem texto e os outros.
      */
     suspend fun kfxArtChoices(
         videoId: String,
         mediaType: String,
         fallbackImdbId: String?,
         language: String
-    ): Pair<List<String>, List<String>> = withContext(Dispatchers.IO) {
+    ): KfxArtChoices = withContext(Dispatchers.IO) {
         val tmdbId = ensureTmdbId(videoId, mediaType, fallbackImdbId)?.toIntOrNull()
-            ?: return@withContext emptyList<String>() to emptyList<String>()
+            ?: return@withContext KfxArtChoices()
         val lang = language.substringBefore("-").lowercase().ifBlank { "en" }
-        val include = listOf(lang, "en", "null").distinct().joinToString(",")
+        val region = language.replace('_', '-').substringAfter("-", "").uppercase()
         val body = runCatching {
-            if (normalizeMediaType(mediaType) == "tv") tmdbApi.getTvImages(tmdbId, TMDB_API_KEY, include)
-            else tmdbApi.getMovieImages(tmdbId, TMDB_API_KEY, include)
+            if (normalizeMediaType(mediaType) == "tv") tmdbApi.getTvImages(tmdbId, TMDB_API_KEY, null)
+            else tmdbApi.getMovieImages(tmdbId, TMDB_API_KEY, null)
         }.getOrNull()?.body()
         fun rank(img: com.nuvio.tv.data.remote.api.TmdbImage): Int = when (img.iso6391?.lowercase()) {
-            lang -> 0
+            // "pt" traz Brasil e Portugal juntos: o do pais escolhido primeiro, o do outro pais depois.
+            lang -> if (region.isEmpty() || img.iso31661.isNullOrBlank() || img.iso31661.equals(region, true)) 0 else 3
             "en" -> 1
             null, "", "xx" -> 2
-            else -> 3
+            else -> 4
         }
-        fun urls(list: List<com.nuvio.tv.data.remote.api.TmdbImage>?, logos: Boolean): List<String> =
+        fun tag(img: com.nuvio.tv.data.remote.api.TmdbImage): String = when (val iso = img.iso6391?.lowercase().orEmpty()) {
+            "", "xx" -> ""
+            // So o portugues muda de nome de um pais para o outro a ponto de separar.
+            "pt" -> if (img.iso31661.isNullOrBlank()) "pt" else "pt-" + img.iso31661.uppercase()
+            else -> iso
+        }
+        fun options(list: List<com.nuvio.tv.data.remote.api.TmdbImage>?, size: String, textlessFirst: Boolean = false) =
             list.orEmpty()
-                .filter { !it.filePath.isNullOrBlank() && !(logos && it.filePath!!.endsWith(".svg", ignoreCase = true)) }
-                .sortedBy { rank(it) }
-                .map { "https://image.tmdb.org/t/p/w500${it.filePath}" }
-                .distinct()
-                .take(40)
-        urls(body?.posters, false) to urls(body?.logos, true)
+                .filter { !it.filePath.isNullOrBlank() && !it.filePath.endsWith(".svg", ignoreCase = true) }
+                .sortedWith(compareBy({ if (textlessFirst && tag(it).isEmpty()) -1 else rank(it) }, { if (rank(it) == 4) tag(it) else "" }))
+                .map { KfxArtOption("https://image.tmdb.org/t/p/$size${it.filePath}", tag(it)) }
+                .distinctBy { it.url }
+        KfxArtChoices(
+            posters = options(body?.posters, "w500"),
+            logos = options(body?.logos, "w500"),
+            // Banner de fundo: primeiro os sem texto, porque o logo ja aparece por cima.
+            backdrops = options(body?.backdrops, "w1280", textlessFirst = true)
+        )
     }
 
+    /** Normalize media type to consistent format */
     private fun normalizeMediaType(mediaType: String): String {
         return when (mediaType.lowercase()) {
             "series", "tv", "show", "tvshow" -> "tv"
@@ -343,3 +352,13 @@ class TmdbService @Inject constructor(
 }
 
 data class TmdbImages(val backdropUrl: String?, val posterUrl: String?, val runtimeMinutes: Int? = null)
+
+/** Uma imagem do TMDB e o idioma do que esta escrito nela; vazio quando nao tem texto. */
+data class KfxArtOption(val url: String, val language: String)
+
+/** Kalyflix (18/12): opcoes de arte do TMDB para um titulo. */
+data class KfxArtChoices(
+    val posters: List<KfxArtOption> = emptyList(),
+    val logos: List<KfxArtOption> = emptyList(),
+    val backdrops: List<KfxArtOption> = emptyList()
+)

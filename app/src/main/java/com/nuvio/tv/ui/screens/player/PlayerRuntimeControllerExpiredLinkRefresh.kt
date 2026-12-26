@@ -30,6 +30,7 @@ internal data class CachedSourceIdentity(
  * Returns `true` when a refresh was started and the error must not be shown yet.
  */
 internal fun PlayerRuntimeController.tryRefreshExpiredLinkAfterError(errorMessage: String): Boolean {
+    if (liveRecovery?.invoke() == true) return true
     val failedUrl = currentStreamUrl
     if (failedUrl.isBlank() || failedUrl.startsWith("torrent://")) return false
     val fromLinkCache = failedUrl == linkCacheSourceUrl

@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.components
 
+import com.nuvio.tv.ui.theme.NuvioActiveDesign
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 import androidx.compose.foundation.MarqueeSpacing
@@ -90,7 +91,7 @@ private fun getBadgeImageLoader(context: android.content.Context): ImageLoader {
 }
 
 /** Shared shape instance — all badge chips use the same corner radius. */
-private val BadgeChipShape get() = RoundedCornerShape(6.dp)
+private val BadgeChipShape get() = RoundedCornerShape(if (NuvioActiveDesign.novo) 2.dp else 6.dp)
 
 /** Marquee scroll speed — matches FocusMarqueeText velocity for visual consistency. */
 private val MarqueeVelocity = 45.dp
@@ -204,8 +205,17 @@ private fun StreamLabelBadgeChip(badge: StreamBadge) {
     }
 }
 
+private val BadgeGrayFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+    androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }
+)
+
+private fun Color.toGray(): Color {
+    val gray = 0.2126f * red + 0.7152f * green + 0.0722f * blue
+    return Color(gray, gray, gray, alpha)
+}
+
 @Composable
-internal fun StreamImportedBadgeChip(badge: StreamBadge, crossfade: Boolean = false) {
+internal fun StreamImportedBadgeChip(badge: StreamBadge, crossfade: Boolean = false, monochrome: Boolean = false) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val backgroundColor = remember(badge.tagColor, badge.tagStyle) {
@@ -243,9 +253,9 @@ internal fun StreamImportedBadgeChip(badge: StreamBadge, crossfade: Boolean = fa
         }
     }
     val chipModifier = Modifier
-        .height(20.dp)
-        .then(if (backgroundColor != null) Modifier.background(backgroundColor, BadgeChipShape) else Modifier)
-        .then(if (outlineColor != null) Modifier.border(NuvioTheme.spacing.hairline, outlineColor, BadgeChipShape) else Modifier)
+        .height(if (monochrome) 26.dp else 20.dp)
+        .then(if (backgroundColor != null) Modifier.background(if (monochrome) backgroundColor.toGray() else backgroundColor, BadgeChipShape) else Modifier)
+        .then(if (outlineColor != null) Modifier.border(NuvioTheme.spacing.hairline, if (monochrome) outlineColor.toGray() else outlineColor, BadgeChipShape) else Modifier)
 
     Box(
         modifier = chipModifier
@@ -257,10 +267,11 @@ internal fun StreamImportedBadgeChip(badge: StreamBadge, crossfade: Boolean = fa
             imageLoader = getBadgeImageLoader(context),
             contentDescription = badge.name,
             modifier = Modifier
-                .height(NuvioTheme.spacing.lg)
-                .widthIn(min = 34.dp, max = 92.dp)
+                .height(if (monochrome) 22.dp else NuvioTheme.spacing.lg)
+                .widthIn(min = 34.dp, max = if (monochrome) 120.dp else 92.dp)
                 .clip(BadgeChipShape),
-            contentScale = ContentScale.Fit
+            contentScale = ContentScale.Fit,
+            colorFilter = if (monochrome) BadgeGrayFilter else null
         )
     }
 }

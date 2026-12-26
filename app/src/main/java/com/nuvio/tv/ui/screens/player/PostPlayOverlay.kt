@@ -391,11 +391,12 @@ private fun PostPlayPillButton(
 }
 
 @Composable
-private fun NextEpisodeThumbnail(
+internal fun NextEpisodeThumbnail(
     thumbnail: String?,
     contentDescription: String?,
     blurred: Boolean,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier.size(width = 112.dp, height = 64.dp).clip(RoundedCornerShape(9.dp)),
+    shade: Boolean = true,
 ) {
     val context = LocalContext.current
     val imageRequest = remember(context, thumbnail, blurred) {
@@ -407,18 +408,14 @@ private fun NextEpisodeThumbnail(
             }
             .build()
     }
-    Box(
-        modifier = modifier
-            .size(width = 112.dp, height = 64.dp)
-            .clip(RoundedCornerShape(9.dp)),
-    ) {
+    Box(modifier = modifier) {
         AsyncImage(
             model = imageRequest,
             contentDescription = contentDescription,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
         )
-        Box(
+        if (shade) Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(

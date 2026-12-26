@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.detail
 
+import com.nuvio.tv.ui.theme.novoButtonShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import com.nuvio.tv.ui.theme.LocalNovoLayout
@@ -708,8 +709,7 @@ fun EpisodesRow(
                     onClick = episodeOnClick,
                     onLongPress = episodeOnLongPress,
                     onFocused = episodeOnFocused,
-                    onFocusRestored = episodeOnFocusRestored,
-                    onEdge = onVerticalEdge
+                    onFocusRestored = episodeOnFocusRestored
                 )
                 return@items
             }
@@ -737,8 +737,8 @@ fun EpisodesRow(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = lazyListState,
-            contentPadding = PaddingValues(vertical = 26.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = NovoEpisodesPadding,
+            verticalArrangement = Arrangement.spacedBy(NovoEpisodeRowSpacing),
             content = episodeItems
         )
     } else {
@@ -1400,6 +1400,29 @@ fun SeasonOptionsDialog(
     onMarkSeasonUnwatched: () -> Unit,
     onMarkPreviousSeasonsWatched: () -> Unit = {}
 ) {
+    if (LocalNovoLayout.current) {
+        NovoOptionsMenu(
+            title = if (season == 0) stringResource(R.string.episodes_specials) else stringResource(R.string.episodes_season, season),
+            subtitle = null,
+            actions = listOfNotNull(
+                NovoHeroAction(
+                    stringResource(
+                        if (isFullyWatched) R.string.episodes_mark_season_unwatched else R.string.episodes_mark_season_watched
+                    ),
+                    if (isFullyWatched) R.raw.novo_ic_eye_off else R.raw.novo_ic_eye,
+                    if (isFullyWatched) onMarkSeasonUnwatched else onMarkSeasonWatched
+                ),
+                if (hasPreviousSeasons && season > 0) {
+                    NovoHeroAction(
+                        stringResource(R.string.episodes_mark_previous_seasons_watched), R.raw.novo_ic_list_video,
+                        onMarkPreviousSeasonsWatched
+                    )
+                } else null
+            ),
+            onDismiss = onDismiss
+        )
+        return
+    }
     val primaryFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
@@ -1412,6 +1435,7 @@ fun SeasonOptionsDialog(
         subtitle = stringResource(R.string.episodes_season_actions)
     ) {
         Button(
+            shape = novoButtonShape(),
             onClick = if (isFullyWatched) onMarkSeasonUnwatched else onMarkSeasonWatched,
             modifier = Modifier
                 .fillMaxWidth()
@@ -1426,6 +1450,7 @@ fun SeasonOptionsDialog(
 
         if (hasPreviousSeasons && season > 0) {
             Button(
+                shape = novoButtonShape(),
                 onClick = onMarkPreviousSeasonsWatched,
                 colors = ButtonDefaults.colors(
                     containerColor = NuvioTheme.colors.BackgroundCard,

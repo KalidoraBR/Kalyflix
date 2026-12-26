@@ -2047,12 +2047,16 @@ fun PlayerRuntimeController.onEvent(
         PlayerEvent.OnDismissSubtitleTimingDialog -> {
             dismissSubtitleTimingDialog()
         }
-        PlayerEvent.OnCaptureSubtitleAutoSyncTime -> {
-            captureSubtitleAutoSyncTime()
-        }
+        else -> onEventMore(event)
+    }
+}
+
+/** A outra metade de [onEvent]: inteira, passava do tamanho que o Android aceita compilar. */
+internal fun PlayerRuntimeController.onEventMore(event: PlayerEvent) {
+    when (event) {
         is PlayerEvent.OnApplySubtitleAutoSyncCue -> {
             invalidateAutomaticSubtitleSyncUserIntent() // AutoSync hook
-            applySubtitleAutoSyncCue(event.cueStartTimeMs)
+            applySubtitleAutoSyncCue(event.cue)
         }
         PlayerEvent.OnReloadSubtitleAutoSyncCues -> {
             reloadSubtitleAutoSyncCues()
@@ -2470,6 +2474,7 @@ fun PlayerRuntimeController.onEvent(
                 }
             }
         }
+        else -> Unit
     }
 }
 

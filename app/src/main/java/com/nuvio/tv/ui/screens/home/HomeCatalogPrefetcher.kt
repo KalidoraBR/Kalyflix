@@ -11,6 +11,7 @@ import com.nuvio.tv.domain.model.enabledAddons
 import com.nuvio.tv.domain.model.requiredExtraDefaults
 import com.nuvio.tv.domain.model.skipStep
 import com.nuvio.tv.domain.model.supportsExtra
+import com.nuvio.tv.domain.model.withoutLiveCatalogs
 import com.nuvio.tv.domain.repository.AddonRepository
 import com.nuvio.tv.domain.repository.CatalogRepository
 import kotlinx.coroutines.CoroutineScope
@@ -72,6 +73,7 @@ class HomeCatalogPrefetcher @Inject constructor(
                 } ?: return@launch
                 if (!addonsLoaded) return@launch
                 val addons = addonRepository.getInstalledAddons().first().enabledAddons()
+                    .map { it.withoutLiveCatalogs() }
                 if (addons.isEmpty()) return@launch
 
                 val (layout, disabledKeys, heroKeys) = coroutineScope {

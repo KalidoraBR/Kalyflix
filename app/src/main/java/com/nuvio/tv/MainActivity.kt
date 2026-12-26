@@ -51,6 +51,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
@@ -276,6 +277,7 @@ private data class MainUiPrefs(
     val modernSidebarEnabled: Boolean = false,
     val modernSidebarBlurPref: Boolean = false,
     val pilotHome: Boolean = false,
+    val novoLogoSizes: com.nuvio.tv.ui.theme.NovoLogoSizes = com.nuvio.tv.ui.theme.NovoLogoSizes(),
     val discoverLocation: DiscoverLocation? = null,
     val hideCalendar: Boolean = false,
     val smoothBringIntoViewEnabled: Boolean = true,
@@ -615,16 +617,21 @@ open class MainActivity : ComponentActivity() {
                     combine(
                         layoutPreferenceDataStore.discoverLocation,
                         layoutPreferenceDataStore.hideCalendar,
-                        layoutPreferenceDataStore.pilotHomeEnabled,
+                        combine(
+                            layoutPreferenceDataStore.pilotHomeEnabled,
+                            layoutPreferenceDataStore.novoLogoSizes,
+                            ::Pair
+                        ),
                         ::Triple
                     ),
-                ) { hasChosenLayout, sidebarCollapsed, modernSidebarEnabled, modernSidebarBlurPref, (discoverLocation, hideCalendar, pilotHome) ->
+                ) { hasChosenLayout, sidebarCollapsed, modernSidebarEnabled, modernSidebarBlurPref, (discoverLocation, hideCalendar, pilot) ->
                     MainUiPrefs(
                         hasChosenLayout = hasChosenLayout,
                         sidebarCollapsed = sidebarCollapsed,
                         modernSidebarEnabled = modernSidebarEnabled,
                         modernSidebarBlurPref = modernSidebarBlurPref,
-                        pilotHome = pilotHome,
+                        pilotHome = pilot.first,
+                        novoLogoSizes = pilot.second,
                         discoverLocation = discoverLocation,
                         hideCalendar = hideCalendar,
                     )
@@ -662,6 +669,7 @@ open class MainActivity : ComponentActivity() {
                         modernSidebarEnabled = layoutPrefs.modernSidebarEnabled,
                         modernSidebarBlurPref = layoutPrefs.modernSidebarBlurPref,
                         pilotHome = layoutPrefs.pilotHome,
+                        novoLogoSizes = layoutPrefs.novoLogoSizes,
                         discoverLocation = layoutPrefs.discoverLocation,
                         hideCalendar = layoutPrefs.hideCalendar,
                         addonSetupSkipped = extraPrefs.addonSetupSkipped,
@@ -694,7 +702,8 @@ open class MainActivity : ComponentActivity() {
                 amoledSurfacesMode = mainUiPrefs.amoledSurfacesMode,
                 settingsUiStyle = mainUiPrefs.settingsUiStyle,
                 // O visual novo e o do Piloto.
-                novoLayout = mainUiPrefs.pilotHome
+                novoLayout = mainUiPrefs.pilotHome,
+                novoLogoSizes = mainUiPrefs.novoLogoSizes
             ) {
                 val defaultBringIntoViewSpec = LocalBringIntoViewSpec.current
                 val bringIntoViewSpec = if (mainUiPrefs.smoothBringIntoViewEnabled) {
@@ -1199,6 +1208,7 @@ open class MainActivity : ComponentActivity() {
                             add(Screen.Home.route)
                             add(Screen.Search.route)
                             add(Screen.Library.route)
+                            add(Screen.LiveTv.route)
                             if (!hideCalendar) {
                                 add(Screen.Calendar.route)
                             }
@@ -1214,6 +1224,7 @@ open class MainActivity : ComponentActivity() {
                     val strNavSearch = stringResource(R.string.nav_search)
                     val strNavLibrary = stringResource(R.string.nav_library)
                     val strNavCalendar = stringResource(R.string.nav_calendar)
+                    val strNavLiveTv = stringResource(R.string.nav_live_tv)
                     val strNavSettings = stringResource(R.string.nav_settings)
                     val drawerItems = remember(
                         strNavHome,
@@ -1221,6 +1232,7 @@ open class MainActivity : ComponentActivity() {
                         strNavSearch,
                         strNavLibrary,
                         strNavCalendar,
+                        strNavLiveTv,
                         strNavSettings,
                         discoverLocation,
                         hideCalendar
@@ -1254,6 +1266,13 @@ open class MainActivity : ComponentActivity() {
                                     route = Screen.Library.route,
                                     label = strNavLibrary,
                                     iconRes = R.raw.sidebar_library
+                                )
+                            )
+                            add(
+                                DrawerItem(
+                                    route = Screen.LiveTv.route,
+                                    label = strNavLiveTv,
+                                    icon = Icons.Default.LiveTv
                                 )
                             )
                             if (!hideCalendar) {

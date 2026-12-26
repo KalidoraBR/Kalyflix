@@ -11,6 +11,7 @@ import com.nuvio.tv.data.local.CollectionsDataStore
 import com.nuvio.tv.data.local.LayoutPreferenceDataStore
 import com.nuvio.tv.data.mediaserver.ServerCatalog
 import com.nuvio.tv.domain.model.Addon
+import com.nuvio.tv.domain.model.isLiveCatalog
 import com.nuvio.tv.domain.model.Collection
 import com.nuvio.tv.domain.model.enabledAddons
 import com.nuvio.tv.domain.repository.AddonRepository
@@ -652,7 +653,7 @@ class CatalogOrderViewModel @Inject constructor(
 
         addons.forEach { addon ->
             addon.catalogs
-                .filterNot { it.isSearchOnlyCatalog() }
+                .filterNot { it.isSearchOnlyCatalog() || addon.isLiveCatalog(it) }
                 .forEach { catalog ->
                     val key = catalogKey(
                         addonId = addon.id,

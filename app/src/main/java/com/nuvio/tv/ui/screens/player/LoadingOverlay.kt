@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.ui.theme.playerRadii
 import com.nuvio.tv.ui.theme.NuvioMotion
 
 import com.nuvio.tv.ui.theme.NuvioTheme
@@ -275,7 +276,7 @@ fun LoadingOverlay(
                                     .height(NuvioTheme.spacing.xs)
                                     .background(
                                         color = Color.White.copy(alpha = 0.2f),
-                                        shape = RoundedCornerShape(NuvioTheme.radii.xxs)
+                                        shape = RoundedCornerShape(playerRadii.xxs)
                                     )
                             ) {
                                 Box(
@@ -284,7 +285,7 @@ fun LoadingOverlay(
                                         .height(NuvioTheme.spacing.xs)
                                         .background(
                                             color = NuvioTheme.progressColor(Color.White.copy(alpha = 0.85f)),
-                                            shape = RoundedCornerShape(NuvioTheme.radii.xxs)
+                                            shape = RoundedCornerShape(playerRadii.xxs)
                                         )
                                 )
                             }

@@ -2,6 +2,7 @@
 
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.ui.theme.playerRadii
 import com.nuvio.tv.ui.theme.novoOr
 import com.nuvio.tv.ui.theme.NovoTokens
 import androidx.compose.foundation.background
@@ -81,7 +82,7 @@ internal fun ChaptersSidePanel(
             .then(novoOr(Modifier.padding(NuvioTheme.spacing.md), Modifier))
             .clip(
                 novoOr(
-                    NovoTokens.panelShape,
+                    NovoTokens.playerPanelShape,
                     RoundedCornerShape(topStart = NuvioTheme.spacing.lg, bottomStart = NuvioTheme.spacing.lg)
                 )
             )
@@ -154,11 +155,11 @@ private fun ChapterItem(
         border = CardDefaults.border(
             focusedBorder = Border(
                 border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
-                shape = RoundedCornerShape(NuvioTheme.radii.xl)
+                shape = RoundedCornerShape(playerRadii.xl)
             )
         ),
         scale = CardDefaults.scale(focusedScale = 1.01f),
-        shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.xl))
+        shape = CardDefaults.shape(shape = RoundedCornerShape(playerRadii.xl))
     ) {
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(

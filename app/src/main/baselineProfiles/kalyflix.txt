@@ -1,0 +1,12 @@
+HSPLcom/nuvio/tv/NovoSidebar**->**(**)**
+HSPLcom/nuvio/tv/core/poster/**->**(**)**
+HSPLcom/nuvio/tv/ui/theme/**->**(**)**
+HSPLcom/nuvio/tv/ui/screens/detail/**->**(**)**
+HSPLcom/nuvio/tv/ui/screens/home/**->**(**)**
+HSPLcom/nuvio/tv/ui/screens/stream/**->**(**)**
+HSPLcom/nuvio/tv/ui/components/**->**(**)**
+HSPLcom/nuvio/tv/ui/screens/player/**->**(**)**
+HSPLcom/nuvio/tv/ui/util/**->**(**)**
+HSPLcom/nuvio/tv/ui/navigation/**->**(**)**
+HSPLcom/nuvio/tv/ui/screens/livetv/**->**(**)**
+HSPLcom/nuvio/tv/data/livetv/**->**(**)**

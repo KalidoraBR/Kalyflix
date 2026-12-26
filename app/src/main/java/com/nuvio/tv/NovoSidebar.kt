@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -201,7 +204,9 @@ private fun NovoSidebarProfile(
                 avatarImageUrl = avatarUrl,
                 imageCrossfade = false,
                 isSelected = focused,
-                shape = NovoTokens.smallShape
+                // The catalogue pictures are round drawings on a white square.
+                shape = if (avatarUrl != null) CircleShape else NovoTokens.shape,
+                fallbackIcon = Icons.Filled.Person
             )
         }
         if (expanded) {

@@ -14,9 +14,9 @@ import kotlin.math.max
 import kotlin.math.pow
 
 /**
- * Night mode as upward compression: quiet sounds and dialogue are lifted by up to the preset's
- * makeup gain, louder passages by less, and full scale not at all, so nothing ends up below its
- * mixed level. The lift fades out near silence so hiss and room noise stay where they are.
+ * Dialogue boost (upstream's night mode): quiet sounds and dialogue are lifted by up to the
+ * preset's makeup gain, louder passages by less, and the loudest ones are held down, by the
+ * preset's cut at full scale. The lift fades out near silence so hiss and room noise stay put.
  * A peak limiter after the gain catches overs.
  *
  * Works on the final PCM, after any downmix, for every decoder and channel layout. All channels
@@ -25,9 +25,9 @@ import kotlin.math.pow
  */
 internal class NightModeAudioProcessor : BaseAudioProcessor() {
 
-    private class Preset(val makeupDb: Float, val ratio: Float) {
-        // Gain is back to unity at 0 dBFS: makeup + (1/ratio - 1) * (0 - threshold) = 0.
-        val thresholdDb = -makeupDb * ratio / (ratio - 1f)
+    private class Preset(val makeupDb: Float, val ratio: Float, val cutDb: Float) {
+        // Gain is -cut at 0 dBFS: makeup + (1/ratio - 1) * (0 - threshold) = -cut.
+        val thresholdDb = -(makeupDb + cutDb) * ratio / (ratio - 1f)
     }
 
     @Volatile
@@ -181,9 +181,9 @@ internal class NightModeAudioProcessor : BaseAudioProcessor() {
         private const val LIFT_FADE_START_DB = -50f
         private const val LIFT_FADE_END_DB = -65f
 
-        private val LIGHT = Preset(makeupDb = 6f, ratio = 2f)
-        private val MEDIUM = Preset(makeupDb = 10f, ratio = 3f)
-        private val STRONG = Preset(makeupDb = 15f, ratio = 4f)
+        private val LIGHT = Preset(makeupDb = 6f, ratio = 2f, cutDb = 2f)
+        private val MEDIUM = Preset(makeupDb = 10f, ratio = 3f, cutDb = 4f)
+        private val STRONG = Preset(makeupDb = 15f, ratio = 4f, cutDb = 6f)
 
         private fun presetFor(mode: NightMode): Preset? = when (mode) {
             NightMode.OFF -> null
@@ -201,12 +201,12 @@ internal class NightModeAudioProcessor : BaseAudioProcessor() {
                 "alimiter=limit=0.891:level=0]"
         }
 
-        /** Static lift in dB that [mode] applies to a steady peak [level] (linear, 1 = full scale). */
+        /** Static gain in dB (negative on loud passages) that [mode] applies to a steady peak [level] (linear, 1 = full scale). */
         internal fun liftDb(mode: NightMode, level: Float): Float {
             return presetFor(mode)?.let { liftFor(level, it) } ?: 0f
         }
 
-        /** Soft-knee upward compression; returns the lift in dB (zero or positive) for a peak level. */
+        /** Soft-knee compression; returns the gain in dB for a peak level. */
         private fun liftFor(level: Float, preset: Preset): Float {
             val levelDb = 20f * log10(max(level, LEVEL_FLOOR))
             val overDb = levelDb - preset.thresholdDb
@@ -219,7 +219,7 @@ internal class NightModeAudioProcessor : BaseAudioProcessor() {
             }
             val makeupWeight = ((levelDb - LIFT_FADE_END_DB) / (LIFT_FADE_START_DB - LIFT_FADE_END_DB))
                 .coerceIn(0f, 1f)
-            return (preset.makeupDb * makeupWeight + reduction).coerceAtLeast(0f)
+            return preset.makeupDb * makeupWeight + reduction
         }
     }
 }

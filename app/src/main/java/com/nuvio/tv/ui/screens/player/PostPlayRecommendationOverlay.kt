@@ -529,12 +529,13 @@ private fun PostPlayRecommendationSummary(
             contentKey = { it.id },
             label = "postPlayRecommendationTitle"
         ) { displayedRecommendation ->
-            var logoLoadFailed by remember(displayedRecommendation.logo) { mutableStateOf(false) }
-            val showLogo = !displayedRecommendation.logo.isNullOrBlank() && !logoLoadFailed
+            val shownLogo = com.nuvio.tv.core.poster.KfxArt.shownLogo(displayedRecommendation.logo, displayedRecommendation.id)
+            var logoLoadFailed by remember(shownLogo) { mutableStateOf(false) }
+            val showLogo = !shownLogo.isNullOrBlank() && !logoLoadFailed
             if (showLogo) {
-                val logoRequest = remember(context, displayedRecommendation.logo) {
+                val logoRequest = remember(context, shownLogo) {
                     ImageRequest.Builder(context)
-                        .data(displayedRecommendation.logo)
+                        .data(shownLogo)
                         .crossfade(true)
                         .build()
                 }

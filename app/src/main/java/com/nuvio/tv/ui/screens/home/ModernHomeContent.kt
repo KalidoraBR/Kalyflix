@@ -256,6 +256,7 @@ fun ModernHomeContent(
     val activeItemIndex = remember { mutableIntStateOf(0) }
     var initialAutoSelectedKey by remember { mutableStateOf<String?>(null) }
     val pendingRowFocusKey = remember { mutableStateOf<String?>(null) }
+    val untouched = remember { booleanArrayOf(true) }
     val pendingRowFocusIndex = remember { mutableStateOf<Int?>(null) }
     val pendingRowFocusNonce = remember { mutableIntStateOf(0) }
     val restoredFromSavedState = remember { mutableStateOf(false) }
@@ -426,7 +427,18 @@ fun ModernHomeContent(
                     currentIdentities = currentIdentities.list,
                     storedIndex = storedIndex
                 )
-                if (relocatedIndex != null && relocatedIndex != storedIndex) {
+                // Kalyflix: um lancamento entrou em 1o e a pessoa ainda nao apertou nada: a selecao
+                // fica no 1o lugar, senao ele entraria escondido atras da borda esquerda.
+                if (untouched[0] && storedIndex == 0 && relocatedIndex != null && relocatedIndex > 0 &&
+                    rowKey == MODERN_CONTINUE_WATCHING_ROW_KEY
+                ) {
+                    rowListStates[rowKey]?.requestScrollToItem(0)
+                    if (rowKey == activeRowKey.value) {
+                        pendingRowFocusKey.value = rowKey
+                        pendingRowFocusIndex.value = 0
+                        pendingRowFocusNonce.intValue++
+                    }
+                } else if (relocatedIndex != null && relocatedIndex != storedIndex) {
                     focusedItemByRow[rowKey] = relocatedIndex
                     // The hero reads its own index, synced by an effect keyed on the row size, so it
                     // would land a frame late and show whatever took the old index meanwhile.
@@ -745,6 +757,7 @@ fun ModernHomeContent(
             .fillMaxSize()
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                untouched[0] = false
                 val index = activeItemIndex.intValue
                 val focused = latestDoubleUpRows.list
                     .firstOrNull { it.key == "continue_watching" && it.key == activeRowKey.value }
@@ -848,10 +861,15 @@ fun ModernHomeContent(
                     
                     // "Trocar arte": o banner escolhido vale tambem no topo do Inicio.
                     kfxArtVersion.value
-                    val chosenBackdrop = com.nuvio.tv.core.poster.KfxArt.backdrop(
-                        activeItemId ?: (activeCarouselItem?.payload as? ModernPayload.ContinueWatching)?.item?.contentId(),
-                        activeCarouselItem?.metaPreview?.imdbId
-                    )
+                    val art = com.nuvio.tv.core.poster.KfxArt
+                    val artId = activeItemId
+                        ?: (activeCarouselItem?.payload as? ModernPayload.ContinueWatching)?.item?.contentId()
+                    val artImdbId = activeCarouselItem?.metaPreview?.imdbId
+                    val chosenBackdrop = art.backdrop(artId, artImdbId)
+                    val chosenLogo = art.logo(artId, artImdbId)
+                    val chosenLogoSize = art.logoSize(artId, artImdbId)
+                    val shownHero = if (chosenLogo == null && chosenLogoSize == null) resolvedHero
+                        else resolvedHero?.copy(logo = chosenLogo ?: resolvedHero.logo, logoSize = chosenLogoSize)
                     val heroBackdrop = firstNonBlank(
                         chosenBackdrop,
                         resolvedHero?.backdrop,
@@ -860,7 +878,7 @@ fun ModernHomeContent(
                         activeRowFallbackBackdrop
                     )
                     
-                    Triple(heroBackdrop, resolvedHero, effectiveEnrichmentActive)
+                    Triple(heroBackdrop, shownHero, effectiveEnrichmentActive)
                 }
             }
 

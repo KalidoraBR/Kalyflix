@@ -89,14 +89,28 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 
 // KALYFLIX: pagina do titulo e tela de episodios do Legacy (detail.c, nlHero e nlEpisodios), nas
 // medidas da tela dele: pixels de 1080p com a interface em 85%, divididos por 2.
 private val HeroStart = 41.dp
 private val HeroTextWidth = 280.dp
-private val HeroLogoWidth = 238.dp
-private val HeroLogoHeight = 83.dp
+private val HeroLogoWidth = 290.dp
+private val HeroLogoHeight = 100.dp
+// Mais largo que isso o logo cobriria o centro da arte.
+private val HeroLogoMaxWidth = 430.dp
+/** Sobra minima em cima e embaixo do bloco. */
+private val HeroMargin = 24.dp
+private const val LOGO_WAIT_MS = 450L
+
+/** Proporcao (largura / altura) dos logos ja vistos, para a pagina nascer no lugar certo. */
+private val logoAspects = android.util.LruCache<String, Float>(200)
 private val ActionInset = 9.5.dp
 private val ActionWidth = 263.dp
 private val ActionHeight = 28.dp
@@ -167,7 +181,7 @@ internal fun NovoDetailLoading(artRequest: ImageRequest?, artAlpha: () -> Float)
         }
         BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = outline.value }) {
             Column(
-                Modifier.padding(start = HeroStart, top = maxHeight * 0.30f),
+                Modifier.padding(start = HeroStart, top = maxHeight * 0.27f),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 for (width in listOf(120.dp, HeroTextWidth, HeroTextWidth, 180.dp)) {
@@ -175,7 +189,7 @@ internal fun NovoDetailLoading(artRequest: ImageRequest?, artAlpha: () -> Float)
                 }
             }
             Column(
-                Modifier.padding(start = HeroStart, top = maxHeight * 0.565f),
+                Modifier.padding(start = HeroStart, top = maxHeight * 0.55f),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 repeat(4) { Box(Modifier.width(150.dp).height(12.dp).background(NovoTokens.box, NovoTokens.shape)) }
@@ -235,7 +249,9 @@ internal fun NovoHero(
 ) {
     val context = LocalContext.current
     var logoFailed by remember(meta.logo) { mutableStateOf(false) }
-    val logoScale = LocalNovoLogoSizes.current.title / 100f
+    val logoScale = com.nuvio.tv.core.poster.KfxArt
+        .shownLogoSize(LocalNovoLogoSizes.current.title, meta.id, meta.imdbId) / 100f
+    var logoAspect by remember(meta.logo) { mutableStateOf(meta.logo?.let(logoAspects::get)) }
     var moreOpen by remember(meta.id) { mutableStateOf(false) }
     val ownMoreRequester = remember { FocusRequester() }
     val moreRequester = moreFocusRequester ?: ownMoreRequester
@@ -246,53 +262,75 @@ internal fun NovoHero(
     // Texto e botoes entram juntos, depois do quadro pesado da montagem.
     var appeared by rememberSaveable(meta.id) { mutableStateOf(false) }
     val appear = remember(meta.id) { Animatable(if (appeared) 1f else 0f) }
+    val currentLogo by rememberUpdatedState(meta.logo)
     LaunchedEffect(meta.id) {
         if (appeared) return@LaunchedEffect
         repeat(2) { withFrameNanos { } }
+        // Espera um instante pelo logo: a altura dele decide onde o bloco comeca.
+        withTimeoutOrNull(LOGO_WAIT_MS) {
+            snapshotFlow { currentLogo.isNullOrBlank() || logoFailed || logoAspect != null }.first { it }
+        }
         appear.animateTo(1f, tween(durationMillis = 220))
         appeared = true
     }
-    val rows = actions.size + if (moreActions.isEmpty()) 0 else 1
-    // A lista comeca no mesmo lugar em todo titulo, e so sobe quando nao caberia inteira.
-    val listTop = minOf(height * 0.565f, height - 24.dp - ActionHeight * rows)
+    val density = LocalDensity.current
+    var blockHeight by remember { mutableStateOf(0.dp) }
     CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(letterSpacing = 0.sp)) {
         Box(
             modifier = modifier.fillMaxWidth().height(height).graphicsLayer {
                 alpha = appear.value
                 compositingStrategy = CompositingStrategy.ModulateAlpha
-            }
+            },
+            contentAlignment = Alignment.CenterStart
         ) {
-            Column(Modifier.padding(start = HeroStart).height(listTop - 6.dp).width(HeroTextWidth)) {
-                Box(Modifier.height(height * 0.27f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
-                    if (!meta.logo.isNullOrBlank() && !logoFailed) {
-                        AsyncImage(
-                            model = remember(meta.logo) {
-                                ImageRequest.Builder(context).data(meta.logo).crossfade(true).build()
-                            },
-                            contentDescription = meta.name,
-                            onError = { logoFailed = true },
-                            contentScale = ContentScale.Fit,
-                            alignment = Alignment.BottomStart,
-                            modifier = Modifier
-                                .wrapContentWidth(Alignment.Start, unbounded = true)
-                                .width(HeroLogoWidth * logoScale)
-                                .height(HeroLogoHeight * logoScale)
-                        )
-                    } else {
-                        Text(
-                            text = meta.name,
-                            color = Color.White,
-                            fontSize = 24.sp,
-                            lineHeight = 28.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+            // Logo, dados e botoes sao um bloco so, no meio da altura da tela. O logo e medido por
+            // ultimo (weight): se nao couber tudo, quem diminui e ele, nunca os botoes.
+            Column(
+                Modifier
+                    .heightIn(max = height - HeroMargin * 2)
+                    .onSizeChanged { blockHeight = with(density) { it.height.toDp() } }
+            ) {
+                val logo = meta.logo
+                if (!logo.isNullOrBlank() && !logoFailed) {
+                    val aspect = logoAspect ?: (HeroLogoWidth / HeroLogoHeight)
+                    val maxWidth = minOf(HeroLogoWidth * logoScale, HeroLogoMaxWidth)
+                    val logoWidth = minOf(maxWidth, HeroLogoHeight * logoScale * aspect)
+                    AsyncImage(
+                        model = remember(logo) { ImageRequest.Builder(context).data(logo).crossfade(true).build() },
+                        contentDescription = meta.name,
+                        onSuccess = { result ->
+                            val size = result.painter.intrinsicSize
+                            if (size.isSpecified && size.width > 0f && size.height > 0f) {
+                                (size.width / size.height).let {
+                                    logoAspects.put(logo, it)
+                                    logoAspect = it
+                                }
+                            }
+                        },
+                        onError = { logoFailed = true },
+                        contentScale = ContentScale.Fit,
+                        alignment = Alignment.CenterStart,
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .padding(start = HeroStart)
+                            .size(width = logoWidth, height = logoWidth / aspect)
+                    )
+                } else {
+                    Text(
+                        text = meta.name,
+                        color = Color.White,
+                        fontSize = 24.sp,
+                        lineHeight = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = HeroStart).width(HeroTextWidth)
+                    )
                 }
+                Column(Modifier.padding(start = HeroStart).width(HeroTextWidth)) {
                 Row(
                     // As notas podem passar da largura do texto, como no Legacy.
-                    modifier = Modifier.padding(top = 9.dp).height(18.dp)
+                    modifier = Modifier.padding(top = 14.dp).height(18.dp)
                         .wrapContentWidth(Alignment.Start, unbounded = true),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -323,7 +361,7 @@ internal fun NovoHero(
                         lineHeight = 15.7.sp,
                         maxLines = 4,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp).weight(1f, fill = false)
+                        modifier = Modifier.padding(top = 9.dp)
                     )
                 }
                 if (genres.isNotEmpty()) {
@@ -335,11 +373,11 @@ internal fun NovoHero(
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 5.dp)
+                        modifier = Modifier.padding(top = 9.dp)
                     )
                 }
-            }
-            Column(Modifier.padding(start = HeroStart - ActionInset, top = listTop)) {
+                }
+                Column(Modifier.padding(start = HeroStart - ActionInset, top = 30.dp)) {
                 actions.forEach { NovoActionRow(it, Modifier.width(ActionWidth), onFocused) }
                 if (moreActions.isNotEmpty()) {
                     NovoActionRow(
@@ -354,6 +392,7 @@ internal fun NovoHero(
                         chosen = moreOpen
                     )
                 }
+                }
             }
             if (moreOpen) {
                 NovoMoreMenu(
@@ -367,7 +406,7 @@ internal fun NovoHero(
                         .align(Alignment.BottomStart)
                         .padding(
                             start = HeroStart - ActionInset + ActionWidth + 10.dp,
-                            bottom = (height - listTop - ActionHeight * rows).coerceAtLeast(0.dp)
+                            bottom = ((height - blockHeight) / 2).coerceAtLeast(0.dp)
                         )
                 )
             }
@@ -620,7 +659,12 @@ internal fun NovoSeasonPane(
     val stay: (Int) -> Unit = { }
     val lastRow = entries.lastIndex + if (onRandomEpisode != null) 1 else 0
     Column(modifier = modifier.padding(start = 36.dp).width(248.dp).fillMaxHeight()) {
-        val logoScale = LocalNovoLogoSizes.current.episodes / 100f
+        // O tamanho proprio do titulo tambem respeita o limite de 130% desta tela.
+        val logoScale = minOf(
+            com.nuvio.tv.core.poster.KfxArt
+                .shownLogoSize(LocalNovoLogoSizes.current.episodes, meta.id, meta.imdbId),
+            130
+        ) / 100f
         Box(
             Modifier.height(98.dp + 60.dp * (logoScale - 1f).coerceAtLeast(0f)).padding(start = 12.dp),
             contentAlignment = Alignment.BottomStart

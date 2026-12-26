@@ -149,3 +149,21 @@ fun liveGridIndex(sections: List<LiveSection>, channelKey: String): Int {
     }
     return -1
 }
+
+private val DIACRITICS = Regex("\\p{Mn}+")
+
+/** O texto como a busca compara: sem acentos e sem diferenca entre maiusculas e minusculas. */
+fun liveSearchText(text: String): String =
+    java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replace(DIACRITICS, "").lowercase(java.util.Locale.ROOT).trim()
+
+/** Os canais que tem todas as palavras de [query]; [text] devolve o nome ja preparado de cada um. */
+fun liveSearch(channels: List<LiveChannel>, query: String, text: (LiveChannel) -> String = { liveSearchText(it.name) }): List<LiveChannel> {
+    val words = liveSearchText(query).split(' ').filter { it.isNotEmpty() }
+    if (words.isEmpty()) return channels
+    return channels.filter { channel -> text(channel).let { name -> words.all { it in name } } }
+}
+
+/** As categorias que juntas trazem todos os canais do add-on: os generos so entram quando nao ha lista inteira. */
+fun LiveSource.wholeCategories(): List<LiveCategory> = categories
+    .groupBy { it.type to it.catalogId }.values
+    .flatMap { group -> group.filterNot { it.isGenre }.ifEmpty { group } }

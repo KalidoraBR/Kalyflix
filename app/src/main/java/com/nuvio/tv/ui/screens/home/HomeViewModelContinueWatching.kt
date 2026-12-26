@@ -1948,8 +1948,16 @@ internal fun sortContinueWatchingItems(
     items: List<ContinueWatchingItem>,
     mode: ContinueWatchingSortMode
 ): List<ContinueWatchingItem> {
+    // Kalyflix: o lugar dos lancamentos vem de KfxReleaseOrder; empatados, o mais novo na frente.
+    val releases = items.mapNotNull { item ->
+        (item as? ContinueWatchingItem.NextUp)?.let { next -> KfxReleaseOrder.position(next.info)?.let { next to it } }
+    }.toMap(java.util.IdentityHashMap())
+    fun List<ContinueWatchingItem>.newestFirst(position: (ContinueWatchingItem) -> Long) = sortedWith(
+        compareByDescending<ContinueWatchingItem> { releases[it] ?: position(it) }
+            .thenByDescending { item -> if (item in releases) KfxReleaseOrder.releasedAt((item as ContinueWatchingItem.NextUp).info) else null }
+    )
     return when (mode) {
-        ContinueWatchingSortMode.DEFAULT, ContinueWatchingSortMode.SPLIT_UPCOMING -> items.sortedByDescending { item ->
+        ContinueWatchingSortMode.DEFAULT, ContinueWatchingSortMode.SPLIT_UPCOMING -> items.newestFirst { item ->
             when (item) {
                 is ContinueWatchingItem.InProgress -> item.progress.lastWatched
                 is ContinueWatchingItem.NextUp -> item.info.sortTimestamp
@@ -1964,7 +1972,7 @@ internal fun sortContinueWatchingItems(
                 }
             }
 
-            val sortedReleased = released.sortedByDescending { item ->
+            val sortedReleased = released.newestFirst { item ->
                 when (item) {
                     is ContinueWatchingItem.InProgress -> item.progress.lastWatched
                     is ContinueWatchingItem.NextUp -> if (item.info.isReleaseAlert) item.info.sortTimestamp else item.info.lastWatched
@@ -2621,9 +2629,9 @@ internal fun resolveNextUpVideoFromMeta(
 
 private const val CW_META_NEGATIVE_CACHE_TTL_MS = 5 * 60_000L
 
-// Kalyflix: serie "em dia" sem episodio novo conhecido volta a ser conferida em 12 h
+// Kalyflix: serie "em dia" sem episodio novo conhecido volta a ser conferida em 4 h
 // (era 7 dias: programa semanal, como MasterChef, sumia do Continuar assistindo).
-internal const val KFX_CAUGHT_UP_RECHECK_MS = 12L * 60 * 60 * 1000
+internal const val KFX_CAUGHT_UP_RECHECK_MS = 4L * 60 * 60 * 1000
 
 internal suspend fun HomeViewModel.resolveCwMeta(progress: WatchProgress) =
     resolveMetaForProgress(progress, cwMetaCache)

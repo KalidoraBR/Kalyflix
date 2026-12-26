@@ -71,6 +71,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
     @Inject lateinit var siloArtworkRefresher: Lazy<SiloArtworkRefresher>
     @Inject lateinit var homeCatalogPrefetcher: Lazy<HomeCatalogPrefetcher>
     @Inject lateinit var timingBankRepository: Lazy<TimingBankRepository>
+    @Inject lateinit var profileManager: Lazy<com.nuvio.tv.core.profile.ProfileManager>
 
     private val appStartupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val deferredServicesStarted = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -122,6 +123,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         MemoryBudget.init(this)
         super.onCreate()
         com.nuvio.tv.core.poster.KfxArt.init(this)
+        com.nuvio.tv.ui.screens.home.KfxReleaseOrder.init(this) { profileManager.get().activeProfileId.value }
         com.nuvio.tv.ui.screens.player.aitranslate.SubtitleAiTranslator.init(this)
         registerActivityLifecycleCallbacks(com.nuvio.tv.core.usenet.UsenetAppLifecycle())
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {

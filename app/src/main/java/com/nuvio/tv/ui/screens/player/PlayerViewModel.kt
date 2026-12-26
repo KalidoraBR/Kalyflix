@@ -226,6 +226,9 @@ class PlayerViewModel @Inject constructor(
         scope = viewModelScope
     )
 
+    /** Titulo no ar, para a arte escolhida em "Trocar arte". */
+    val artContentId: String? get() = controller.contentId
+
     val uiState: StateFlow<PlayerUiState>
         get() = controller.uiState
 

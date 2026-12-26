@@ -21,6 +21,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -93,6 +94,14 @@ fun HomeScreen(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    // Um lancamento so perde o 1o lugar depois de aparecer aqui, com a tela inicial a vista.
+    LaunchedEffect(lifecycleOwner, uiState.continueWatchingItems) {
+        if (uiState.continueWatchingItems.isEmpty()) return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            kotlinx.coroutines.delay(1_500)
+            KfxReleaseOrder.confirmSeen(uiState.continueWatchingItems)
+        }
     }
     val initialCwResolved by viewModel.initialCwResolved.collectAsStateWithLifecycle()
     val effectiveAutoplayEnabled by viewModel.effectiveAutoplayEnabled.collectAsStateWithLifecycle()

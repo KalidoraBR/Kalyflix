@@ -1015,7 +1015,7 @@ class ExternalPlaybackTracker @Inject constructor(
         // Reuse the overlay raised in onStart so ownership remains stable through navigation.
         val overlay = _autoNextOverlay.value ?: ExternalAutoNextOverlay(
             backdrop = metadata.backdrop ?: metadata.poster,
-            logo = metadata.logo,
+            logo = com.nuvio.tv.core.poster.KfxArt.logo(metadata.contentId) ?: metadata.logo,
             title = metadata.contentName
         )
         fun dismissOverlayIfCurrent() {
@@ -1350,7 +1350,7 @@ class ExternalPlaybackTracker @Inject constructor(
             ) {
                 _autoNextOverlay.value = ExternalAutoNextOverlay(
                     backdrop = metadata.backdrop ?: metadata.poster,
-                    logo = metadata.logo,
+                    logo = com.nuvio.tv.core.poster.KfxArt.logo(metadata.contentId) ?: metadata.logo,
                     title = nextFile.name.takeIf { it.isNotBlank() } ?: metadata.contentName
                 )
             }
@@ -1376,7 +1376,7 @@ class ExternalPlaybackTracker @Inject constructor(
         }
         _autoNextOverlay.value = ExternalAutoNextOverlay(
             backdrop = metadata.backdrop ?: metadata.poster,
-            logo = metadata.logo,
+            logo = com.nuvio.tv.core.poster.KfxArt.logo(metadata.contentId) ?: metadata.logo,
             title = metadata.contentName
         )
         Log.d(AUTO_NEXT_TAG, "raised loader for ${metadata.videoId}")

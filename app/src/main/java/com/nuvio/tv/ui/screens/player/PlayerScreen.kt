@@ -235,6 +235,7 @@ fun PlayerScreen(
     onOpenLiveChannel: (com.nuvio.tv.data.livetv.LiveOpenRequest) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val shownLogo = com.nuvio.tv.core.poster.KfxArt.shownLogo(uiState.logo, viewModel.artContentId)
     val playerBadges = rememberPlayerBadges(viewModel, uiState)
     val partyState by viewModel.party.state.collectAsState()
     val partyPlayback by viewModel.party.playback.collectAsState()
@@ -1396,7 +1397,7 @@ fun PlayerScreen(
             visible = (uiState.showLoadingOverlay || uiState.showEpisodeAutoPlayLoadingOverlay) &&
                 uiState.error == null && !postPlayRecommendationState.isVisible,
             backdropUrl = uiState.backdrop,
-            logoUrl = uiState.logo,
+            logoUrl = shownLogo,
             title = uiState.title,
             message = if (uiState.isEpisodeAutoPlaySearching) {
                 stringResource(R.string.stream_finding_source).takeIf { uiState.showPlayerLoadingStatus }
@@ -1433,7 +1434,7 @@ fun PlayerScreen(
                 !uiState.showLoadingOverlay && !postPlayRecommendationState.isVisible,
             onClose = { viewModel.onEvent(PlayerEvent.OnDismissPauseOverlay) },
             title = uiState.title,
-            logo = uiState.logo,
+            logo = shownLogo,
             episodeTitle = uiState.currentEpisodeTitle,
             season = uiState.currentSeason,
             episode = uiState.currentEpisode,

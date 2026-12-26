@@ -74,6 +74,8 @@ internal class LiveZapController(
 
     init {
         epgRepository.ensureLoaded()
+        // Todo canal que vai ao ar passa por aqui, aberto pela guia ou trocado no player.
+        scope.launch { store.addRecent(playing) }
     }
 
     private val _ui = MutableStateFlow(LiveZapUi(playing, numberOf(playing), LiveZapStatus.PLAYING, 0))

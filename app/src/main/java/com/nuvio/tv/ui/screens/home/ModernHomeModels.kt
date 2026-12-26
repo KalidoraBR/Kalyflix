@@ -68,7 +68,9 @@ data class HeroPreview(
      *  even after navigation away and back. */
     val frozenBackdropUrl: String? = null,
     /** Same idea for the logo URL. */
-    val frozenLogoUrl: String? = null
+    val frozenLogoUrl: String? = null,
+    /** Tamanho do logo so deste titulo ("Trocar arte"). null = vale o geral. */
+    val logoSize: Int? = null
 )
 
 @Immutable

@@ -141,6 +141,7 @@ fun StreamScreen(
     onAutoPlayResolved: (StreamPlaybackInfo) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val shownLogo = com.nuvio.tv.core.poster.KfxArt.shownLogo(uiState.logo, viewModel.artContentId)
     val watchProgress by viewModel.watchProgress.collectAsStateWithLifecycle()
     val resumeProgress = streamResumeProgress(watchProgress, startFromBeginning)
     val resumePositionMs = resumeProgress?.position?.takeIf { it > 0L }
@@ -458,7 +459,7 @@ fun StreamScreen(
             LoadingOverlay(
                 visible = true,
                 backdropUrl = uiState.backdrop ?: uiState.poster,
-                logoUrl = uiState.logo,
+                logoUrl = shownLogo,
                 title = uiState.title,
                 message = stringResource(R.string.stream_finding_source),
                 modifier = Modifier.fillMaxSize()
@@ -467,7 +468,7 @@ fun StreamScreen(
             LoadingOverlay(
                 visible = true,
                 backdropUrl = uiState.backdrop ?: uiState.poster,
-                logoUrl = uiState.logo,
+                logoUrl = shownLogo,
                 title = uiState.title,
                 message = if (uiState.directAutoPlayMessage != null) {
                     uiState.directAutoPlayMessage
@@ -485,7 +486,7 @@ fun StreamScreen(
                 // Left side - Title/Logo (centered vertically)
                 LeftContentSection(
                     title = uiState.title,
-                    logo = uiState.logo,
+                    logo = shownLogo,
                     isEpisode = uiState.isEpisode,
                     season = uiState.season,
                     episode = uiState.episode,

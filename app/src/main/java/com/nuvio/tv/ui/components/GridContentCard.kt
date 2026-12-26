@@ -79,6 +79,7 @@ fun GridContentCard(
     onLongPress: (() -> Unit)? = null,
     onFocused: () -> Unit = {}
 ) {
+    val shownLogo = com.nuvio.tv.core.poster.KfxArt.shownLogo(item.logo, item.id, item.imdbId)
     val cardShape = remember(posterCardStyle.cornerRadius) { RoundedCornerShape(posterCardStyle.cornerRadius) }
     val cardDepthStyle = LocalCardDepthStyle.current
     val density = LocalDensity.current
@@ -243,9 +244,9 @@ fun GridContentCard(
                 val isLandscapeBackdropCard = globalLandscape &&
                     effectiveLandscapePoster.isNullOrBlank()
                 val showLandscapeClearlogo = isLandscapeBackdropCard &&
-                    !item.logo.isNullOrBlank()
+                    !shownLogo.isNullOrBlank()
                 if (showLandscapeClearlogo) {
-                    var landscapeLogoFailed by remember(item.logo) { mutableStateOf(false) }
+                    var landscapeLogoFailed by remember(shownLogo) { mutableStateOf(false) }
                     if (!landscapeLogoFailed) {
                         Box(
                             modifier = Modifier
@@ -261,9 +262,9 @@ fun GridContentCard(
                                     onDrawBehind { drawRect(gradient) }
                                 }
                         )
-                        val logoRequest = remember(item.logo) {
+                        val logoRequest = remember(shownLogo) {
                             ImageRequest.Builder(context)
-                                .data(item.logo)
+                                .data(shownLogo)
                                 .crossfade(true)
                                 .build()
                         }
@@ -306,7 +307,7 @@ fun GridContentCard(
                             .fillMaxWidth(0.62f)
                             .padding(start = 10.dp, end = 10.dp, bottom = NuvioTheme.spacing.md)
                     )
-                } else if (showLogo && !item.logo.isNullOrBlank()) {
+                } else if (showLogo && !shownLogo.isNullOrBlank()) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
@@ -322,9 +323,9 @@ fun GridContentCard(
                                 onDrawBehind { drawRect(gradient) }
                             }
                     )
-                    val logoRequest = remember(item.logo) {
+                    val logoRequest = remember(shownLogo) {
                         ImageRequest.Builder(context)
-                            .data(item.logo)
+                            .data(shownLogo)
                             .crossfade(true)
                             .build()
                     }
@@ -358,7 +359,7 @@ fun GridContentCard(
             }
         }
 
-        if (showLabel && (!showLogo || item.logo.isNullOrBlank())) {
+        if (showLabel && (!showLogo || shownLogo.isNullOrBlank())) {
             FocusMarqueeText(
                 text = item.name,
                 focused = isFocused,

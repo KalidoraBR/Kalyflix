@@ -26,6 +26,7 @@ class LiveTvStore @Inject constructor(
     private val profileManager: ProfileManager
 ) {
     private val favoritesKey = stringPreferencesKey("favorites")
+    private val recentsKey = stringPreferencesKey("recents")
     private val categoryKey = stringPreferencesKey("last_category")
     private val timelineKey = booleanPreferencesKey("timeline")
     private val sourceKey = stringPreferencesKey("source_filter")
@@ -36,8 +37,20 @@ class LiveTvStore @Inject constructor(
 
     val favorites: Flow<List<LiveChannel>> = profileManager.activeProfileId
         .flatMapLatest { factory.get(it, FEATURE).data }
-        .map(::read)
+        .map { read(it) }
         .distinctUntilChanged()
+
+    /** Os canais abertos por ultimo, de todos os add-ons, do mais recente para o mais antigo. */
+    val recents: Flow<List<LiveChannel>> = profileManager.activeProfileId
+        .flatMapLatest { factory.get(it, FEATURE).data }
+        .map { read(it, recentsKey) }
+        .distinctUntilChanged()
+
+    suspend fun addRecent(channel: LiveChannel) {
+        store().edit { prefs ->
+            prefs[recentsKey] = json.encodeToString(serializer, withRecent(read(prefs, recentsKey), channel))
+        }
+    }
 
     suspend fun lastCategory(): String? = store().data.first()[categoryKey]
 
@@ -71,10 +84,18 @@ class LiveTvStore @Inject constructor(
         return added
     }
 
-    private fun read(prefs: Preferences): List<LiveChannel> =
-        prefs[favoritesKey]?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() }.orEmpty()
+    private fun read(prefs: Preferences, key: Preferences.Key<String> = favoritesKey): List<LiveChannel> =
+        prefs[key]?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() }.orEmpty()
 
-    private companion object {
-        const val FEATURE = "live_tv"
+    companion object {
+        private const val FEATURE = "live_tv"
+        private const val RECENTS_PER_ADDON = 20
+
+        /** O canal vai para o comeco, sem repetir, e cada add-on guarda so os ultimos dele. */
+        internal fun withRecent(list: List<LiveChannel>, channel: LiveChannel): List<LiveChannel> {
+            val seen = HashMap<String, Int>()
+            return (listOf(channel) + list.filterNot { it.key == channel.key && it.addonName == channel.addonName })
+                .filter { seen.merge(it.addonName, 1, Int::plus)!! <= RECENTS_PER_ADDON }
+        }
     }
 }

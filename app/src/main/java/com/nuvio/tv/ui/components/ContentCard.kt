@@ -114,6 +114,7 @@ fun ContentCard(
     onLongPress: (() -> Unit)? = null,
     onClick: () -> Unit = {}
 ) {
+    val shownLogo = com.nuvio.tv.core.poster.KfxArt.shownLogo(item.logo, item.id, item.imdbId)
     val cardShape = remember(posterCardStyle.cornerRadius) { RoundedCornerShape(posterCardStyle.cornerRadius) }
     val cardDepthStyle = LocalCardDepthStyle.current
     val globalLandscape = LocalLandscapePosterMode.current
@@ -298,8 +299,8 @@ fun ContentCard(
             val logoRequestHeightPx = remember(density) {
                 with(density) { NuvioTheme.spacing.xxxl.roundToPx() }
             }
-            remember(item.logo, logoRequestWidthPx, logoRequestHeightPx) {
-                item.logo?.let { logoUrl ->
+            remember(shownLogo, logoRequestWidthPx, logoRequestHeightPx) {
+                shownLogo?.let { logoUrl ->
                     ImageRequest.Builder(context)
                         .data(logoUrl)
                         .crossfade(false)
@@ -311,8 +312,8 @@ fun ContentCard(
         } else {
             null
         }
-        var logoLoadFailed by remember(item.logo) { mutableStateOf(false) }
-        val showExpandedLogo = !item.logo.isNullOrBlank() && !logoLoadFailed
+        var logoLoadFailed by remember(shownLogo) { mutableStateOf(false) }
+        val showExpandedLogo = !shownLogo.isNullOrBlank() && !logoLoadFailed
 
         val bgCardColor = NuvioTheme.colors.BackgroundCard
         val backgroundPainter = remember(bgCardColor) { androidx.compose.ui.graphics.painter.ColorPainter(bgCardColor) }
@@ -562,7 +563,7 @@ fun ContentCard(
                 val showLandscapeOverlay = globalLandscape && (isLandscapeBackdropCard || isBackdropExpanded) &&
                     !(useLandscapeAsExpanded && !trailerFirstFrameRendered)
                 val showLandscapeLogoOverlay = showLandscapeOverlay &&
-                    !item.logo.isNullOrBlank() && !logoLoadFailed
+                    !shownLogo.isNullOrBlank() && !logoLoadFailed
                 if (showLandscapeLogoOverlay && logoModel != null) {
                     Box(
                         modifier = Modifier

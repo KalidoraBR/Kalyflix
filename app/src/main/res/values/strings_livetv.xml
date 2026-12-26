@@ -2,6 +2,10 @@
 <resources>
     <string name="nav_live_tv">Live TV</string>
     <string name="live_tv_favorites">Favorites</string>
+    <string name="live_tv_search">Search</string>
+    <string name="live_tv_recents">Recent</string>
+    <string name="live_tv_search_hint">Search this add-on\u2019s channels</string>
+    <string name="live_tv_search_empty">No channel found</string>
     <string name="live_tv_hint">Hold OK to add to favorites</string>
     <string name="live_tv_loading">Loading…</string>
     <string name="live_tv_incomplete">incomplete list</string>

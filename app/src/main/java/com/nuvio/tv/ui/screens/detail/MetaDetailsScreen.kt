@@ -858,6 +858,8 @@ fun MetaDetailsScreen(
                 // Kalyflix (18/12): poster/logo escolhidos em "Trocar arte".
                 val kfxArtVersion by com.nuvio.tv.core.poster.KfxArt.version.collectAsState()
                 val meta = remember(uiState.meta, kfxArtVersion) { uiState.meta!!.withKfxArt() }
+                // O logo escolhido entra so na exibicao; o progresso guarda o original.
+                val originalLogo = uiState.meta?.logo
                 val context = LocalContext.current
                 val genresString = remember(meta.genres) {
                     meta.genres.takeIf { it.isNotEmpty() }
@@ -878,7 +880,7 @@ fun MetaDetailsScreen(
                         meta.name,
                         video.thumbnail ?: meta.poster,
                         meta.backdropUrl,
-                        meta.logo,
+                        originalLogo,
                         video.season,
                         video.episode,
                         video.title,
@@ -900,7 +902,7 @@ fun MetaDetailsScreen(
                         meta.name,
                         video.thumbnail ?: meta.poster,
                         meta.backdropUrl,
-                        meta.logo,
+                        originalLogo,
                         video.season,
                         video.episode,
                         video.title,
@@ -922,7 +924,7 @@ fun MetaDetailsScreen(
                         meta.name,
                         meta.poster,
                         meta.backdropUrl,
-                        meta.logo,
+                        originalLogo,
                         null,
                         null,
                         null,
@@ -944,7 +946,7 @@ fun MetaDetailsScreen(
                         meta.name,
                         meta.poster,
                         meta.backdropUrl,
-                        meta.logo,
+                        originalLogo,
                         null,
                         null,
                         null,
@@ -1089,7 +1091,7 @@ fun MetaDetailsScreen(
                             meta.name,
                             video.thumbnail ?: meta.poster,
                             meta.backdropUrl,
-                            meta.logo,
+                            originalLogo,
                             video.season,
                             video.episode,
                             video.title,
@@ -1111,7 +1113,7 @@ fun MetaDetailsScreen(
                             meta.name,
                             meta.poster,
                             meta.backdropUrl,
-                            meta.logo,
+                            originalLogo,
                             null,
                             null,
                             null,

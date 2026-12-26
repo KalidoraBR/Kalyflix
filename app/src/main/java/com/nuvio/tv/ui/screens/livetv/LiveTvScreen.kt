@@ -39,6 +39,9 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,14 +59,18 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -124,6 +131,7 @@ private fun LiveTvContent(viewModel: LiveTvViewModel, state: LiveTvUiState) {
     val categoryState = rememberLazyListState()
     val selectedRequester = remember { FocusRequester() }
     val gridRequester = remember { FocusRequester() }
+    val searchRequester = remember { FocusRequester() }
     var gridHasFocus by remember { mutableStateOf(false) }
     var gridChannelKey by remember(state.selectedKey, state.selectedGroup) { mutableStateOf<String?>(null) }
     var placed by remember { mutableStateOf(false) }
@@ -199,6 +207,16 @@ private fun LiveTvContent(viewModel: LiveTvViewModel, state: LiveTvUiState) {
         }
     }
 
+    // Outro texto na busca, outra lista: ela comeca do alto.
+    val shownQuery = remember { arrayOf(state.query) }
+    LaunchedEffect(state.query) {
+        if (shownQuery[0] == state.query) return@LaunchedEffect
+        shownQuery[0] = state.query
+        gridChannelKey = null
+        gridState.scrollToItem(0)
+        timelineState.scrollToItem(0)
+    }
+
     // Tirar um canal dentro dos Favoritos apaga o cartao em foco.
     val refocus = remember { booleanArrayOf(false) }
     LaunchedEffect(state.sections) {
@@ -233,16 +251,26 @@ private fun LiveTvContent(viewModel: LiveTvViewModel, state: LiveTvUiState) {
                 listState = categoryState,
                 selectedRequester = selectedRequester,
                 onEnterGrid = focusGrid,
+                onEnterSearch = { runCatching { searchRequester.requestFocus() } },
                 onSelect = { key, group -> if (group == null) viewModel.select(key) else viewModel.selectGroup(key, group) },
                 onRetry = viewModel::retry,
                 modifier = Modifier.width(216.dp).fillMaxHeight()
             )
-            Box(
+            Column(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .onFocusChanged { gridHasFocus = it.hasFocus }
             ) {
+                if (state.searching) {
+                    SearchField(
+                        query = state.query,
+                        onQuery = viewModel::setQuery,
+                        requester = searchRequester,
+                        onDown = { if (latestState.sections.isNotEmpty()) focusGrid() },
+                        onLeft = focusCategory
+                    )
+                }
                 if (state.sections.isEmpty()) {
                     GridMessage(state)
                 } else {
@@ -421,9 +449,10 @@ private fun categoryIndex(sources: List<LiveSource>, state: LiveTvUiState, key: 
     var index = 1
     sources.forEach { source ->
         index++
-        val at = source.categories.indexOfFirst { it.key == key }
+        val rows = state.rowKeys(source)
+        val at = rows.indexOf(key)
         if (at >= 0) return index + at + group
-        index += source.categories.size
+        index += rows.size
     }
     return 0
 }
@@ -436,11 +465,14 @@ private fun CategoryColumn(
     listState: LazyListState,
     selectedRequester: FocusRequester,
     onEnterGrid: () -> Unit,
+    onEnterSearch: () -> Unit,
     onSelect: (String, String?) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier
 ) {
-    val gridReady = state.sections.isNotEmpty()
+    // Na busca, a direita sempre tem o campo, mesmo sem nenhum canal embaixo.
+    val gridReady = state.searching || state.sections.isNotEmpty()
+    val enter = if (state.searching) onEnterSearch else onEnterGrid
 
     @Composable
     fun row(key: String, title: String, subtitle: String?, group: LiveGroup? = null) {
@@ -451,11 +483,11 @@ private fun CategoryColumn(
             selected = selected,
             count = group?.count,
             onSelect = { onSelect(key, group?.title) },
-            onOpen = { if (gridReady) onEnterGrid() else if (state.failed) onRetry() },
+            onOpen = { if (gridReady) enter() else if (state.failed) onRetry() },
             modifier = Modifier
                 .then(if (selected) Modifier.focusRequester(selectedRequester) else Modifier)
                 .focusProperties { right = FocusRequester.Cancel }
-                .then(if (selected && gridReady) Modifier.onArrow(KeyEvent.KEYCODE_DPAD_RIGHT, onEnterGrid) else Modifier)
+                .then(if (selected && gridReady) Modifier.onArrow(KeyEvent.KEYCODE_DPAD_RIGHT, enter) else Modifier)
         )
     }
 
@@ -482,6 +514,10 @@ private fun CategoryColumn(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+            }
+            item(key = "$index-search") { row(liveSearchKey(source), stringResource(R.string.live_tv_search), null) }
+            if (source.addonBaseUrl in state.recentSources) {
+                item(key = "$index-recents") { row(liveRecentsKey(source), stringResource(R.string.live_tv_recents), null) }
             }
             source.categories.forEach { category ->
                 item(key = "$index-${category.key}") { row(category.key, category.title, category.subtitle) }
@@ -700,9 +736,87 @@ internal fun LiveChannelLogo(channel: LiveChannel, modifier: Modifier, nameSize:
     }
 }
 
+/** O campo da busca: OK abre o teclado, baixo vai para os canais. */
+@Composable
+private fun SearchField(
+    query: String,
+    onQuery: (String) -> Unit,
+    requester: FocusRequester,
+    onDown: () -> Unit,
+    onLeft: () -> Unit
+) {
+    val input = remember { FocusRequester() }
+    var focused by remember { mutableStateOf(false) }
+    var typing by remember { mutableStateOf(false) }
+    val hadFocus = remember { booleanArrayOf(false) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Espera o campo aceitar o foco antes de pedir: fora da digitacao as setas passam por cima dele.
+    LaunchedEffect(typing) {
+        if (!typing) return@LaunchedEffect
+        withFrameNanos { }
+        runCatching { input.requestFocus() }
+        keyboard?.show()
+    }
+    fun stopTyping() {
+        keyboard?.hide()
+        runCatching { requester.requestFocus() }
+    }
+    Row(
+        Modifier
+            .padding(start = 8.dp, end = 40.dp, bottom = 12.dp)
+            .fillMaxWidth()
+            .height(36.dp)
+            .focusRequester(requester)
+            .onFocusChanged { focused = it.isFocused }
+            .onPreviewKeyEvent { event ->
+                val native = event.nativeKeyEvent
+                if (native.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && native.action == KeyEvent.ACTION_DOWN) {
+                    keyboard?.hide()
+                    onDown()
+                    true
+                } else if (!typing && native.keyCode == KeyEvent.KEYCODE_DPAD_LEFT && native.action == KeyEvent.ACTION_DOWN) {
+                    onLeft()
+                    true
+                } else false
+            }
+            .clip(NovoTokens.shape)
+            .background(if (typing) NovoTokens.chosen else NovoTokens.box)
+            .then(if (focused || typing) Modifier.border(2.dp, NovoTokens.focus, NovoTokens.shape) else Modifier)
+            .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button) { typing = true }
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.weight(1f)) {
+            if (query.isEmpty()) {
+                Text(stringResource(R.string.live_tv_search_hint), color = NovoTokens.textSecondary, fontSize = 13.sp, maxLines = 1)
+            }
+            BasicTextField(
+                value = query,
+                onValueChange = onQuery,
+                singleLine = true,
+                textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
+                cursorBrush = SolidColor(Color.White),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { stopTyping() }),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(input)
+                    .focusProperties { canFocus = typing }
+                    .onFocusChanged {
+                        // O primeiro aviso, ainda sem foco, nao encerra a digitacao que acabou de comecar.
+                        if (!it.isFocused && hadFocus[0]) typing = false
+                        hadFocus[0] = it.isFocused
+                    }
+            )
+        }
+    }
+}
+
 @Composable
 private fun GridMessage(state: LiveTvUiState) {
     when {
+        state.searching && !state.loading && !state.failed ->
+            CenterMessage(stringResource(R.string.live_tv_search_empty), null)
         state.loading -> CenterMessage(stringResource(R.string.live_tv_loading), null)
         state.selectedKey == LIVE_FAVORITES_KEY -> CenterMessage(
             stringResource(R.string.live_tv_no_favorites_title), stringResource(R.string.live_tv_no_favorites_text)

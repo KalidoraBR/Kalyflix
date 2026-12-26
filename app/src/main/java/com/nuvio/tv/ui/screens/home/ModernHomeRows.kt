@@ -948,7 +948,13 @@ internal fun ModernRowSection(
                     }
                     .focusGroup(),
                 contentPadding = PaddingValues(horizontal = rowStartPadding),
-                horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
+                // No Piloto os posteres ficam a mesma distancia da tela Buscar.
+                horizontalArrangement = Arrangement.spacedBy(
+                    com.nuvio.tv.ui.theme.novoOr(
+                        if (row.key == MODERN_CONTINUE_WATCHING_ROW_KEY) 10.dp else NuvioTheme.spacing.sm,
+                        NuvioTheme.spacing.md
+                    )
+                )
             ) {
                 itemsIndexed(
                     items = row.items.list,
@@ -1176,7 +1182,11 @@ private fun ModernCarouselCard(
             frozenLogoUrlRef[0] = enrichedLogoUrl
         }
     }
-    val effectiveLogoUrl = frozenLogoUrlRef[0]?.takeIf { !it.isPlaceholder() }
+    val effectiveLogoUrl = com.nuvio.tv.core.poster.KfxArt.shownLogo(
+        frozenLogoUrlRef[0]?.takeIf { !it.isPlaceholder() },
+        item.metaPreview?.id ?: (item.payload as? ModernPayload.ContinueWatching)?.item?.contentId(),
+        item.metaPreview?.imdbId
+    )
     // Freeze the backdrop URL for landscape cards - prevents image reload when enrichment updates backdrop.
     val dataFrozenBackdrop = item.heroPreview.frozenBackdropUrl?.takeIf { !it.isPlaceholder() }
     val frozenBackdropUrlRef = remember(item.key) { arrayOf(dataFrozenBackdrop ?: item.heroPreview.backdrop?.takeIf { !it.isPlaceholder() }) }

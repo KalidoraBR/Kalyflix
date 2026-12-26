@@ -704,7 +704,7 @@ private fun HeroTitleContent(
     val headlineLarge = MaterialTheme.typography.headlineLarge
     val labelMedium = MaterialTheme.typography.labelMedium
     val bodyMedium = MaterialTheme.typography.bodyMedium
-    val logoScale = LocalNovoLogoSizes.current.home / 100f
+    val logoScale = (preview.logoSize ?: LocalNovoLogoSizes.current.home) / 100f
     val logoMaxWidth = 220.dp * logoScale
     // Mais alto que isso, o texto do destaque nao caberia embaixo; logos largos crescem inteiros.
     val logoHeight = minOf(100.dp * logoScale, 130.dp)

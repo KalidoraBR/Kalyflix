@@ -2,6 +2,9 @@ package com.nuvio.tv.core.poster
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import com.nuvio.tv.domain.model.LibraryEntry
 import com.nuvio.tv.domain.model.Meta
 import com.nuvio.tv.domain.model.MetaPreview
@@ -25,7 +28,10 @@ object KfxArt {
     private val posters = ConcurrentHashMap<String, String>()
     private val logos = ConcurrentHashMap<String, String>()
     private val backdrops = ConcurrentHashMap<String, String>()
+    private val logoSizes = ConcurrentHashMap<String, String>()
     private val _version = MutableStateFlow(0)
+    // O mesmo aviso para as telas em Compose, sem abrir um coletor em cada cartao.
+    private val tick = mutableIntStateOf(0)
     val version: StateFlow<Int> = _version.asStateFlow()
 
     fun init(context: Context) {
@@ -38,6 +44,7 @@ object KfxArt {
                 k.startsWith("p:") -> posters[k.substring(2)] = url
                 k.startsWith("l:") -> logos[k.substring(2)] = url
                 k.startsWith("b:") -> backdrops[k.substring(2)] = url
+                k.startsWith("s:") -> logoSizes[k.substring(2)] = url
             }
         }
     }
@@ -48,8 +55,9 @@ object KfxArt {
         listOfNotNull(id, imdbId)
             .map { it.trim() }
             .filter { it.isNotEmpty() }
-            .flatMap { raw -> listOf(raw, raw.substringBefore(':')) }
-            .filter { it.isNotEmpty() && it != "tmdb" && it != "movie" && it != "series" }
+            // So o IMDb traz o episodio depois dos dois pontos. Em "kitsu:123" o comeco e o nome do
+            // servico, e a arte de um anime valeria para todos.
+            .flatMap { raw -> if (raw.startsWith("tt")) listOf(raw, raw.substringBefore(':')) else listOf(raw) }
             .distinct()
 
     fun poster(id: String?, imdbId: String? = null): String? =
@@ -61,6 +69,31 @@ object KfxArt {
     /** Banner de fundo. So a exibicao le daqui: a biblioteca e o progresso guardam sempre o original. */
     fun backdrop(id: String?, imdbId: String? = null): String? =
         if (backdrops.isEmpty()) null else keys(id, imdbId).firstNotNullOfOrNull { backdrops[it] }
+
+    /** Tamanho do logo so deste titulo, em porcentagem. null = vale o tamanho geral dos Ajustes. */
+    fun logoSize(id: String?, imdbId: String? = null): Int? =
+        if (logoSizes.isEmpty()) null
+        else keys(id, imdbId).firstNotNullOfOrNull { logoSizes[it] }?.toIntOrNull()?.coerceIn(LOGO_SIZE_MIN, LOGO_SIZE_MAX)
+
+    fun setLogoSize(id: String, imdbId: String?, percent: Int?) =
+        set("s:", logoSizes, id, imdbId, percent?.coerceIn(LOGO_SIZE_MIN, LOGO_SIZE_MAX)?.toString())
+
+    /**
+     * O logo que a tela mostra: o escolhido em "Trocar arte" ou o [original]. A troca acontece so na
+     * exibicao, para o progresso e os catalogos guardarem sempre o original.
+     */
+    @Composable
+    fun shownLogo(original: String?, id: String?, imdbId: String? = null): String? {
+        val version = tick.intValue
+        return remember(version, original, id, imdbId) { logo(id, imdbId) ?: original }
+    }
+
+    /** O tamanho que vale para este titulo: o dele, se houver, ou o [general]. */
+    @Composable
+    fun shownLogoSize(general: Int, id: String?, imdbId: String? = null): Int {
+        val version = tick.intValue
+        return remember(version, general, id, imdbId) { logoSize(id, imdbId) ?: general }
+    }
 
     /** url null = volta ao original. */
     fun setBackdrop(id: String, imdbId: String?, url: String?) = set("b:", backdrops, id, imdbId, url)
@@ -77,19 +110,18 @@ object KfxArt {
         }
         ed?.apply()
         _version.value = _version.value + 1
+        tick.intValue++
     }
+
+    const val LOGO_SIZE_MIN = 80
+    const val LOGO_SIZE_MAX = 150
 }
 
 internal fun MetaPreview.withKfxArt(): MetaPreview {
     if (!KfxArt.hasAny()) return this
-    val p = KfxArt.poster(id, imdbId)
-    val l = KfxArt.logo(id, imdbId)
-    if (p == null && l == null) return this
-    return copy(
-        poster = p ?: poster,
-        rawPosterUrl = if (p != null) (rawPosterUrl ?: poster) else rawPosterUrl,
-        logo = l ?: logo
-    )
+    // O logo e trocado so na exibicao (KfxArt.shownLogo).
+    val p = KfxArt.poster(id, imdbId) ?: return this
+    return copy(poster = p, rawPosterUrl = rawPosterUrl ?: poster)
 }
 
 fun Meta.withKfxArt(): Meta {

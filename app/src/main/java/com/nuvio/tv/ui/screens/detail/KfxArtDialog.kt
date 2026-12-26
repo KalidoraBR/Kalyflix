@@ -38,6 +38,7 @@ import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import com.nuvio.tv.core.poster.KfxArt
+import com.nuvio.tv.ui.theme.LocalNovoLogoSizes
 import com.nuvio.tv.core.tmdb.KfxArtChoices
 import com.nuvio.tv.domain.model.Meta
 import com.nuvio.tv.ui.components.NuvioDialog
@@ -131,6 +132,7 @@ internal fun KfxArtDialog(
             ) { Text("Voltar ao original") }
         }
         LaunchedEffect(Unit) { firstFocus.requestFocusAfterFrames() }
+        if (tab == KfxArtTab.LOGO) LogoSizeRow(meta, artVersion)
         if (languages.size > 1) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)) {
                 items(listOf<String?>(null) + languages, key = { it ?: "todos" }) { option ->
@@ -200,4 +202,46 @@ internal fun KfxArtDialog(
             }
         }
     }
+}
+
+/** O tamanho do logo so deste titulo, com o resultado ao lado. Sem escolha, vale o geral dos Ajustes. */
+@Composable
+private fun LogoSizeRow(meta: Meta, artVersion: Int) {
+    val general = LocalNovoLogoSizes.current.title
+    val own = remember(meta.id, artVersion) { KfxArt.logoSize(meta.id, meta.imdbId) }
+    val size = own ?: general
+    val logo = KfxArt.shownLogo(meta.logo, meta.id, meta.imdbId)
+    Row(
+        modifier = Modifier.fillMaxWidth().height(100.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(if (own == null) "Tamanho: $size% (geral)" else "Tamanho: $size%", modifier = Modifier.width(180.dp))
+        // Desligar o botao em foco jogaria o foco para outro lugar: no limite ele so nao faz nada.
+        SizeButton("\u2212") { KfxArt.setLogoSize(meta.id, meta.imdbId, size - 10) }
+        SizeButton("+") { KfxArt.setLogoSize(meta.id, meta.imdbId, size + 10) }
+        SizeButton("Usar tamanho geral") { if (own != null) KfxArt.setLogoSize(meta.id, meta.imdbId, null) }
+        Box(Modifier.weight(1f).height(100.dp), contentAlignment = Alignment.Center) {
+            if (!logo.isNullOrBlank()) {
+                AsyncImage(
+                    model = logo,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.width(193.dp * (size / 100f)).height(66.dp * (size / 100f))
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SizeButton(text: String, onClick: () -> Unit) {
+    Button(
+        shape = novoButtonShape(),
+        onClick = onClick,
+        colors = ButtonDefaults.colors(
+            containerColor = NuvioTheme.colors.BackgroundCard,
+            contentColor = NuvioTheme.colors.TextPrimary
+        )
+    ) { Text(text) }
 }

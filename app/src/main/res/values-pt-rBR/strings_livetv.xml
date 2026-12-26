@@ -2,6 +2,10 @@
 <resources>
     <string name="nav_live_tv">TV ao vivo</string>
     <string name="live_tv_favorites">Favoritos</string>
+    <string name="live_tv_search">Buscar</string>
+    <string name="live_tv_recents">Recentes</string>
+    <string name="live_tv_search_hint">Buscar nos canais deste add-on</string>
+    <string name="live_tv_search_empty">Nenhum canal encontrado</string>
     <string name="live_tv_hint">Segure OK para favoritar</string>
     <string name="live_tv_loading">Carregando…</string>
     <string name="live_tv_incomplete">lista incompleta</string>

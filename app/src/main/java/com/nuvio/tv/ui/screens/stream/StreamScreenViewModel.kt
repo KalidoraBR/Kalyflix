@@ -153,6 +153,8 @@ class StreamScreenViewModel @Inject constructor(
     private val genres: String? = savedStateHandle.getOptionalString("genres")
     private val year: String? = savedStateHandle.getOptionalString("year")
     private val contentId: String? = savedStateHandle.getOptionalString("contentId")
+    /** Titulo desta tela, para a arte escolhida em "Trocar arte". */
+    val artContentId: String get() = contentId ?: videoId
     private val contentName: String? = savedStateHandle.getOptionalString("contentName")
     private val contentLanguage: String? = savedStateHandle.getOptionalString("contentLanguage")
     private val playbackProfileId: Int = savedStateHandle.get<String>("profileId")?.toIntOrNull()

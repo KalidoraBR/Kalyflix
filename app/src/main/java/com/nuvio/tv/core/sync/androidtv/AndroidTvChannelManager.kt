@@ -165,7 +165,7 @@ class AndroidTvChannelManager @Inject constructor(
                     position = positionMs,
                     duration = progress.duration.toInt(),
                     imageUri = imageUri,
-                    logoUri = progress.logo,
+                    logoUri = com.nuvio.tv.core.poster.KfxArt.logo(progress.contentId) ?: progress.logo,
                     sortOrder = index,
                     season = progress.season,
                     episode = progress.episode,
@@ -307,7 +307,7 @@ class AndroidTvChannelManager @Inject constructor(
             else -> null to null
         }
         imageUri?.let { builder.setPosterArtUri(Uri.parse(it)).setPosterArtAspectRatio(aspectRatio!!) }
-        progress.logo?.let { builder.setLogoUri(Uri.parse(it)) }
+        (com.nuvio.tv.core.poster.KfxArt.logo(progress.contentId) ?: progress.logo)?.let { builder.setLogoUri(Uri.parse(it)) }
 
         if (progress.duration > 0) {
             builder.setDurationMillis(progress.duration.toInt())

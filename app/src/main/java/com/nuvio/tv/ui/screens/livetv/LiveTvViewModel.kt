@@ -18,9 +18,13 @@ import com.nuvio.tv.domain.model.LiveEpg
 import com.nuvio.tv.domain.model.LiveHealth
 import com.nuvio.tv.domain.model.LiveSection
 import com.nuvio.tv.domain.model.LiveSource
+import com.nuvio.tv.domain.model.liveSearch
+import com.nuvio.tv.domain.model.liveSearchText
 import com.nuvio.tv.domain.model.liveSections
+import com.nuvio.tv.domain.model.wholeCategories
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -28,16 +32,29 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import javax.inject.Inject
 
 const val LIVE_FAVORITES_KEY = "favorites"
+private const val SEARCH_PREFIX = "search:"
+private const val RECENTS_PREFIX = "recents:"
+
+/** As linhas "Buscar" e "Recentes" de cada add-on, pelo endereco dele. */
+internal fun liveSearchKey(source: LiveSource) = SEARCH_PREFIX + source.addonBaseUrl
+internal fun liveRecentsKey(source: LiveSource) = RECENTS_PREFIX + source.addonBaseUrl
 
 @Immutable
 data class LiveTvUiState(
@@ -53,11 +70,24 @@ data class LiveTvUiState(
     val groups: List<LiveGroup> = emptyList(),
     val selectedGroup: String? = null,
     val channelCount: Int = 0,
+    /** O texto da busca; vale so enquanto a busca daquele add-on esta aberta. */
+    val query: String = "",
+    /** Enderecos dos add-ons que ja tem canal recente. */
+    val recentSources: Set<String> = emptySet(),
     val loading: Boolean = true,
     val failed: Boolean = false,
     val opening: LiveChannel? = null,
     val notice: LiveNotice? = null
 ) {
+    val searching: Boolean get() = selectedKey?.startsWith(SEARCH_PREFIX) == true
+
+    /** As linhas do add-on na coluna da esquerda, na ordem da tela. */
+    fun rowKeys(source: LiveSource): List<String> = buildList {
+        add(liveSearchKey(source))
+        if (source.addonBaseUrl in recentSources) add(liveRecentsKey(source))
+        source.categories.forEach { add(it.key) }
+    }
+
     val visibleSources: List<LiveSource>
         get() = sources.orEmpty().let { all -> if (sourceFilter == null) all else all.filter { it.addonBaseUrl == sourceFilter } }
 }
@@ -89,6 +119,8 @@ class LiveTvViewModel @Inject constructor(
     private var healthJob: Job? = null
 
     private var favorites: List<LiveChannel> = emptyList()
+    private var recents: List<LiveChannel> = emptyList()
+    private val query = MutableStateFlow("")
     private var allSections: List<LiveSection> = emptyList()
     private var selectJob: Job? = null
     private var openJob: Job? = null
@@ -108,11 +140,19 @@ class LiveTvViewModel @Inject constructor(
                     if (_uiState.value.selectedKey == LIVE_FAVORITES_KEY) showFavorites()
                 }
             }
+            launch {
+                store.recents.collect { list ->
+                    recents = list
+                    updateRecentSources()
+                    recentsSource(_uiState.value.selectedKey)?.let(::showRecents)
+                }
+            }
             repository.sources.collect { sources ->
                 _uiState.update { state ->
                     val filter = state.sourceFilter?.takeIf { chosen -> sources == null || sources.any { it.addonBaseUrl == chosen } }
                     state.copy(sources = sources, sourceFilter = filter)
                 }
+                updateRecentSources()
                 if (!sources.isNullOrEmpty()) {
                     epgRepository.ensureLoaded()
                     keepOrPickCategory(_uiState.value.visibleSources)
@@ -134,7 +174,7 @@ class LiveTvViewModel @Inject constructor(
     private suspend fun keepOrPickCategory(sources: List<LiveSource>) {
         val keys = sources.flatMap { source -> source.categories.map { it.key } }
         val current = _uiState.value.selectedKey
-        if (current == LIVE_FAVORITES_KEY || current in keys) return
+        if (current == LIVE_FAVORITES_KEY || sources.any { current in _uiState.value.rowKeys(it) }) return
         val last = store.lastCategory()
         val target = when {
             last in keys -> last!!
@@ -159,12 +199,14 @@ class LiveTvViewModel @Inject constructor(
         _uiState.update { it.copy(sourceFilter = baseUrl) }
         viewModelScope.launch { store.setSourceFilter(baseUrl) }
         val state = _uiState.value
-        val keys = state.visibleSources.flatMap { source -> source.categories.map { it.key } }
+        val keys = state.visibleSources.flatMap(state::rowKeys)
         // Escolher um add-on leva aos canais dele; voltar para todos nao tira a pessoa de onde esta.
         if (state.selectedKey == LIVE_FAVORITES_KEY && baseUrl == null) {
             showFavorites()
         } else if (state.selectedKey !in keys) {
-            keys.firstOrNull()?.let(::select)
+            val source = state.visibleSources.firstOrNull() ?: return
+            // Quem esta na busca continua nela, agora com os canais do outro add-on e o campo vazio.
+            if (state.searching) select(liveSearchKey(source)) else source.categories.firstOrNull()?.let { select(it.key) }
         }
     }
 
@@ -181,21 +223,100 @@ class LiveTvViewModel @Inject constructor(
         }
         selectJob?.cancel()
         val category = category(key)
+        val searched = searchSource(key)
+        val recent = recentsSource(key)
         allSections = emptyList()
+        query.value = ""
         _uiState.update {
             it.copy(
                 selectedKey = key, selectedGroup = null, groups = emptyList(), sections = emptyList(), channelCount = 0,
-                loading = category != null, failed = false
+                loading = category != null || searched != null, failed = false, query = ""
             )
         }
         selectJob = viewModelScope.launch {
-            if (remember) launch { store.setLastCategory(key) }
-            if (category == null) {
-                showFavorites()
-            } else {
-                load(category)
+            if (remember && searched == null && recent == null) launch { store.setLastCategory(key) }
+            when {
+                category != null -> load(category)
+                searched != null -> search(searched)
+                recent != null -> showRecents(recent)
+                else -> showFavorites()
             }
         }
+    }
+
+    fun setQuery(text: String) {
+        if (!_uiState.value.searching) return
+        query.value = text
+        _uiState.update { it.copy(query = text) }
+    }
+
+    private class Pool(val channels: List<LiveChannel>, val loading: Boolean, val failed: Boolean)
+
+    /** So os canais deste add-on, conforme as listas dele chegam. */
+    private suspend fun search(source: LiveSource) {
+        val names = HashMap<String, String>()
+        @OptIn(FlowPreview::class)
+        val typed = query.debounce { if (it.isBlank()) 0L else SEARCH_DELAY_MS }
+        combine(pool(source).conflate(), typed) { pool, text ->
+            LiveChannelList(
+                liveSearch(pool.channels, text) { channel -> names.getOrPut(channel.key) { liveSearchText(channel.name) } },
+                pool.loading, pool.failed
+            )
+        }
+            .flowOn(Dispatchers.Default)
+            .conflate()
+            .collect { publish(it, liveSections(it.channels, splitByGroup = false)) }
+    }
+
+    private fun pool(source: LiveSource): Flow<Pool> = channelFlow {
+        val categories = source.wholeCategories()
+        val parts = arrayOfNulls<LiveChannelList>(categories.size)
+        val turns = Semaphore(SEARCH_PARALLEL)
+        val lock = Mutex()
+        categories.forEachIndexed { index, category ->
+            launch {
+                turns.withPermit {
+                    repository.channels(category).collect { list ->
+                        lock.withLock {
+                            parts[index] = list
+                            send(
+                                Pool(
+                                    parts.flatMap { it?.channels.orEmpty() }.distinctBy { it.key },
+                                    loading = parts.any { it == null || it.loading },
+                                    failed = parts.any { it?.failed == true }
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun source(key: String?, prefix: String): LiveSource? =
+        key?.takeIf { it.startsWith(prefix) }?.removePrefix(prefix)
+            ?.let { url -> _uiState.value.sources.orEmpty().firstOrNull { it.addonBaseUrl == url } }
+
+    private fun searchSource(key: String?) = source(key, SEARCH_PREFIX)
+
+    private fun recentsSource(key: String?) = source(key, RECENTS_PREFIX)
+
+    /** O endereco do add-on muda quando ele e reconfigurado; ai quem diz de quem e o canal e o nome. */
+    private fun recentsOf(source: LiveSource): List<LiveChannel> {
+        val current = _uiState.value.sources.orEmpty().mapTo(HashSet()) { it.addonBaseUrl }
+        return recents.filter {
+            it.addonBaseUrl == source.addonBaseUrl || (it.addonBaseUrl !in current && it.addonName == source.name)
+        }.distinctBy { it.key }
+    }
+
+    private fun updateRecentSources() {
+        val found = _uiState.value.sources.orEmpty().filter { recentsOf(it).isNotEmpty() }.mapTo(HashSet()) { it.addonBaseUrl }
+        _uiState.update { it.copy(recentSources = found) }
+    }
+
+    private fun showRecents(source: LiveSource) {
+        val list = recentsOf(source)
+        publish(LiveChannelList(list, loading = false), liveSections(list, splitByGroup = false))
     }
 
     private suspend fun load(category: LiveCategory) {
@@ -234,14 +355,17 @@ class LiveTvViewModel @Inject constructor(
                 }
             )
         }
-        _uiState.value.selectedKey?.takeIf { it != LIVE_FAVORITES_KEY }?.let { playback.updateChannels(it, order()) }
+        _uiState.value.selectedKey?.takeIf { category(it) != null || searchSource(it) != null }?.let { playback.updateChannels(it, order()) }
     }
 
     fun retry() {
-        val category = _uiState.value.selectedKey?.let(::category) ?: return
+        val key = _uiState.value.selectedKey ?: return
+        val category = category(key)
+        val searched = searchSource(key)
+        if (category == null && searched == null) return
         selectJob?.cancel()
         _uiState.update { it.copy(loading = true, failed = false) }
-        selectJob = viewModelScope.launch { load(category) }
+        selectJob = viewModelScope.launch { if (category != null) load(category) else search(searched!!) }
     }
 
     fun openChannel(channel: LiveChannel) {
@@ -314,5 +438,7 @@ class LiveTvViewModel @Inject constructor(
     private companion object {
         const val HEALTH_DELAY_MS = 2_500L
         const val NOTICE_MS = 3_500L
+        const val SEARCH_DELAY_MS = 250L
+        const val SEARCH_PARALLEL = 3
     }
 }
